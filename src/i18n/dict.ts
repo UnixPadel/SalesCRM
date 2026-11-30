@@ -85,6 +85,13 @@ export const DICT = {
     "Sıcak lead'e {hours} saattir dokunulmadı: {name}",
     "Hot lead untouched for {hours} h: {name}",
   ],
+  "notif.activity_overdue_manager": ["Görev {hours} saattir yapılmadı: {name}", "Task not done for {hours} h: {name}"],
+  "notif.lead_untouched": ["Lead'e {hours} saattir dokunulmadı: {name}", "Lead untouched for {hours} h: {name}"],
+  "notif.lead_untouched_manager": [
+    "Lead'e {hours} saattir hiç temas edilmedi: {name}",
+    "No contact with lead for {hours} h: {name}",
+  ],
+  "notif.pool_lead": ["Havuza yeni lead düştü: {name}", "New lead in the shared pool: {name}"],
   "err.push.disabled": [
     "Anlık bildirimler bu sunucuda kapalı.",
     "Instant notifications are turned off on this server.",

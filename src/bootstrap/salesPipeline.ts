@@ -23,6 +23,8 @@ import {
   NotificationQueries,
   NotificationSweeps,
   PushNotifier,
+  parseQuietHours,
+  type RuleStarts,
   PushSubscriptions,
   createSalesPipeline,
   type EmailSender,
@@ -68,7 +70,7 @@ export interface SalesPipelineApp {
   notifications: NotificationQueries;
   /** Web Push açık mı (VAPID anahtarları tanımlı). */
   pushEnabled: boolean;
-  /** Zamanlı bildirim taraması (iş vadesi, bekleyen sıcak lead); yöneticileri çağıran verir. */
+  /** Zamanlı bildirim taraması (iş vadesi, bekleyen lead, havuz); yöneticileri çağıran verir. */
   notificationSweeps(managers: () => Promise<readonly string[]>): NotificationSweeps;
   /** E-posta gönderici (SMTP ya da log); ad-feedback dead-letter raporu da bunu kullanır. */
   email: EmailSender;
@@ -169,6 +171,18 @@ export async function bootSalesPipeline(opts: BootOptions = {}): Promise<SalesPi
     publicBaseUrl: config.publicBaseUrl,
   });
   const notifications = new NotificationQueries(notificationStore, systemClock);
+  // Yeni bildirim kuralının ilk çalıştığı an (eski kayıtlar için bildirim yağmasın): ayarlar tablosunda saklanır.
+  const settings = pgSettingsRepository(db);
+  const ruleStarts: RuleStarts = {
+    async startedAt(rule, now) {
+      const key = `rule_started.${rule}`;
+      const known = await settings.get("notify", key);
+      const at = known ? new Date(known.value) : null;
+      if (at && !Number.isNaN(at.getTime())) return at;
+      await settings.set("notify", key, now.toISOString(), now);
+      return now;
+    },
+  };
   const notificationSweeps = (managers: () => Promise<readonly string[]>) =>
     new NotificationSweeps({
       source: pgSweepSource(db),
@@ -179,10 +193,16 @@ export async function bootSalesPipeline(opts: BootOptions = {}): Promise<SalesPi
       logger: notifyLogger,
       hotRepHours: config.notify.hotRepHours,
       hotManagerHours: config.notify.hotManagerHours,
+      overdueManagerHours: config.notify.overdueManagerHours,
+      untouchedRepHours: config.notify.untouchedRepHours,
+      untouchedManagerHours: config.notify.untouchedManagerHours,
+      poolLeads: config.notify.poolLeads,
+      starts: ruleStarts,
+      quietHours: parseQuietHours(config.notify.quietHours),
     });
 
   const eurRates = createEurRatesStore({
-    settings: pgSettingsRepository(db),
+    settings,
     envJson: config.eurRatesJson,
     clock: systemClock,
     logger,

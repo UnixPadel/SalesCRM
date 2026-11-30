@@ -1,7 +1,7 @@
 /*
  * Service worker: yalnız Web Push (2026-11-23). Sayfa ya da API yanıtı önbelleğe almaz, ağ isteklerine karışmaz;
  * `fetch` dinleyicisi bilerek yoktur. Sunucu iletinin metnini kişinin dilinde hazır yollar
- * ({ id, title, body, lang, url }); burada yalnız gösterilir ve tıklanınca lead sayfası açılır.
+ * ({ id, title, body, lang, url, tag? }); burada yalnız gösterilir ve tıklanınca lead sayfası açılır.
  */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -20,8 +20,10 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || "Unixpadel CRM", {
       body: data.body || "",
-      // Aynı bildirim iki kez gelirse (yeniden teslim) tek satır görünür.
-      tag: data.id || undefined,
+      // Aynı bildirim iki kez gelirse (yeniden teslim) tek satır görünür. `tag` verilen türler (yönetici uyarıları,
+      // havuz, toplu özet) cihazda bir önceki aynı türün yerine geçer; yine de sesli/titreşimli uyarır.
+      tag: data.tag || data.id || undefined,
+      renotify: Boolean(data.tag),
       lang: data.lang || "tr",
       dir: data.lang === "ar" ? "rtl" : "auto",
       data: { url: data.url || "/" },

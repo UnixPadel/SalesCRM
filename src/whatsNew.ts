@@ -30,6 +30,54 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-11-30",
+    date: "2026-11-30",
+    items: {
+      tr: [
+        {
+          title: "Dokunulmayan lead uyarısı",
+          text: "Hiç temas etmediğiniz yeni lead için 48 saat sonra uyarı gelir; 72 saatte yöneticiye de bildirilir.",
+        },
+        {
+          title: "Geciken görevler yöneticiye bildirilir",
+          text: "Vadesinden 48 saat sonra hâlâ yapılmayan görev yöneticiye bildirilir; görevi ertelerseniz süre yeniden başlar.",
+        },
+        {
+          title: "Uyarılar kendiliğinden kapanır",
+          text: "Görevi tamamladığınızda ya da lead'e temas ettiğinizde ilgili okunmamış uyarılar okundu sayılır.",
+        },
+      ],
+      en: [
+        {
+          title: "Untouched lead alert",
+          text: "If you have not contacted a new lead within 48 hours you get an alert; at 72 hours your manager is notified too.",
+        },
+        {
+          title: "Overdue tasks reach your manager",
+          text: "A task still not done 48 hours after its due time is reported to your manager; postponing it restarts the clock.",
+        },
+        {
+          title: "Alerts close by themselves",
+          text: "When you complete the task or contact the lead, the related unread alerts are marked as read.",
+        },
+      ],
+      ar: [
+        {
+          title: "تنبيه العميل المحتمل دون تواصل",
+          text: "إذا لم تتواصل مع عميل محتمل جديد خلال 48 ساعة يصلك تنبيه؛ وبعد 72 ساعة يُبلَّغ مديرك أيضًا.",
+        },
+        {
+          title: "المهام المتأخرة تصل إلى مديرك",
+          text: "المهمة التي لم تُنجز بعد 48 ساعة من موعدها تُبلَّغ إلى مديرك؛ وتأجيلها يعيد بدء المدة.",
+        },
+        {
+          title: "التنبيهات تُغلق تلقائيًا",
+          text: "عند إنجاز المهمة أو التواصل مع العميل المحتمل تُعلَّم التنبيهات غير المقروءة المرتبطة بها كمقروءة.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-11-27-2",
     date: "2026-11-27",
     items: {

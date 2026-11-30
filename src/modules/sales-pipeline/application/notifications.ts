@@ -6,7 +6,7 @@
  *   - `LeadCreated`: atanan satışçıya zil + e-posta (Faz 2).
  *   - `LeadAssigned`: lead başka birine verildiyse yeni sorumluya zil (2026-11-23; elle atama ve devir).
  *   - `LeadFormResubmitted`: açık lead'in sahibine "formu tekrar doldurdu".
- * Zamana bağlı olanlar (iş vadesi, bekleyen sıcak lead) `notificationSweeps.ts`'tedir.
+ * Zamana bağlı olanlar (iş vadesi, bekleyen lead, havuza düşen lead) `notificationSweeps.ts`'tedir.
  * Her yeni bildirim, kişinin abone tarayıcılarına Web Push olarak da gider (`push.ts`).
  */
 import type { Clock, IdGenerator, Logger } from "../../shared/kernel";
@@ -21,8 +21,22 @@ export const NOTIFICATION_TYPES = [
   "activity_overdue",
   "hot_untouched",
   "hot_untouched_manager",
+  "activity_overdue_manager",
+  "lead_untouched",
+  "lead_untouched_manager",
+  "pool_lead",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+/** Yöneticiye giden uyarılar (K2: aynı lead için yöneticiye günde en çok bir tanesi). */
+export const MANAGER_ALERT_TYPES = [
+  "activity_overdue_manager",
+  "hot_untouched_manager",
+  "lead_untouched_manager",
+] as const satisfies readonly NotificationType[];
+
+/** Cihazda üst üste birikmeyen türler: push aynı türün önceki bildiriminin yerine geçer (`tag`). */
+export const COLLAPSED_PUSH_TYPES: ReadonlySet<NotificationType> = new Set([...MANAGER_ALERT_TYPES, "pool_lead"]);
 
 export interface Notification {
   id: string;
@@ -47,6 +61,8 @@ export interface NotificationStore {
   /** Yalnız sahibi okundu yapabilir; satır yoksa ya da başkasınınsa false. */
   markRead(id: string, userId: string, now: Date): Promise<boolean>;
   markAllRead(userId: string, now: Date): Promise<number>;
+  /** Kişiye bu lead için verilen türlerden `since` sonrası yazılmış bildirim var mı. */
+  hasRecent(userId: string, leadId: string, types: readonly NotificationType[], since: Date): Promise<boolean>;
 }
 
 export interface EmailMessage {
@@ -73,6 +89,8 @@ export interface UserDirectory {
 /** Anlık kanal (Web Push); bildirim satırı yazıldıktan sonra çağrılır. */
 export interface PushSender {
   send(n: Notification): Promise<void>;
+  /** Aynı kişiye bir turda birden fazla bildirim: tek push ("N yeni bildirim"). */
+  sendSummary(userId: string, items: readonly Notification[]): Promise<void>;
 }
 
 /** Bildirimi yazar; yeni satırsa push'a da verir. Push hatası yutulur ve loglanır. */
@@ -83,15 +101,34 @@ export class NotificationDelivery {
 
   /** true: bildirim yazıldı (tekrar değil). */
   async deliver(n: Notification): Promise<boolean> {
-    const { notifications, push, logger } = this.deps;
-    if (!(await notifications.insert(n))) return false;
-    logger.info("bildirim yazıldı", { leadId: n.leadId, userId: n.userId, type: n.type });
-    if (push) {
-      await push
-        .send(n)
-        .catch((error: unknown) => logger.warn("push gönderilemedi", { userId: n.userId, type: n.type, error }));
-    }
+    if (!(await this.record(n))) return false;
+    await this.pushAll([n]);
     return true;
+  }
+
+  /** Yalnız zile yazar (push yok); toplu işler push'u sonra `pushAll` ile kişi başına bir kez yollar. */
+  async record(n: Notification): Promise<boolean> {
+    if (!(await this.deps.notifications.insert(n))) return false;
+    this.deps.logger.info("bildirim yazıldı", { leadId: n.leadId, userId: n.userId, type: n.type });
+    return true;
+  }
+
+  hasRecent(userId: string, leadId: string, types: readonly NotificationType[], since: Date): Promise<boolean> {
+    return this.deps.notifications.hasRecent(userId, leadId, types, since);
+  }
+
+  /** Kişi başına tek push: tek bildirimse kendisi, birden fazlaysa özet (K4). */
+  async pushAll(written: readonly Notification[]): Promise<void> {
+    const { push, logger } = this.deps;
+    if (!push || !written.length) return;
+    const byUser = new Map<string, Notification[]>();
+    for (const n of written) byUser.set(n.userId, [...(byUser.get(n.userId) ?? []), n]);
+    for (const [userId, items] of byUser) {
+      const sent = items.length === 1 ? push.send(items[0]!) : push.sendSummary(userId, items);
+      await sent.catch((error: unknown) =>
+        logger.warn("push gönderilemedi", { userId, type: items[0]!.type, count: items.length, error }),
+      );
+    }
   }
 }
 
@@ -260,6 +297,11 @@ export class InMemoryNotificationStore implements NotificationStore {
     if (!r) return false;
     if (!r.readAt) r.readAt = now;
     return true;
+  }
+  async hasRecent(userId: string, leadId: string, types: readonly NotificationType[], since: Date) {
+    return this.rows.some(
+      (r) => r.userId === userId && r.leadId === leadId && types.includes(r.type) && r.createdAt > since,
+    );
   }
   async markAllRead(userId: string, now: Date) {
     let n = 0;

@@ -17,6 +17,10 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     activity_overdue: "Geciken iş: {name}",
     hot_untouched: "Sıcak lead bekliyor: {name} · {hours} saattir işlem yok",
     hot_untouched_manager: "Sıcak lead'e {hours} saattir dokunulmadı: {name}",
+    activity_overdue_manager: "Görev {hours} saattir yapılmadı: {name}",
+    lead_untouched: "Lead'e {hours} saattir dokunulmadı: {name}",
+    lead_untouched_manager: "Lead'e {hours} saattir hiç temas edilmedi: {name}",
+    pool_lead: "Havuza yeni lead düştü: {name}",
   },
   en: {
     lead_assigned: "New lead assigned: {name}",
@@ -26,6 +30,10 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     activity_overdue: "Overdue task: {name}",
     hot_untouched: "Hot lead waiting: {name} · no action for {hours} h",
     hot_untouched_manager: "Hot lead untouched for {hours} h: {name}",
+    activity_overdue_manager: "Task not done for {hours} h: {name}",
+    lead_untouched: "Lead untouched for {hours} h: {name}",
+    lead_untouched_manager: "No contact with lead for {hours} h: {name}",
+    pool_lead: "New lead in the shared pool: {name}",
   },
   ar: {
     lead_assigned: "عميل محتمل جديد مُسند إليك: {name}",
@@ -35,6 +43,10 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     activity_overdue: "مهمة متأخرة: {name}",
     hot_untouched: "عميل محتمل ساخن بانتظارك: {name} · لا إجراء منذ {hours} ساعة",
     hot_untouched_manager: "عميل محتمل ساخن بلا إجراء منذ {hours} ساعة: {name}",
+    activity_overdue_manager: "مهمة لم تُنجز منذ {hours} ساعة: {name}",
+    lead_untouched: "عميل محتمل بلا إجراء منذ {hours} ساعة: {name}",
+    lead_untouched_manager: "لا تواصل مع العميل المحتمل منذ {hours} ساعة: {name}",
+    pool_lead: "عميل محتمل جديد في المجموعة المشتركة: {name}",
   },
 };
 
@@ -48,6 +60,22 @@ const parse = (raw: string): Record<string, unknown> => {
 };
 
 const text = (v: unknown): string => (typeof v === "string" || typeof v === "number" ? String(v) : "");
+
+const SUMMARY: Record<PushLang, string> = {
+  tr: "{n} yeni bildirim",
+  en: "{n} new notifications",
+  ar: "إشعارات جديدة: {n}",
+};
+
+/** Bir turda aynı kişiye birden fazla bildirim: tek push. Gövde: ilk üç lead'in adı. */
+export function pushSummaryText(
+  items: readonly Pick<Notification, "body">[],
+  lang: PushLang,
+): { title: string; body: string } {
+  const names = [...new Set(items.map((n) => text(parse(n.body)["leadName"])).filter(Boolean))];
+  const body = names.slice(0, 3).join(", ") + (names.length > 3 ? ", …" : "");
+  return { title: SUMMARY[lang].replace("{n}", String(items.length)), body };
+}
 
 /** Başlık: olayın cümlesi. Gövde: işin konusu, firma, ülke (olanlar). */
 export function pushText(

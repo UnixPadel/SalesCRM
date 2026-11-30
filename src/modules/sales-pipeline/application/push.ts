@@ -6,8 +6,8 @@
  * Anahtarlar (VAPID) ortamdan gelir; yoksa push kapalıdır ve arayüz düğmeyi göstermez.
  */
 import { RuleError, err, ok, type Clock, type IdGenerator, type Logger, type Result } from "../../shared/kernel";
-import { isPushLang, pushText, type PushLang } from "./notificationText";
-import type { Notification, PushSender } from "./notifications";
+import { isPushLang, pushSummaryText, pushText, type PushLang } from "./notificationText";
+import { COLLAPSED_PUSH_TYPES, type Notification, type PushSender } from "./notifications";
 
 export interface PushSubscription {
   id: string;
@@ -114,23 +114,40 @@ export class PushNotifier implements PushSender {
   constructor(private readonly deps: { store: PushSubscriptionStore; transport: PushTransport; logger: Logger }) {}
 
   async send(n: Notification): Promise<void> {
+    await this.deliver(n.userId, n.type, (lang) => ({
+      ...pushText(n, lang),
+      id: n.id,
+      // Yönetici uyarıları ve havuz: cihazda aynı türün öncekinin yerine geçer, üst üste birikmez.
+      tag: COLLAPSED_PUSH_TYPES.has(n.type) ? `crm-${n.type}` : undefined,
+      // Göreli adres: service worker kendi kökenine göre açar.
+      url: n.leadId ? `/#/lead/${n.leadId}` : "/",
+    }));
+  }
+
+  async sendSummary(userId: string, items: readonly Notification[]): Promise<void> {
+    if (!items.length) return;
+    await this.deliver(userId, "summary", (lang) => ({
+      ...pushSummaryText(items, lang),
+      id: items[0]!.id,
+      tag: "crm-summary",
+      url: "/",
+    }));
+  }
+
+  private async deliver(
+    userId: string,
+    type: string,
+    build: (lang: PushLang) => { id: string; title: string; body: string; tag: string | undefined; url: string },
+  ): Promise<void> {
     const { store, transport, logger } = this.deps;
-    const subs = await store.listForUser(n.userId);
+    const subs = await store.listForUser(userId);
     await Promise.all(
       subs.map(async (sub) => {
-        const { title, body } = pushText(n, sub.lang);
-        const payload = JSON.stringify({
-          id: n.id,
-          title,
-          body,
-          lang: sub.lang,
-          // Göreli adres: service worker kendi kökenine göre açar.
-          url: n.leadId ? `/#/lead/${n.leadId}` : "/",
-        });
+        const payload = JSON.stringify({ ...build(sub.lang), lang: sub.lang });
         try {
           if ((await transport.send(sub, payload)) === "gone") await store.removeByEndpoint(sub.endpoint);
         } catch (error) {
-          logger.warn("push servisi hata verdi", { userId: n.userId, type: n.type, error });
+          logger.warn("push servisi hata verdi", { userId, type, error });
         }
       }),
     );

@@ -59,6 +59,14 @@ export function pgNotificationStore(q: Queryable): NotificationStore {
       );
       return r.length > 0;
     },
+    async hasRecent(userId, leadId, types, since) {
+      const r = await q.query<{ one: number }>(
+        `SELECT 1 AS one FROM user_notifications
+          WHERE user_id = $1 AND lead_id = $2 AND type = ANY($3::text[]) AND created_at > $4 LIMIT 1`,
+        [userId, leadId, [...types], since],
+      );
+      return r.length > 0;
+    },
     async markAllRead(userId, now) {
       const r = await q.query<{ id: string }>(
         "UPDATE user_notifications SET read_at = $2 WHERE user_id = $1 AND read_at IS NULL RETURNING id",

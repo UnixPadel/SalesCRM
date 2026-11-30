@@ -127,7 +127,7 @@ export interface PushConfig {
   subject: string;
 }
 
-/** Zamanlı bildirimler (iş vadesi, bekleyen sıcak lead). */
+/** Zamanlı bildirimler (iş vadesi, bekleyen lead, havuz). */
 export interface NotifyConfig {
   /** Tarama aralığı (dakika). */
   sweepMinutes: number;
@@ -135,6 +135,18 @@ export interface NotifyConfig {
   hotRepHours: number;
   /** Bu kadar saati de geçerse yöneticilere bildirim; 0 = kapalı. */
   hotManagerHours: number;
+  /** İş vadesinden bu kadar saat sonra hâlâ yapılmadıysa yöneticilere bildirim; 0 = kapalı. */
+  overdueManagerHours: number;
+  /** Sıcak olmayan lead'e açılışından bu kadar saat hiç temas edilmezse sorumlusuna bildirim; 0 = kapalı. */
+  untouchedRepHours: number;
+  /** Bu kadar saati de geçerse yöneticilere bildirim; 0 = kapalı. */
+  untouchedManagerHours: number;
+  /** Havuza düşen canlı lead için yöneticilere bildirim (NOTIFY_POOL_LEADS=0 kapatır). */
+  poolLeads: boolean;
+  /** Yönetici uyarılarının alıcıları (kimlik listesi); boşsa bütün aktif yöneticiler. */
+  managerIds: string[];
+  /** Zamanlı bildirimlerin push'u bu saatlerde gönderilmez ("21-08", İstanbul saati); boş = kapalı. */
+  quietHours: string;
 }
 
 export type Env = Readonly<Record<string, string | undefined>>;
@@ -191,6 +203,12 @@ export function loadConfig(env: Env = process.env): AppConfig {
       sweepMinutes: Math.max(1, num(env["NOTIFY_SWEEP_MINUTES"], 5)),
       hotRepHours: Math.max(0, num(env["HOT_LEAD_REP_HOURS"], 24)),
       hotManagerHours: Math.max(0, num(env["HOT_LEAD_MANAGER_HOURS"], 48)),
+      overdueManagerHours: Math.max(0, num(env["OVERDUE_MANAGER_HOURS"], 48)),
+      untouchedRepHours: Math.max(0, num(env["UNTOUCHED_REP_HOURS"], 48)),
+      untouchedManagerHours: Math.max(0, num(env["UNTOUCHED_MANAGER_HOURS"], 72)),
+      poolLeads: env["NOTIFY_POOL_LEADS"] !== "0",
+      managerIds: list(env["NOTIFY_MANAGER_IDS"]),
+      quietHours: (env["NOTIFY_QUIET_HOURS"] ?? "").trim(),
     },
     eurRatesJson: env["EUR_RATES"] ?? "",
     repsEditProducts: env["REPS_EDIT_PRODUCTS"] !== "0",

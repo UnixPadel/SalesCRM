@@ -341,10 +341,14 @@ const fxRates =
     : createScheduler([fxRatesJob(salesPipeline.eurRates, salesPipeline.logger, 180 * MINUTE)], salesPipeline.logger);
 fxRates?.start();
 
-/* Zamanlı bildirimler (2026-11-23): planlı işin saati geldi / gecikti, sıcak lead'e dokunulmadı (önce sorumlusuna,
-   sonra yöneticilere). Yöneticiler: yerel Admin hesabı + kullanıcı tablosundaki aktif yöneticiler. Aynı bildirim
-   iki kez yazılmaz (user_notifications.dedupe_key), birden fazla sunucu kopyası sorun olmaz. NOTIFY_SWEEPS=0 kapatır. */
+/* Zamanlı bildirimler (2026-11-23; 2026-11-30): planlı işin saati geldi / gecikti (48 saatte yöneticilere de), lead'e
+   dokunulmadı (sıcak ve diğerleri ayrı sürelerle; önce sorumlusuna, sonra yöneticilere), canlı lead havuza düştü
+   (yöneticilere). Yöneticiler: NOTIFY_MANAGER_IDS verilmişse yalnız onlar; yoksa yerel Admin hesabı + kullanıcı
+   tablosundaki aktif yöneticiler. Aynı bildirim iki kez yazılmaz (user_notifications.dedupe_key), birden fazla sunucu
+   kopyası sorun olmaz. NOTIFY_SWEEPS=0 kapatır. */
 const managerIds = async () => {
+  const configured = salesPipeline.config.notify.managerIds;
+  if (configured.length) return configured;
   const rows = (await team.rows()) ?? [];
   return [...new Set(["admin", ...rows.filter((u) => u.active && u.role === "admin").map((u) => String(u.id))])];
 };

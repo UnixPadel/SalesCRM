@@ -458,14 +458,18 @@ export type NotificationTypeDto =
   | "activity_due"
   | "activity_overdue"
   | "hot_untouched"
-  | "hot_untouched_manager";
+  | "hot_untouched_manager"
+  | "activity_overdue_manager"
+  | "lead_untouched"
+  | "lead_untouched_manager"
+  | "pool_lead";
 
 export interface NotificationDto {
   id: string;
   type: NotificationTypeDto;
   leadId: string | null;
   title: string;
-  /** { leadName, company, country, source, isTest } + türe göre { subject, activityType, hours, ownerId, fromUserId } */
+  /** { leadName, company, country, source, isTest } + türe göre { subject, activityType, dueAt, hours, ownerId, fromUserId } */
   body: Record<string, unknown>;
   createdAt: string;
   readAt: string | null;
