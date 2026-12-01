@@ -157,4 +157,30 @@ describe("Web Push", () => {
     });
     expect(pushText({ type: "eski" as never, title: "Düz başlık", body: "bozuk" }, "ar").title).toBe("Düz başlık");
   });
+
+  it("dönüş zinciri: temas yoksa satışçıya, varsa lead'e göre; saat/gün; cihazda lead başına tek bildirim (tag)", async () => {
+    const text = (b: Record<string, unknown>, lang: "tr" | "en" = "tr") =>
+      pushText({ type: "lead_no_reply", title: "x", body: JSON.stringify({ leadName: "Sara", ...b }) }, lang).title;
+    expect(text({ hours: 2, unit: "h", contacted: false })).toBe("Lead'e 2 saattir dönmediniz: Sara");
+    expect(text({ hours: 3, unit: "d", contacted: true })).toBe("Sara 3 gündür dönüş vermedi, tekrar deneyin");
+    expect(text({ hours: 7, unit: "d", contacted: false }, "en")).toBe(
+      "You have not responded to the lead for 7 days: Sara",
+    );
+
+    unwrap(await push.subscribe({ actor: REP, endpoint: ENDPOINT, ...KEYS, lang: "tr" }));
+    const notifier = new PushNotifier({ store: subs, transport, logger: h.logger });
+    const n = {
+      id: "n1",
+      userId: "12",
+      type: "lead_no_reply" as const,
+      leadId: "lead-9",
+      title: "x",
+      body: JSON.stringify({ leadName: "Sara", hours: 4, unit: "h", contacted: false }),
+      createdAt: h.clock.now(),
+      readAt: null,
+    };
+    await notifier.send(n);
+    await notifier.send({ ...n, type: "pool_lead" });
+    expect(transport.sent.map((s) => s.payload["tag"])).toEqual(["crm-no-reply-lead-9", "crm-pool_lead"]);
+  });
 });

@@ -1,31 +1,37 @@
 /**
- * Zamana bağlı bildirimler (2026-11-23; genişleme 2026-11-30). Olaydan doğmazlar; zamanlayıcı birkaç dakikada bir
- * tarar:
+ * Zamana bağlı bildirimler (2026-11-23; genişleme 2026-11-30; dönüş zinciri 2026-12-01). Olaydan doğmazlar;
+ * zamanlayıcı birkaç dakikada bir tarar:
  *
  *   - `activity_due`      planlı işin saati geldi (son 24 saatte vadesi dolan açık iş) → lead'in sorumlusuna.
  *   - `activity_overdue`  iş 24 saattir yapılmadı (vadesi 24–72 saat önce dolmuş) → sorumluya ikinci kez.
  *   - `activity_overdue_manager`  iş `overdueManagerHours` (48) saattir yapılmadı → yöneticilere.
- *   - `hot_untouched`     sıcak lead'e `hotRepHours` saattir dokunulmadı → sorumluya.
- *   - `hot_untouched_manager`  aynı lead `hotManagerHours` saati de geçti → yöneticilere.
- *   - `lead_untouched`    sıcak olmayan lead'e açılışından beri hiç temas edilmedi (`untouchedRepHours`, 48) → sorumluya.
- *   - `lead_untouched_manager`  aynı lead `untouchedManagerHours` (72) saati de geçti → yöneticilere.
+ *   - `lead_no_reply`     lead dönüş vermedi: açılışından `noReplyHours` (2 s, 4 s, 3, 7, 14, 30, 90, 180 gün)
+ *                         eşiklerinde → sorumluya. Yeni adım aynı lead'in önceki zincir bildiriminin yerine geçer.
+ *   - `lead_untouched_manager`  açılışından `untouchedManagerHours` (24) saat sonra satışçı hiç temas kurmadı →
+ *                         yöneticilere.
  *   - `pool_lead`         canlı gelen lead ülke kuralı olmadığı için havuza düştü → yöneticilere.
  *
- * "Dokunma": temas kaydı, tamamlanan iş ya da elle aşama değişikliği (en yenisi; hiçbiri yoksa lead'in açılışı).
- * İleri tarihli planlı işi olan lead bekliyor sayılmaz. Süre takvim saatidir (hafta sonu ve gece dahil).
+ * Eski türler (`hot_untouched`, `hot_untouched_manager`, `lead_untouched`) artık yazılmaz; eski satırlar görünsün ve
+ * K5 onları kapatsın diye tür listesinde kalır.
+ *
+ * "Dönüş": temas sonucu Müşteri dönüş yaptı / Olumsuz / Anlaşma ya da "Müşteri cevap verdi" işareti (`isReply`).
+ * "Temas": temas kaydı, tamamlanan iş ya da elle aşama değişikliği; açık planlı iş temas sayılmaz. Süre takvim
+ * saatidir (hafta sonu ve gece dahil).
  *
  * Kalabalığı önleyen kurallar:
- *   - Her bildirim bir anahtarla yazılır (iş + vade, lead + son dokunma, lead): aynı durum için kişi bir kez uyarılır;
- *     iş ertelenirse ya da lead'e dokunulursa sayaç yeniden başlar.
- *   - K1: yeni kurallar ilk çalıştıkları anı kaydeder (`RuleStarts`); eşiği o andan önce aşılmış ya da o andan önce
- *     açılmış kayıtlar için bildirim yazılmaz. Pencereler ayrıca geriye doğru sınırlıdır (sunucu uzun süre kapalı
- *     kaldıysa da eski kayıtlar için bildirim yağmaz).
+ *   - Her bildirim bir anahtarla yazılır (iş + vade, lead + eşik, lead): aynı durum için kişi bir kez uyarılır.
+ *   - K1: yeni kurallar ilk çalıştıkları anı kaydeder (`RuleStarts`); eşiği o andan önce aşılmış kayıtlar için
+ *     bildirim yazılmaz. Pencereler ayrıca geriye doğru sınırlıdır (sunucu uzun süre kapalı kaldıysa da eski
+ *     kayıtlar için bildirim yağmaz; dönüş zincirinde yalnız güncel adım gider).
  *   - K2: bir yönetici aynı lead için 24 saatte en çok bir uyarı alır (`MANAGER_ALERT_TYPES`); lead'in sahibi
  *     yöneticiyse kendi lead'i için yönetici uyarısı almaz (sorumlu olarak zaten uyarıldı).
- *   - K3: açık işi olan lead "hiç temas edilmedi" sayılmaz; işin kendi bildirimleri yeter.
+ *   - K3: zincir adımından önceki `RECENT_CONTACT_HOURS` (2) saat içinde ya da sonrasında temas kaydedildiyse o adım
+ *     atlanır (satışçı zaten denedi).
  *   - K4: bir turda yazılanlar sonunda kişi başına tek push ile gider (birden fazlaysa özet).
  *   - K5: durumu çözülmüş okunmamış uyarılar her turda okundu sayılır (`SweepSource.resolveStale`).
  *   - K6: `quietHours` içinde zile yazılır, push gönderilmez.
+ *   - K7: zincirde yeni adım yazılınca kişinin aynı lead için önceki `lead_no_reply` satırları silinir; kutuda lead
+ *     başına tek hatırlatma durur. Eşik yalnız ileri gittiği için silinen adım yeniden yazılmaz.
  */
 import type { Clock, IdGenerator, Logger } from "../../shared/kernel";
 import { DEFAULT_TIME_ZONE } from "../domain";
@@ -44,10 +50,10 @@ export const OVERDUE_AFTER_HOURS = 24;
 export const OVERDUE_LOOKBACK_HOURS = 72;
 /** Yönetici eşiği bundan uzun süre önce aşıldıysa bildirim açılmaz (sunucu kapalı kaldıysa yağmasın). */
 export const ESCALATION_WINDOW_HOURS = 24;
-/** Son dokunması bundan eski sıcak lead'ler için bildirim açılmaz (eski kayıt yağmasın). */
-export const HOT_LOOKBACK_DAYS = 14;
-/** Açılışı bundan eski lead'ler "hiç temas edilmedi" sayılmaz. */
-export const UNTOUCHED_LOOKBACK_DAYS = 14;
+/** Dönüş zinciri: lead'in açılışından bu kadar saat sonra (2 s, 4 s, 3, 7, 14, 30, 90, 180 gün). */
+export const NO_REPLY_STEPS_HOURS: readonly number[] = [2, 4, 72, 168, 336, 720, 2160, 4320];
+/** K3: zincir adımından önceki bu kadar saat içinde temas kaydedildiyse adım atlanır. */
+export const RECENT_CONTACT_HOURS = 2;
 /** Gerçek oluşma anı bundan eski havuz lead'i (geç işlenen yedek senkron, ilk tablo eşitlemesi) bildirilmez. */
 export const POOL_LOOKBACK_HOURS = 24;
 /** K2: yönetici aynı lead için bu süre içinde ikinci uyarı almaz. */
@@ -69,14 +75,16 @@ export interface DueActivityRow extends LeadRef {
   userId: string;
 }
 
-export interface IdleHotLeadRow extends LeadRef {
-  userId: string;
-  lastTouchAt: Date;
-}
-
 export interface UntouchedLeadRow extends LeadRef {
   userId: string;
   createdAt: Date;
+}
+
+export interface NoReplyLeadRow extends LeadRef {
+  userId: string;
+  createdAt: Date;
+  /** Son temas (temas kaydı ya da tamamlanan iş); hiç yoksa null. */
+  lastContactAt: Date | null;
 }
 
 export interface PoolLeadRow extends LeadRef {
@@ -87,13 +95,16 @@ export interface PoolLeadRow extends LeadRef {
 export interface SweepSource {
   /** Açık (bitmemiş) işler: vade `(after, until]`; lead açık aşamada, sorumlusu var, test değil. */
   dueActivities(after: Date, until: Date): Promise<DueActivityRow[]>;
-  /** Sıcak, açık, sorumlusu olan, ileri tarihli işi olmayan lead'ler: son dokunma `(after, until]`. */
-  idleHotLeads(after: Date, until: Date, now: Date): Promise<IdleHotLeadRow[]>;
   /**
-   * Sıcak olmayan, açık, sorumlusu olan, test olmayan ve hiç dokunulmamış (temas, iş, elle aşama yok) lead'ler; açık
-   * işi olan ve temas geçmişi bilinmeyen (eski liste) lead sayılmaz. Açılış `(after, until]`.
+   * Açık, sorumlusu olan, test olmayan ve hiç temas edilmemiş (temas kaydı, tamamlanan iş, elle aşama yok) lead'ler;
+   * açık planlı iş temas sayılmaz, temas geçmişi bilinmeyen (eski liste) lead sayılmaz. Açılış `(after, until]`.
    */
   untouchedLeads(after: Date, until: Date): Promise<UntouchedLeadRow[]>;
+  /**
+   * Açık, sorumlusu olan, test olmayan, temas geçmişi bilinen ve henüz dönüş vermemiş (`isReply` olan tamamlanmış
+   * temas yok) lead'ler; açılış `(after, until]`.
+   */
+  noReplyLeads(after: Date, until: Date): Promise<NoReplyLeadRow[]>;
   /**
    * Canlı gelen (reklam formu ya da form tablosu eşitlemesi), sorumlusu olmayan, açık, test olmayan lead'ler; gerçek
    * oluşma anı `(after, until]`. Excel aktarımı ve elle açılan lead sayılmaz.
@@ -123,12 +134,11 @@ export interface NotificationSweepsDeps {
   clock: Clock;
   ids: IdGenerator;
   logger: Logger;
-  hotRepHours: number;
-  hotManagerHours: number;
   /** Bu saatler 0 ya da verilmezse o adım kapalıdır. */
   overdueManagerHours?: number;
-  untouchedRepHours?: number;
   untouchedManagerHours?: number;
+  /** Dönüş zinciri eşikleri (saat); boş ya da verilmezse zincir kapalı. */
+  noReplyHours?: readonly number[];
   /** Havuza düşen canlı lead için yöneticilere bildirim. */
   poolLeads?: boolean;
   /** Verilmezse bellek içi (her açılışta yeniden başlar; testler). */
@@ -158,7 +168,7 @@ export class NotificationSweeps {
       return 0;
     });
     await this.activities(now);
-    await this.hotLeads(now);
+    await this.noReply(now);
     await this.untouchedLeads(now);
     await this.poolLeads(now);
     const written = this.written;
@@ -222,43 +232,50 @@ export class NotificationSweeps {
     return { subject: a.subject, activityType: a.activityType, dueAt: a.dueAt.toISOString() };
   }
 
-  private async hotLeads(now: Date): Promise<void> {
-    const { source, hotRepHours, hotManagerHours } = this.deps;
-    const floor = this.ago(now, HOT_LOOKBACK_DAYS * 24);
-    if (hotRepHours > 0) {
-      for (const l of await source.idleHotLeads(floor, this.ago(now, hotRepHours), now)) {
-        const key = `hot_untouched:${l.leadId}:${l.lastTouchAt.toISOString()}`;
-        await this.write("hot_untouched", l.userId, l, now, key, { hours: this.hours(now, l.lastTouchAt) });
-      }
-    }
-    if (hotManagerHours > 0) {
-      for (const l of await source.idleHotLeads(floor, this.ago(now, hotManagerHours), now)) {
-        const key = `hot_untouched_manager:${l.leadId}:${l.lastTouchAt.toISOString()}`;
-        await this.escalate("hot_untouched_manager", l.userId, l, now, key, { hours: this.hours(now, l.lastTouchAt) });
+  /** Dönüş zinciri: lead'in geçtiği son eşik; dönüş yoksa ve yakın zamanda temas edilmediyse sorumluya. */
+  private async noReply(now: Date): Promise<void> {
+    const steps = [...new Set((this.deps.noReplyHours ?? []).filter((h) => h > 0))].sort((a, b) => a - b);
+    const first = steps[0];
+    const last = steps.at(-1);
+    if (first === undefined || last === undefined) return;
+    // K1: eşik kural başladıktan sonra aşılmış olmalı. Son adım ayrıca en çok 24 saat gecikmeyle gider.
+    const start = await this.starts.startedAt("lead_no_reply", now);
+    const after = new Date(
+      Math.max(start.getTime() - last * HOUR, now.getTime() - (last + ESCALATION_WINDOW_HOURS) * HOUR),
+    );
+    for (const l of await this.deps.source.noReplyLeads(after, this.ago(now, first))) {
+      const age = now.getTime() - l.createdAt.getTime();
+      const step = steps.filter((h) => h * HOUR <= age).at(-1);
+      if (step === undefined) continue;
+      const milestone = l.createdAt.getTime() + step * HOUR;
+      if (milestone <= start.getTime()) continue;
+      // K3: adımdan önceki 2 saatte ya da sonrasında temas edildiyse satışçı zaten denedi.
+      if (l.lastContactAt && l.lastContactAt.getTime() > milestone - RECENT_CONTACT_HOURS * HOUR) continue;
+      const days = step >= 24 && step % 24 === 0;
+      const n = await this.write("lead_no_reply", l.userId, l, now, `lead_no_reply:${l.leadId}:${step}`, {
+        step,
+        hours: days ? step / 24 : step,
+        unit: days ? "d" : "h",
+        contacted: l.lastContactAt !== null,
+      });
+      // K7: yeni adım öncekinin yerine geçer.
+      if (n) {
+        await this.deps.delivery.supersede(n).catch((error: unknown) => {
+          this.deps.logger.error("önceki hatırlatma silinemedi", { leadId: l.leadId, error });
+        });
       }
     }
   }
 
   private async untouchedLeads(now: Date): Promise<void> {
-    const { source } = this.deps;
-    const rep = this.deps.untouchedRepHours ?? 0;
-    const manager = this.deps.untouchedManagerHours ?? 0;
-    if (rep <= 0 && manager <= 0) return;
-    // Yalnız kural başladıktan sonra açılan lead'ler: eski kayıtlar için bildirim yağmaz.
-    const after = await this.since("lead_untouched", now, UNTOUCHED_LOOKBACK_DAYS * 24);
-    if (rep > 0) {
-      for (const l of await source.untouchedLeads(after, this.ago(now, rep))) {
-        await this.write("lead_untouched", l.userId, l, now, `lead_untouched:${l.leadId}`, {
-          hours: this.hours(now, l.createdAt),
-        });
-      }
-    }
-    if (manager > 0) {
-      for (const l of await source.untouchedLeads(after, this.ago(now, manager))) {
-        await this.escalate("lead_untouched_manager", l.userId, l, now, `lead_untouched_manager:${l.leadId}`, {
-          hours: this.hours(now, l.createdAt),
-        });
-      }
+    const h = this.deps.untouchedManagerHours ?? 0;
+    if (h <= 0) return;
+    // Eşik (açılış + h) kural başladıktan ve en çok 24 saat önce aşılmış olmalı.
+    const since = await this.since("lead_untouched_manager", now, ESCALATION_WINDOW_HOURS);
+    for (const l of await this.deps.source.untouchedLeads(new Date(since.getTime() - h * HOUR), this.ago(now, h))) {
+      await this.escalate("lead_untouched_manager", l.userId, l, now, `lead_untouched_manager:${l.leadId}`, {
+        hours: this.hours(now, l.createdAt),
+      });
     }
   }
 
@@ -335,7 +352,7 @@ export class NotificationSweeps {
     now: Date,
     dedupeKey: string,
     extra: Record<string, unknown>,
-  ): Promise<void> {
+  ): Promise<Notification | null> {
     const { delivery, ids, logger } = this.deps;
     const n: Notification = {
       id: ids.next(),
@@ -349,10 +366,14 @@ export class NotificationSweeps {
       dedupeKey,
     };
     try {
-      if (await delivery.record(n)) this.written.push(n);
+      if (await delivery.record(n)) {
+        this.written.push(n);
+        return n;
+      }
     } catch (error) {
       logger.error("zamanlı bildirim yazılamadı", { leadId: lead.leadId, userId, type, error });
     }
+    return null;
   }
 }
 
@@ -365,6 +386,7 @@ const TITLE: Partial<Record<NotificationType, string>> = {
   lead_untouched: "Lead'e dokunulmadı",
   lead_untouched_manager: "Lead'e hiç temas edilmedi",
   pool_lead: "Havuza yeni lead düştü",
+  lead_no_reply: "Lead dönüş vermedi",
 };
 
 /** `QUIET_HOURS` biçimi "21-08"; boş ya da bozuksa null (kapalı). */
@@ -390,18 +412,18 @@ export class InMemoryRuleStarts implements RuleStarts {
 /** Testler: satırları elle verilen kaynak (pencere süzgecini kendisi uygular). */
 export class InMemorySweepSource implements SweepSource {
   activities: DueActivityRow[] = [];
-  hot: IdleHotLeadRow[] = [];
   untouched: UntouchedLeadRow[] = [];
+  noReply: NoReplyLeadRow[] = [];
   pool: PoolLeadRow[] = [];
   resolveCalls = 0;
   async dueActivities(after: Date, until: Date) {
     return this.activities.filter((a) => a.dueAt > after && a.dueAt <= until);
   }
-  async idleHotLeads(after: Date, until: Date) {
-    return this.hot.filter((l) => l.lastTouchAt > after && l.lastTouchAt <= until);
-  }
   async untouchedLeads(after: Date, until: Date) {
     return this.untouched.filter((l) => l.createdAt > after && l.createdAt <= until);
+  }
+  async noReplyLeads(after: Date, until: Date) {
+    return this.noReply.filter((l) => l.createdAt > after && l.createdAt <= until);
   }
   async poolLeads(after: Date, until: Date) {
     return this.pool.filter((l) => l.createdAt > after && l.createdAt <= until);

@@ -187,25 +187,6 @@ export function bucketOf(dueAt: Date, now: Date, timeZone: string = DEFAULT_TIME
   return due < today ? "overdue" : due === today ? "today" : "upcoming";
 }
 
-export interface FollowUpRule {
-  days: number;
-  hour: number;
-  timeZone: string;
-}
-
-export const PROPOSAL_FOLLOW_UP: FollowUpRule = { days: 3, hour: 9, timeZone: DEFAULT_TIME_ZONE };
-export const FOLLOW_UP_SUBJECT = "Teklif takibi";
-
-/** Kural 2: "Teklif gönderildi"ye giriş 3 gün sonra 09:00 için arama planlar. Başka aşamada yok. */
-export function followUpFor(
-  stage: StageCode,
-  now: Date,
-  rule: FollowUpRule = PROPOSAL_FOLLOW_UP,
-): { type: ActivityType; subject: string; dueAt: Date } | null {
-  if (stage !== "PROPOSAL") return null;
-  return { type: "call", subject: FOLLOW_UP_SUBJECT, dueAt: atLocalHour(now, rule.days, rule.hour, rule.timeZone) };
-}
-
 export interface NextActivity {
   id: string;
   type: ActivityType;

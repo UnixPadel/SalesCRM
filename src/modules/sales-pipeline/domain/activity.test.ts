@@ -4,7 +4,6 @@ import {
   atLocalHour,
   bucketOf,
   calendarDay,
-  followUpFor,
   isRotting,
   NO_CONTACT_FIELDS,
   summarizeActivities,
@@ -52,16 +51,6 @@ describe("takvim ve saat dilimi", () => {
     expect(bucketOf(new Date("2026-03-02T05:00:00Z"), now)).toBe("today");
     expect(bucketOf(new Date("2026-03-02T19:00:00Z"), now)).toBe("today");
     expect(bucketOf(new Date("2026-03-02T21:30:00Z"), now)).toBe("upcoming"); // yerel 3 Mart 00:30
-  });
-});
-
-describe("kural 2: teklif takibi", () => {
-  it("yalnız PROPOSAL için, 3 gün sonra 09:00 arama", () => {
-    const f = followUpFor("PROPOSAL", new Date("2026-03-01T10:00:00Z"));
-    expect(f).toEqual({ type: "call", subject: "Teklif takibi", dueAt: new Date("2026-03-04T06:00:00.000Z") });
-    for (const s of ["NEW", "CONTACTED", "QUALIFIED", "WON", "LOST"] as const) {
-      expect(followUpFor(s, new Date())).toBeNull();
-    }
   });
 });
 

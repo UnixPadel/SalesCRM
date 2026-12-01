@@ -317,24 +317,23 @@ describe("aktiviteler (Faz 6a)", () => {
     expect(after?.nextActivity?.id).toBe(activityId);
   });
 
-  it("Teklif gönderildi takip aktivitesi açar; detayda aktiviteler; Bugün listesinde yaklaşan", async () => {
-    const moved = await call<{ followUp: ActivityDto | null }>("rep1", "POST", `/api/pipeline/leads/${leadId}/stage`, {
+  it("Teklif gönderildi takip işi açmaz (2026-12-01); detayda aktiviteler; Bugün listesinde yaklaşan", async () => {
+    const moved = await call<Record<string, unknown>>("rep1", "POST", `/api/pipeline/leads/${leadId}/stage`, {
       target: "PROPOSAL",
       contact: { type: "email" },
     });
     expect(moved.status).toBe(200);
-    expect(moved.body.followUp).toMatchObject({ type: "call", subject: "Teklif takibi", autoCreated: true });
+    expect(moved.body["followUp"]).toBeUndefined();
     const detail = await call<LeadDetailDto>("rep1", "GET", `/api/pipeline/leads/${leadId}`);
-    // İki açık iş + aşama penceresinde girilen temas (aşama kapısı).
-    expect(detail.body.activities).toHaveLength(3);
+    // Elle planlanan iş + aşama penceresinde girilen temas (aşama kapısı).
+    expect(detail.body.activities).toHaveLength(2);
     expect(detail.body.lead.contact).toMatchObject({ state: "contacted", count: 1, lastType: "email" });
-    expect(detail.body.lead.openActivities).toBe(2);
+    expect(detail.body.lead.openActivities).toBe(1);
 
     const today = await call<TodayDto>("rep1", "GET", "/api/pipeline/activities/today");
     expect(today.status).toBe(200);
     const ids = today.body.upcoming.map((x) => x.activity.id);
-    expect(ids).toContain(activityId);
-    expect(ids).toContain(moved.body.followUp!.id);
+    expect(ids).toEqual([activityId]);
     expect(today.body.upcoming.find((x) => x.activity.id === activityId)?.lead).toMatchObject({
       id: leadId,
       fullName: "Aktivite Testi",
@@ -442,6 +441,11 @@ describe("fırsat alanları ve pano (Faz 6b)", () => {
       target: "PROPOSAL",
       qualificationAnswers: { budget_approved: true, site_known: true, install_within_12m: true },
       value: { amount: 50_000, currency: "EUR" },
+    });
+    // Teklif takibi artık otomatik açılmaz (2026-12-01): takipli görünmesi için elle plan.
+    await call("rep1", "POST", `/api/pipeline/leads/${leadId}/activities`, {
+      type: "call",
+      dueAt: "2030-01-01T09:00:00Z",
     });
     const board = await call<BoardDto>("rep1", "GET", "/api/pipeline/board?owner=me&country=tr");
     expect(board.status).toBe(200);

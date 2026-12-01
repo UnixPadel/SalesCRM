@@ -136,15 +136,13 @@ export function LogContactDialog({
     const fromDefaults = form.defaults[s.type]?.[s.outcome]?.stage ?? null;
     const typeLabel = (x: ActivityTypeDto) => t(`activity.type.${x}`);
     const nextText =
-      blocked === "proposal"
-        ? t("contact.proposalFollowUp")
-        : blocked === "closed"
-          ? t("contact.closedNoNext")
-          : s.planNext && s.nextDueAt
-            ? t("contact.nextSummary", {
-                what: `${typeLabel(s.nextType)}, ${new Date(s.nextDueAt).toLocaleString(localeOf(lang), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`,
-              })
-            : t("contact.noNext");
+      blocked === "closed"
+        ? t("contact.closedNoNext")
+        : s.planNext && s.nextDueAt
+          ? t("contact.nextSummary", {
+              what: `${typeLabel(s.nextType)}, ${new Date(s.nextDueAt).toLocaleString(localeOf(lang), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`,
+            })
+          : t("contact.noNext");
     const createdMs = new Date(form.lead.createdAt).getTime();
     const beforeLead = s.occurredAt && new Date(s.occurredAt).getTime() < createdMs;
     const futureErr = blockers.includes("contact.futureTime");

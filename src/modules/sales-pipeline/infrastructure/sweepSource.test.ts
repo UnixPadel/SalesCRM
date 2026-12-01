@@ -75,9 +75,9 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 describe("pgSweepSource (PGlite)", () => {
-  it("hiç temas edilmeyen lead: sıcak, temaslı, açık işli ve temas geçmişi bilinmeyen sayılmaz", async () => {
+  it("hiç temas edilmeyen lead: sıcak ve yalnız açık işi olan sayılır; temaslı ve temas geçmişi bilinmeyen sayılmaz", async () => {
     const rows = await pgSweepSource(db).untouchedLeads(ago(100), ago(48));
-    expect(rows.map((r) => r.leadId)).toEqual([U(1)]);
+    expect(rows.map((r) => r.leadId)).toEqual([U(1), U(2), U(4)]);
     expect(rows[0]).toMatchObject({ userId: "12", leadName: "Lead 1", createdAt: ago(50) });
   });
 
@@ -133,5 +133,83 @@ describe("pgSweepSource (PGlite)", () => {
     await db.query("UPDATE leads SET assigned_user_id = '12' WHERE id = $1", [U(6)]);
     expect(await source.resolveStale(T)).toBe(3);
     expect(await unread()).toEqual([]);
+  });
+
+  describe("dönüş zinciri (2026-12-01)", () => {
+    const done = (id: number, leadId: number, at: Date, outcome: string | null, replied = false) =>
+      db.query(
+        `INSERT INTO activities (id, lead_id, type, subject, due_at, done_at, outcome, customer_replied)
+         VALUES ($1,$2,'call','Ara',$3,$3,$4,$5)`,
+        [U(id), U(leadId), at, outcome, replied],
+      );
+
+    beforeAll(async () => {
+      const at = ago(10);
+      await lead({ id: 20, createdAt: at }); // hiç temas yok
+      await lead({ id: 21, createdAt: at, timeline: "m0_3" }); // temas var, dönüş yok (sıcak da sayılır)
+      await contact(2101, 21, ago(5));
+      await done(2102, 21, ago(4), "awaiting_reply");
+      await lead({ id: 22, createdAt: at }); // dönüş alındı
+      await done(2201, 22, ago(3), "reply_received");
+      await lead({ id: 23, createdAt: at }); // Takip edilecek + "Müşteri cevap verdi"
+      await done(2301, 23, ago(3), "follow_up", true);
+      await lead({ id: 24, createdAt: at }); // Olumsuz
+      await done(2401, 24, ago(3), "negative");
+      await lead({ id: 25, createdAt: at, historyUnknown: true });
+      await lead({ id: 26, createdAt: at }); // yalnız planlı iş: temas değil
+      await activity(2601, 26, ago(-5));
+    });
+
+    it("dönüş vermemiş lead'ler ve son temas; dönüş sayılan sonuç ya da işaret, eski kayıt çıkmaz", async () => {
+      const rows = await pgSweepSource(db).noReplyLeads(ago(11), ago(9));
+      expect(rows.map((r) => [r.leadId, r.lastContactAt])).toEqual([
+        [U(20), null],
+        [U(21), ago(4)],
+        [U(26), null],
+      ]);
+      expect(rows[0]).toMatchObject({ userId: "12", leadName: "Lead 20", createdAt: ago(10) });
+    });
+
+    it("K5: dönüş gelince, sorumlu değişince ya da satışçı sonradan temas edince hatırlatma okundu olur", async () => {
+      const store = pgNotificationStore(db);
+      const note = (id: number, userId: string, leadId: number) =>
+        store.insert({
+          id: U(id),
+          userId,
+          type: "lead_no_reply",
+          leadId: U(leadId),
+          title: "x",
+          body: "{}",
+          createdAt: ago(2),
+          readAt: null,
+          dedupeKey: `lead_no_reply:${U(leadId)}:4`,
+        });
+      await note(601, "12", 20);
+      await note(602, "12", 22);
+      await note(603, "13", 20);
+      const source = pgSweepSource(db);
+      expect(await source.resolveStale(T)).toBe(2);
+      const unread = await db.query<{ id: string }>(
+        "SELECT id FROM user_notifications WHERE read_at IS NULL AND type = 'lead_no_reply'",
+      );
+      expect(unread.map((r) => r.id)).toEqual([U(601)]);
+
+      await contact(2001, 20, ago(1));
+      expect(await source.resolveStale(T)).toBe(1);
+    });
+
+    it("yeni adım kişinin aynı lead için önceki zincir satırlarını siler; başkasınınkine dokunmaz", async () => {
+      const store = pgNotificationStore(db);
+      const base = { type: "lead_no_reply" as const, title: "x", body: "{}", createdAt: T, readAt: null };
+      await store.insert({ ...base, id: U(701), userId: "12", leadId: U(26), dedupeKey: "k:2" });
+      await store.insert({ ...base, id: U(702), userId: "12", leadId: U(26), dedupeKey: "k:4" });
+      await store.insert({ ...base, id: U(703), userId: "13", leadId: U(26), dedupeKey: "k:2" });
+      await store.insert({ ...base, type: "activity_due", id: U(704), userId: "12", leadId: U(26), dedupeKey: "a" });
+      expect(await store.deleteOthers("12", U(26), "lead_no_reply", U(702))).toBe(1);
+      const left = await db.query<{ id: string }>("SELECT id FROM user_notifications WHERE lead_id = $1 ORDER BY id", [
+        U(26),
+      ]);
+      expect(left.map((r) => r.id)).toEqual([U(702), U(703), U(704)]);
+    });
   });
 });

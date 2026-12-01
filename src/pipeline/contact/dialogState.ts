@@ -210,11 +210,10 @@ export function effectiveTarget(s: DialogState, form: ContactFormDto, rules: Con
   return checked ? line.target : null;
 }
 
-/** Sonraki takip alanı gösterilir mi: hedef aşama takip açıyor ya da kapatıyorsa hayır. */
-export function nextBlocked(s: DialogState, form: ContactFormDto, rules: ContactRules): "proposal" | "closed" | null {
+/** Sonraki takip alanı gösterilir mi: lead kapalıysa ya da hedef aşama kapatıyorsa hayır. */
+export function nextBlocked(s: DialogState, form: ContactFormDto, rules: ContactRules): "closed" | null {
   if (isTerminalStage(form.lead.currentStage)) return "closed";
   const target = effectiveTarget(s, form, rules);
-  if (target === "PROPOSAL") return "proposal";
   if (target && rules.noNextTargets.includes(target)) return "closed";
   return null;
 }

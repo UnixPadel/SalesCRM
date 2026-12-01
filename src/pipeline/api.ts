@@ -97,11 +97,7 @@ export const pipelineApi = {
   create: (body: CreateLeadBody) =>
     call<{ lead: LeadDto; created: boolean; personMatched: boolean }>("POST", "/leads", body),
   changeStage: (id: string, body: ChangeStageBody) =>
-    call<{ lead: LeadDto; changeId: string; followUp: ActivityDto | null }>(
-      "POST",
-      `/leads/${encodeURIComponent(id)}/stage`,
-      body,
-    ),
+    call<{ lead: LeadDto; changeId: string }>("POST", `/leads/${encodeURIComponent(id)}/stage`, body),
   // Kuruluşlar ve kişiler (Faz 6d)
   organizations: (p: { q?: string | undefined; archived?: boolean | undefined } = {}) => {
     const qs = new URLSearchParams();

@@ -7,8 +7,9 @@ import {
   InMemorySweepSource,
   NotificationSweeps,
   parseQuietHours,
+  NO_REPLY_STEPS_HOURS,
   type DueActivityRow,
-  type IdleHotLeadRow,
+  type NoReplyLeadRow,
   type NotificationSweepsDeps,
   type PoolLeadRow,
   type UntouchedLeadRow,
@@ -38,16 +39,6 @@ const activity = (over: Partial<DueActivityRow> = {}): DueActivityRow => ({
   ...over,
 });
 
-const hot = (over: Partial<IdleHotLeadRow> = {}): IdleHotLeadRow => ({
-  leadId: "l1",
-  userId: "12",
-  leadName: "Omar Al Farsi",
-  company: "Farsi Sports",
-  country: "AE",
-  lastTouchAt: hoursAgo(30),
-  ...over,
-});
-
 beforeEach(() => {
   clock = new FixedClock(NOW);
   store = new InMemoryNotificationStore();
@@ -60,8 +51,6 @@ beforeEach(() => {
     clock,
     ids: new SequentialIdGenerator(),
     logger: silentLogger,
-    hotRepHours: 24,
-    hotManagerHours: 48,
   });
 });
 
@@ -100,51 +89,6 @@ describe("iş vadesi", () => {
   });
 });
 
-describe("bekleyen sıcak lead", () => {
-  it("24 saatte sorumlusuna, 48 saatte yöneticilere; aynı bekleme için bir kez; dokunulunca sayaç yeniden başlar", async () => {
-    source.hot = [hot()];
-    expect(await sweeps.run()).toBe(1);
-    expect(sent()).toEqual(["12:hot_untouched"]);
-    expect(JSON.parse(store.rows[0]!.body)).toMatchObject({ hours: 30 });
-
-    clock.advance(20 * 3_600_000); // 50 saat
-    expect(await sweeps.run()).toBe(2);
-    expect(await sweeps.run()).toBe(0);
-    expect(sent()).toEqual(["12:hot_untouched", "admin:hot_untouched_manager", "7:hot_untouched_manager"]);
-    expect(JSON.parse(store.rows[1]!.body)).toMatchObject({ hours: 50, ownerId: "12" });
-
-    source.hot = [hot({ lastTouchAt: new Date(clock.now().getTime() - 25 * 3_600_000) })];
-    expect(await sweeps.run()).toBe(1);
-    expect(sent().at(-1)).toBe("12:hot_untouched");
-  });
-
-  it("sahibi yöneticiyse ikinci bildirim kendine gitmez; 14 günden eski bekleme ve henüz dolmayan süre atlanır", async () => {
-    source.hot = [
-      hot({ leadId: "mine", userId: "admin", lastTouchAt: hoursAgo(60) }),
-      hot({ leadId: "ancient", lastTouchAt: hoursAgo(24 * 20) }),
-      hot({ leadId: "fresh", lastTouchAt: hoursAgo(3) }),
-    ];
-    await sweeps.run();
-    expect(sent()).toEqual(["admin:hot_untouched", "7:hot_untouched_manager"]);
-  });
-
-  it("süre 0 ise o adım kapalıdır", async () => {
-    sweeps = new NotificationSweeps({
-      source,
-      delivery: new NotificationDelivery({ notifications: store, logger: silentLogger }),
-      managers: async () => managers,
-      clock,
-      ids: new SequentialIdGenerator(),
-      logger: silentLogger,
-      hotRepHours: 24,
-      hotManagerHours: 0,
-    });
-    source.hot = [hot({ lastTouchAt: hoursAgo(60) })];
-    await sweeps.run();
-    expect(sent()).toEqual(["12:hot_untouched"]);
-  });
-});
-
 /** 2026-11-30: A1 (geciken görev → yönetici), A2 (ilk temas), A3 (havuz) ve kalabalık önleme. */
 describe("genişletilmiş zamanlı bildirimler", () => {
   const H = 3_600_000;
@@ -170,11 +114,8 @@ describe("genişletilmiş zamanlı bildirimler", () => {
       clock,
       ids: new SequentialIdGenerator(),
       logger: silentLogger,
-      hotRepHours: 24,
-      hotManagerHours: 48,
       overdueManagerHours: 48,
-      untouchedRepHours: 48,
-      untouchedManagerHours: 72,
+      untouchedManagerHours: 24,
       poolLeads: true,
       starts,
       ...over,
@@ -245,17 +186,34 @@ describe("genişletilmiş zamanlı bildirimler", () => {
     expect(sent().filter((s) => s.endsWith("_manager"))).toEqual([]);
   });
 
-  it("A2: hiç temas edilmeyen lead için 48 saatte sorumlusuna, 72 saatte yöneticilere; eski lead için hiç", async () => {
-    source.untouched = [untouched(), untouched({ leadId: "old", createdAt: hoursAgo(1) })];
-    await sweeps.run(); // başlangıç: NOW; "old" bundan önce açıldı
-    clock.advance(49 * H);
-    await sweeps.run();
-    expect(sent()).toEqual(["12:lead_untouched"]);
-    expect(JSON.parse(store.rows[0]!.body)).toMatchObject({ hours: 48 });
+  it("A2: hiç temas edilmeyen lead 24 saatte yöneticilere bir kez; satışçıya ayrı 'dokunulmadı' gitmez", async () => {
+    source.untouched = [untouched()];
+    await sweeps.run(); // başlangıç: NOW
     clock.advance(24 * H);
+    expect(await sweeps.run()).toBe(0); // açılış NOW+1 s: 24 saat henüz dolmadı
+    clock.advance(2 * H);
     await sweeps.run();
     expect(await sweeps.run()).toBe(0);
-    expect(sent()).toEqual(["12:lead_untouched", "admin:lead_untouched_manager", "7:lead_untouched_manager"]);
+    expect(sent()).toEqual(["admin:lead_untouched_manager", "7:lead_untouched_manager"]);
+    expect(JSON.parse(store.rows[0]!.body)).toMatchObject({ hours: 25, ownerId: "12" });
+  });
+
+  it("A2: 24. saati kural başlamadan önce dolan ya da 24 saatten uzun süre önce dolan lead bildirilmez", async () => {
+    // Açılış NOW−20 s: eşik NOW+4 s, kural başladıktan sonra → bildirilir. NOW−30 s: eşik kural başlamadan önce.
+    source.untouched = [
+      untouched({ leadId: "late", createdAt: hoursAgo(20) }),
+      untouched({ leadId: "before", createdAt: hoursAgo(30) }),
+    ];
+    await sweeps.run();
+    clock.advance(5 * H);
+    await sweeps.run();
+    expect(store.rows.map((r) => r.leadId)).toEqual(["late", "late"]);
+
+    // Sunucu uzun süre kapalı: eşiği 24 saatten önce dolmuş lead için uyarı yağmaz.
+    store.rows = [];
+    source.untouched = [untouched({ leadId: "stale", createdAt: new Date(clock.now().getTime() - 60 * H) })];
+    await sweeps.run();
+    expect(sent()).toEqual([]);
   });
 
   it("A3: canlı havuz lead'i yöneticilere bir kez; kural başlamadan önce gelen lead bildirilmez", async () => {
@@ -268,10 +226,10 @@ describe("genişletilmiş zamanlı bildirimler", () => {
     expect(JSON.parse(store.rows[0]!.body)).toMatchObject({ leadName: "Karim Nasser", source: "meta_form" });
   });
 
-  it("K2: yönetici aynı lead için 24 saatte tek uyarı alır (sıcak lead + geciken görev)", async () => {
+  it("K2: yönetici aynı lead için 24 saatte tek uyarı alır (hiç temas yok + geciken görev)", async () => {
     await sweeps.run(); // kurallar başlar
     clock.advance(60 * H);
-    source.hot = [hot({ lastTouchAt: new Date(clock.now().getTime() - 50 * H) })];
+    source.untouched = [untouched({ leadId: "l1", createdAt: new Date(clock.now().getTime() - 25 * H) })];
     source.activities = [activity({ dueAt: new Date(clock.now().getTime() - 49 * H) })];
     await sweeps.run();
     const toAdmin = sent().filter((s) => s.startsWith("admin:"));
@@ -301,6 +259,116 @@ describe("genişletilmiş zamanlı bildirimler", () => {
     expect(sent()).toContain("admin:pool_lead");
     expect(push.single).toEqual([]);
     expect(push.summaries).toEqual([]);
+  });
+
+  describe("dönüş zinciri (2026-12-01)", () => {
+    const created = new Date(NOW.getTime() + 60_000);
+    const noReply = (over: Partial<NoReplyLeadRow> = {}): NoReplyLeadRow => ({
+      leadId: "n1",
+      userId: "12",
+      leadName: "Sara Khalil",
+      company: "Khalil Padel",
+      country: "SA",
+      createdAt: created,
+      lastContactAt: null,
+      ...over,
+    });
+    const at = (h: number) => clock.set(new Date(created.getTime() + h * H + 60_000));
+    const chain = () => store.rows.filter((r) => r.type === "lead_no_reply");
+    const body = (i = 0) => JSON.parse(chain()[i]!.body) as Record<string, unknown>;
+
+    beforeEach(async () => {
+      sweeps = build({ noReplyHours: NO_REPLY_STEPS_HOURS });
+      await sweeps.run(); // kural başlangıcı: NOW
+    });
+
+    it("2 s, 4 s, 3 gün…: her eşikte bir kez; yeni adım öncekini siler, kutuda tek satır kalır", async () => {
+      source.noReply = [noReply()];
+      at(1);
+      expect(await sweeps.run()).toBe(0);
+      at(2);
+      expect(await sweeps.run()).toBe(1);
+      expect(await sweeps.run()).toBe(0);
+      expect(sent()).toEqual(["12:lead_no_reply"]);
+      expect(body()).toMatchObject({ step: 2, hours: 2, unit: "h", contacted: false, leadName: "Sara Khalil" });
+
+      at(4);
+      await sweeps.run();
+      expect(chain()).toHaveLength(1);
+      expect(body()).toMatchObject({ step: 4, hours: 4, unit: "h" });
+
+      at(72);
+      await sweeps.run();
+      expect(chain()).toHaveLength(1);
+      expect(body()).toMatchObject({ step: 72, hours: 3, unit: "d" });
+      // Silinen adım geri gelmez.
+      expect(await sweeps.run()).toBe(0);
+
+      for (const [h, days] of [
+        [168, 7],
+        [336, 14],
+        [720, 30],
+        [2160, 90],
+        [4320, 180],
+      ] as const) {
+        at(h);
+        expect(await sweeps.run()).toBe(1);
+        expect(chain()).toHaveLength(1);
+        expect(body()).toMatchObject({ step: h, hours: days, unit: "d" });
+      }
+      at(4320 + 24 * 30);
+      expect(await sweeps.run()).toBe(0);
+    });
+
+    it("K3: adımdan önceki 2 saatte temas edildiyse adım atlanır; sonraki adım 'dönüş vermedi' der", async () => {
+      source.noReply = [noReply({ lastContactAt: new Date(created.getTime() + 90 * 60_000) })];
+      at(2);
+      expect(await sweeps.run()).toBe(0);
+      at(4);
+      expect(await sweeps.run()).toBe(1);
+      expect(body()).toMatchObject({ step: 4, contacted: true });
+
+      // 3. günden 1 saat önce yeni temas: 3. gün adımı atlanır, 7. gün gelir.
+      source.noReply = [noReply({ lastContactAt: new Date(created.getTime() + 71 * H) })];
+      at(72);
+      expect(await sweeps.run()).toBe(0);
+      at(168);
+      expect(await sweeps.run()).toBe(1);
+      expect(body()).toMatchObject({ step: 168 });
+    });
+
+    it("K1: kural başlamadan önce geçilen eşik yazılmaz; sunucu kapalı kalınca yalnız güncel adım gider", async () => {
+      source.noReply = [
+        noReply({ leadId: "old", createdAt: hoursAgo(3) }),
+        noReply({ leadId: "gap", createdAt: created }),
+      ];
+      clock.set(new Date(NOW.getTime() + 30 * 60_000));
+      expect(await sweeps.run()).toBe(0); // "old" 2. saati NOW'dan önce geçti
+      clock.set(new Date(hoursAgo(3).getTime() + 4 * H + 60_000));
+      await sweeps.run();
+      expect(chain().map((r) => r.dedupeKey)).toEqual(["lead_no_reply:old:4"]);
+
+      store.rows = [];
+      at(24 * 8); // gap: 2 s … 7 g arası hiç tur yok
+      await sweeps.run();
+      expect(chain().map((r) => r.dedupeKey)).toEqual(["lead_no_reply:old:168", "lead_no_reply:gap:168"]);
+    });
+
+    it("devredilen lead'de yeni sorumlu güncel adımı alır; zincir kapalıysa hiç bildirim yok", async () => {
+      source.noReply = [noReply()];
+      at(2);
+      await sweeps.run();
+      source.noReply = [noReply({ userId: "13" })];
+      at(3);
+      await sweeps.run();
+      expect(sent()).toEqual(["12:lead_no_reply", "13:lead_no_reply"]);
+
+      store.rows = [];
+      sweeps = build({ noReplyHours: [] });
+      at(4);
+      await sweeps.run();
+      expect(chain()).toEqual([]);
+    });
   });
 
   it("sessiz saat biçimi", () => {

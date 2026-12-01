@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { MINUTE, unwrap } from "../../shared/kernel";
+import { NO_CONTACT_FIELDS } from "../domain";
 import { testDeps, type TestHarness } from "./fakes";
 import { createSalesPipeline, type SalesPipeline } from "./index";
 
@@ -88,7 +89,7 @@ describe("LogContact", () => {
     expect(h.uow.state.contactLogs).toHaveLength(0);
   });
 
-  it("quick: bugün vadeli aynı kanal planı tamamlanır, gelecek planı tamamlanmaz; takip önerisi eklenir", async () => {
+  it("quick: bugün vadeli aynı kanal planı tamamlanır, gelecek planı tamamlanmaz; takip işi açılmaz", async () => {
     const lead = await newLead();
     const future = unwrap(
       await sp.addActivity.execute({
@@ -108,9 +109,8 @@ describe("LogContact", () => {
       }),
     );
     expect(r1.activity.id).not.toBe(future.id);
-    // 2 gün sonra 09:00 İstanbul = 06:00Z, aynı kanal.
-    expect(r1.next).toMatchObject({ type: "whatsapp", subject: "WhatsApp takibi" });
-    expect(r1.next?.dueAt.toISOString()).toBe("2026-03-03T06:00:00.000Z");
+    // 2026-12-01: hızlı kayıt sonraki takip açmaz; hatırlatmayı dönüş zinciri yapar.
+    expect(r1.next).toBeNull();
 
     const today = unwrap(
       await sp.addActivity.execute({
@@ -129,8 +129,9 @@ describe("LogContact", () => {
         quick: true,
       }),
     );
-    // Bugün vadeli olanlardan önce aynı tür, sonra en erken vade: r1'in takibi (03-03) değil, bugünkü plan.
+    // Bugün vadeli plan tamamlanır, gelecekteki plan açık kalır.
     expect(r2.activity.id).toBe(today.id);
+    expect(h.uow.state.activities.find((a) => a.id === future.id)?.doneAt).toBeNull();
   });
 
   it("havuz lead'i: satışçı kaydedince ona atanır ve LeadAssigned yayınlanır", async () => {
@@ -166,24 +167,35 @@ describe("LogContact", () => {
     expect(h.uow.state.activities).toHaveLength(0);
   });
 
-  it("Teklif gönderildi: aşama zorunlu (fixed), PROPOSAL'a geçer, tek takip ('Teklif takibi')", async () => {
+  it("Teklif gönderildi: aşama zorunlu (fixed), PROPOSAL'a geçer; otomatik takip yok, elle takip planlanabilir", async () => {
     const lead = await newLead();
     const base = { leadId: lead.id, actor: REP, type: "email", outcome: "proposal_sent" } as const;
     expect(errCode(await sp.logContact.execute(base))).toBe("contact.proposal_stage_required");
+    const r = unwrap(
+      await sp.logContact.execute({
+        ...base,
+        stage: { target: "PROPOSAL" },
+        next: { type: "call", dueAt: new Date("2026-03-04T06:00:00Z") },
+      }),
+    );
+    expect(r.stage?.changeId).toBeTruthy();
+    expect(h.uow.state.leads[0]?.currentStage).toBe("PROPOSAL");
+    const open = h.uow.state.activities.filter((a) => a.doneAt === null);
+    expect(open.map((a) => [a.type, a.autoCreated])).toEqual([["call", false]]);
+
+    // Kapanış hedefinde sonraki takip yine reddedilir.
     expect(
       errCode(
         await sp.logContact.execute({
-          ...base,
-          stage: { target: "PROPOSAL" },
+          leadId: lead.id,
+          actor: REP,
+          type: "call",
+          outcome: "agreed",
+          stage: { target: "WON", value: { amount: 1000, currency: "EUR" } },
           next: { type: "call", dueAt: new Date("2026-03-04T06:00:00Z") },
         }),
       ),
     ).toBe("contact.next_with_stage");
-    const r = unwrap(await sp.logContact.execute({ ...base, stage: { target: "PROPOSAL" } }));
-    expect(r.stage?.changeId).toBeTruthy();
-    expect(h.uow.state.leads[0]?.currentStage).toBe("PROPOSAL");
-    const open = h.uow.state.activities.filter((a) => a.doneAt === null);
-    expect(open.map((a) => a.subject)).toEqual(["Teklif takibi"]);
   });
 
   it("izinsiz aşama hedefi reddedilir; aşama hatası olursa hiçbir şey yazılmaz", async () => {
@@ -364,20 +376,38 @@ describe("UndoLogContact", () => {
     expect(h.uow.state.activities).toHaveLength(1);
   });
 
-  it("aşama geri alma (pano 'Geri al') temasla tamamlanmış teklif takibini korur", async () => {
+  it("aşama geri alma (pano 'Geri al') eskiden açılmış ve temasla tamamlanmış teklif takibini korur", async () => {
     const lead = await newLead();
     const moved = unwrap(await sp.changeLeadStage.execute({ leadId: lead.id, target: "PROPOSAL", actor: REP }));
+    // Kural 2 kalktı (2026-12-01); eski sürümün aynı changeId ile açtığı takip işi.
+    const at = h.clock.now();
+    h.uow.state.activities.push({
+      id: "legacy-follow-up",
+      leadId: lead.id,
+      type: "call",
+      subject: "Teklif takibi",
+      dueAt: at,
+      doneAt: null,
+      notes: "",
+      autoCreated: true,
+      createdByChangeId: moved.changeId,
+      createdByUserId: REP.userId,
+      legacyId: null,
+      ...NO_CONTACT_FIELDS,
+      createdAt: at,
+      updatedAt: at,
+    });
     unwrap(
       await sp.logContact.execute({
         leadId: lead.id,
         actor: REP,
-        activityId: moved.followUp!.id,
+        activityId: "legacy-follow-up",
         type: "call",
         outcome: "follow_up",
       }),
     );
     unwrap(await sp.undoStageChange.execute({ leadId: lead.id, actor: REP }));
-    expect(h.uow.state.activities.find((a) => a.id === moved.followUp!.id)?.doneAt).not.toBeNull();
+    expect(h.uow.state.activities.find((a) => a.id === "legacy-follow-up")?.doneAt).not.toBeNull();
   });
 });
 
@@ -450,7 +480,8 @@ describe("Aktivite kuralları, durum ve uyarılar", () => {
     expect(f.channels).toEqual(["call", "whatsapp", "email", "meeting", "other"]);
     expect(f.defaults.call?.reply_received.stage).toEqual({ target: "CONTACTED", mode: "checked" });
     expect(f.defaults.email?.proposal_sent).toEqual({ stage: { target: "PROPOSAL", mode: "fixed" }, next: null });
-    expect(f.defaults.whatsapp?.awaiting_reply.next?.type).toBe("whatsapp");
+    // 2026-12-01: hiçbir sonuçta takip önerilmez.
+    expect(f.defaults.whatsapp?.awaiting_reply.next).toBeNull();
     expect(f.defaults.meeting?.negative.next).toBeNull();
   });
 

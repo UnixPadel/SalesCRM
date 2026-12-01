@@ -687,7 +687,6 @@ export async function importExcel(db: Db, snap: ExcelSnapshot, opts: ImportExcel
         leadId: l.id,
         target,
         actor: IMPORT_ACTOR,
-        skipFollowUp: when.getTime() + 3 * DAY < now.getTime(),
       });
       clock.set(now);
       if (moved.ok) {

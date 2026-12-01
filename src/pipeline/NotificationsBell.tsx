@@ -115,7 +115,11 @@ export function NotificationsBell() {
 
   /** Sözlükte karşılığı olmayan tür (eski istemci, yeni sunucu) sunucunun düz başlığıyla görünür. */
   const label = (n: NotificationDto) => {
-    const key = `notif.${n.type}`;
+    // Dönüş zinciri: temas yoksa satışçıya, varsa lead'e göre; süre saat ya da gün.
+    const key =
+      n.type === "lead_no_reply"
+        ? `notif.lead_no_reply.${n.body["contacted"] === true ? "contacted" : "none"}.${n.body["unit"] === "d" ? "d" : "h"}`
+        : `notif.${n.type}`;
     const out = t(key, { name: String(n.body["leadName"] ?? ""), hours: String(n.body["hours"] ?? "") });
     return out === key ? n.title : out;
   };

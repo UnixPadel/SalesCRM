@@ -324,7 +324,6 @@ export async function importMysqlCustomers(
       actor: ACTOR,
       qualificationAnswers: YES,
       value: s.value ?? (s.stage === "WON" ? { amount: 0, currency: "EUR" } : null),
-      skipFollowUp: true, // geçmiş teklif: bugün takip aktivitesi açılmaz
     });
     if (!st.ok) report.customers.stageErrors.push({ id: c.id, reason: st.error.code });
   }
@@ -387,7 +386,6 @@ export async function importMysqlCustomers(
       actor: ACTOR,
       qualificationAnswers: YES,
       value: s.value ?? (s.stage === "WON" ? { amount: 0, currency: "EUR" } : null),
-      skipFollowUp: true, // geçmiş teklif: bugün takip aktivitesi açılmaz
     });
     if (!st.ok) report.customers.stageErrors.push({ id: k.id, reason: st.error.code });
   }

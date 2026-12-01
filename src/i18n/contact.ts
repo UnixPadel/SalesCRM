@@ -229,10 +229,6 @@ export const CONTACT_DICT = {
     "Sonraki adım yok — lead 'Takipsiz' görünecek.",
     "No next step — the lead will show as 'No next step'.",
   ],
-  "contact.proposalFollowUp": [
-    "Teklif takibi otomatik planlanır: 3 gün sonra 09:00 arama.",
-    "A proposal follow-up is scheduled automatically: call in 3 days at 09:00.",
-  ],
   "contact.closedNoNext": ["Kapanan lead'de takip planlanmaz.", "No follow-up for a closed lead."],
   "contact.stageFixed": ["Kaydedince aşama '{stage}' olur.", "Saving moves the stage to '{stage}'."],
   "contact.replyAsk": ["Dönüş alındı mı?", "Did the customer reply?"],

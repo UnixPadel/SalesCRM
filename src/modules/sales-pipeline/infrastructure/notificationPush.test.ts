@@ -91,24 +91,4 @@ describe("zamanlı bildirim sorguları", () => {
     expect(rows.map((r) => r.activityId)).toEqual([U(201)]);
     expect(rows[0]).toMatchObject({ userId: "12", leadName: "Lead 20", subject: "Arama", autoCreated: false });
   });
-
-  it("bekleyen sıcak lead: son dokunma temas / biten iş / elle aşama; ileri tarihli işi olan sayılmaz", async () => {
-    await lead(30, {}); // 40 saat önce açıldı, hiç dokunulmadı
-    await lead(31, {}); // 5 saat önce temas
-    await db.query("INSERT INTO contact_logs (id, lead_id, actor_user_id, created_at) VALUES ($1,$2,'12',$3)", [
-      U(311),
-      U(31),
-      ago(5),
-    ]);
-    await lead(32, {}); // planlı işi var
-    await activity(321, 32, ago(-24));
-    await lead(33, { hot: false });
-    await lead(34, { stage: "LOST" });
-    await lead(35, { at: ago(24 * 30) }); // çok eski
-    await lead(36, { at: ago(24 * 30) }); // eski ama 30 saat önce iş tamamlandı
-    await activity(361, 36, ago(31), ago(30));
-    const rows = await pgSweepSource(db).idleHotLeads(ago(24 * 14), ago(24), NOW);
-    expect(rows.map((r) => r.leadId)).toEqual([U(30), U(36)]);
-    expect(rows[1]!.lastTouchAt).toEqual(ago(30));
-  });
 });

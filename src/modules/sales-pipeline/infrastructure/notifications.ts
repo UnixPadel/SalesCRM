@@ -67,6 +67,13 @@ export function pgNotificationStore(q: Queryable): NotificationStore {
       );
       return r.length > 0;
     },
+    async deleteOthers(userId, leadId, type, keepId) {
+      const r = await q.query<{ id: string }>(
+        "DELETE FROM user_notifications WHERE user_id = $1 AND lead_id = $2 AND type = $3 AND id <> $4 RETURNING id",
+        [userId, leadId, type, keepId],
+      );
+      return r.length;
+    },
     async markAllRead(userId, now) {
       const r = await q.query<{ id: string }>(
         "UPDATE user_notifications SET read_at = $2 WHERE user_id = $1 AND read_at IS NULL RETURNING id",

@@ -117,8 +117,14 @@ export class PushNotifier implements PushSender {
     await this.deliver(n.userId, n.type, (lang) => ({
       ...pushText(n, lang),
       id: n.id,
-      // Yönetici uyarıları ve havuz: cihazda aynı türün öncekinin yerine geçer, üst üste birikmez.
-      tag: COLLAPSED_PUSH_TYPES.has(n.type) ? `crm-${n.type}` : undefined,
+      // Yönetici uyarıları ve havuz: cihazda aynı türün öncekinin yerine geçer, üst üste birikmez. Dönüş zinciri:
+      // aynı lead'in önceki hatırlatmasının yerine geçer.
+      tag:
+        n.type === "lead_no_reply" && n.leadId
+          ? `crm-no-reply-${n.leadId}`
+          : COLLAPSED_PUSH_TYPES.has(n.type)
+            ? `crm-${n.type}`
+            : undefined,
       // Göreli adres: service worker kendi kökenine göre açar.
       url: n.leadId ? `/#/lead/${n.leadId}` : "/",
     }));

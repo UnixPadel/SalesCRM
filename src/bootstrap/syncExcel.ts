@@ -16,7 +16,7 @@
  * Kişisel veri rapora yazılmaz: liste, Excel No, lead kimliği, alan adları ve sayılar.
  */
 import type { Db } from "../modules/shared/db";
-import { DAY, FixedClock, silentLogger, uuidGenerator, type Logger } from "../modules/shared/kernel";
+import { FixedClock, silentLogger, uuidGenerator, type Logger } from "../modules/shared/kernel";
 import { Email, PhoneNumber } from "../modules/shared/normalization";
 import { fold, normalizeFormAnswers } from "../modules/lead-intake/application";
 import { createSalesPipeline, localDayStart, type SalesPipeline } from "../modules/sales-pipeline/application";
@@ -586,7 +586,6 @@ export async function applyExcelSync(
             leadId,
             target: p.stage.target,
             actor: IMPORT_ACTOR,
-            skipFollowUp: p.stage.when.getTime() + 3 * DAY < now.getTime(),
           });
           clock.set(now);
           if (moved.ok) out.stageMoves[p.stage.target] = (out.stageMoves[p.stage.target] ?? 0) + 1;

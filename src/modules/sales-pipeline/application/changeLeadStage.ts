@@ -3,8 +3,6 @@ import {
   DEFAULT_SUBJECTS,
   DEFAULT_TIME_ZONE,
   NO_CONTACT_FIELDS,
-  PROPOSAL_FOLLOW_UP,
-  followUpFor,
   impliesContact,
   isTerminal,
   planRollback,
@@ -35,8 +33,6 @@ export interface ChangeLeadStageInput {
   /** Nitelikli ayrıntıları (ham); `requireQualificationDetails` ile zorunlu olur (arayüz isteği). */
   qualificationDetails?: unknown;
   requireQualificationDetails?: boolean;
-  /** Eski kayıt taşıma: geçmişte gönderilmiş teklif için bugün bir takip aktivitesi açılmaz. */
-  skipFollowUp?: boolean;
   /**
    * Aşama kapısı (arayüz isteği): hiç temas kaydı olmayan lead temas gerektiren aşamaya geçerken `contact` zorunlu
    * olur ve temas aynı işlemde yazılır. İçe aktarma ve "Temas kaydet" bunu istemez (temaslarını kendileri yazar).
@@ -51,8 +47,6 @@ export interface ChangeLeadStageResult {
   events: StageEvent[];
   /** Havuzdaki lead'i değiştiren satışçı onu üstlenmiş olur. */
   assignedTo: string | null;
-  /** Kural 2: Teklif gönderildi'ye girişte açılan takip aktivitesi; başka aşamada null. */
-  followUp: Activity | null;
   /** Aşama kapısının yazdığı temas; kapı çalışmadıysa null. */
   contact: Activity | null;
   /** Yönetici geri çekmesi: sonraki aşama olayları geri alındı; 10 dakikalık "Geri al" bunu geri getirmez. */
@@ -112,7 +106,6 @@ export class ChangeLeadStage {
             changeId: ids.next(),
             events: [],
             assignedTo: lead.assignedUserId,
-            followUp: null,
             contact: null,
             rolledBack: true,
             fromStage: lead.currentStage,
@@ -187,32 +180,6 @@ export class ChangeLeadStage {
         }
         await repos.leads.updateStage(lead.id, plan.value.to, now);
 
-        // Kural 2: takip aktivitesi aynı transaction'da, aynı changeId ile (geri al onu da siler).
-        const follow = input.skipFollowUp
-          ? null
-          : followUpFor(plan.value.to, now, {
-              ...PROPOSAL_FOLLOW_UP,
-              timeZone: this.deps.timeZone ?? PROPOSAL_FOLLOW_UP.timeZone,
-            });
-        let followUp: Activity | null = null;
-        if (follow) {
-          followUp = {
-            id: ids.next(),
-            leadId: lead.id,
-            ...follow,
-            doneAt: null,
-            notes: "",
-            autoCreated: true,
-            createdByChangeId: changeId,
-            createdByUserId: input.actor.userId,
-            legacyId: null,
-            ...NO_CONTACT_FIELDS,
-            createdAt: now,
-            updatedAt: now,
-          };
-          await repos.activities.insert(followUp);
-        }
-
         // Aşama kapısının teması: aynı changeId ile (geri al onu da siler).
         let contact: Activity | null = null;
         if (stageContact) {
@@ -270,7 +237,6 @@ export class ChangeLeadStage {
           changeId,
           events,
           assignedTo,
-          followUp,
           contact,
           rolledBack: false,
           fromStage: plan.value.from,

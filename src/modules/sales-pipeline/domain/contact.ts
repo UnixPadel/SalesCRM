@@ -223,8 +223,18 @@ export const CONTACT_RULES = {
   statusSuggestsLost: ["not_interested"],
   /** §8 soru 5: cevapsız gönderimde "İletişim kuruldu" önseçilsin mi. */
   contactedOnOutbound: false,
-  /** Sonuca göre sonraki takip kaç gün sonra; null = takip önerilmez. */
-  nextAfterDays: { awaiting_reply: 2, reply_received: 3, follow_up: 3, proposal_sent: 3, negative: null, agreed: null },
+  /**
+   * Sonuca göre sonraki takip kaç gün sonra; null = takip önerilmez. 2026-12-01'den beri hiçbir sonuçta önerilmez:
+   * hatırlatmayı dönüş zinciri bildirimleri yapar; satışçı isterse takibi elle planlar.
+   */
+  nextAfterDays: {
+    awaiting_reply: null,
+    reply_received: null,
+    follow_up: null,
+    proposal_sent: null,
+    negative: null,
+    agreed: null,
+  },
   nextHour: 9,
   futureToleranceMinutes: 5,
   /** Excel veri doğrulamasının alt sınırı [K-M5]; İstanbul takvim günü. */
@@ -279,28 +289,34 @@ export function stageLine(
   return null;
 }
 
-/** Bu hedeflerde sonraki takip önerilmez: PROPOSAL'da `ChangeLeadStage` "Teklif takibi"ni açar (çift arama olmaz). */
-export const NO_NEXT_TARGETS: readonly StageCode[] = ["PROPOSAL", "WON", "LOST"];
+/** Bu hedeflerde sonraki takip planlanmaz: lead kapanıyor. */
+export const NO_NEXT_TARGETS: readonly StageCode[] = ["WON", "LOST"];
 /** Takip aynı kanaldan yapılır; diğer kanallarda (toplantı, saha, diğer, teklif) arama. */
 const SAME_CHANNEL_NEXT: readonly ActivityType[] = ["call", "email", "whatsapp"];
 
-/** Kaydedilen temastan sonra önerilen takip; terminal aşamada, kapanış/teklif hedefinde ve Olumsuz/Anlaşma'da null. */
-export function suggestNext(i: {
-  outcome: ActivityOutcome;
-  type: ActivityType;
-  now: Date;
-  current: StageCode;
-  stageTarget: StageCode | null;
-  timeZone: string;
-}): { type: ActivityType; dueAt: Date; subject: string } | null {
+/**
+ * Kaydedilen temastan sonra önerilen takip; terminal aşamada, kapanış hedefinde ve günü null olan sonuçta null.
+ * 2026-12-01'den beri `CONTACT_RULES` hiçbir sonuçta gün vermez; `rules` yalnız mekanizmayı test etmek için verilir.
+ */
+export function suggestNext(
+  i: {
+    outcome: ActivityOutcome;
+    type: ActivityType;
+    now: Date;
+    current: StageCode;
+    stageTarget: StageCode | null;
+    timeZone: string;
+  },
+  rules: { nextAfterDays: Record<ActivityOutcome, number | null>; nextHour: number } = CONTACT_RULES,
+): { type: ActivityType; dueAt: Date; subject: string } | null {
   if (isTerminal(i.current)) return null;
   if (i.stageTarget !== null && NO_NEXT_TARGETS.includes(i.stageTarget)) return null;
-  const days = CONTACT_RULES.nextAfterDays[i.outcome];
+  const days = rules.nextAfterDays[i.outcome];
   if (days === null) return null;
   const type: ActivityType = SAME_CHANNEL_NEXT.includes(i.type) ? i.type : "call";
   return {
     type,
-    dueAt: atLocalHour(i.now, days, CONTACT_RULES.nextHour, i.timeZone),
+    dueAt: atLocalHour(i.now, days, rules.nextHour, i.timeZone),
     subject: FOLLOW_UP_SUBJECTS[type],
   };
 }

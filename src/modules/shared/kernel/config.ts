@@ -159,16 +159,15 @@ export interface PushConfig {
 export interface NotifyConfig {
   /** Tarama aralığı (dakika). */
   sweepMinutes: number;
-  /** Sıcak lead'e bu kadar saat dokunulmazsa sorumlusuna bildirim; 0 = kapalı. */
-  hotRepHours: number;
-  /** Bu kadar saati de geçerse yöneticilere bildirim; 0 = kapalı. */
-  hotManagerHours: number;
   /** İş vadesinden bu kadar saat sonra hâlâ yapılmadıysa yöneticilere bildirim; 0 = kapalı. */
   overdueManagerHours: number;
-  /** Sıcak olmayan lead'e açılışından bu kadar saat hiç temas edilmezse sorumlusuna bildirim; 0 = kapalı. */
-  untouchedRepHours: number;
-  /** Bu kadar saati de geçerse yöneticilere bildirim; 0 = kapalı. */
+  /** Lead'e açılışından bu kadar saat hiç temas edilmezse yöneticilere bildirim; 0 = kapalı. */
   untouchedManagerHours: number;
+  /**
+   * Dönüş zinciri: lead dönüş vermediyse açılışından bu saatlerde sorumlusuna hatırlatma (NOTIFY_NO_REPLY_HOURS,
+   * virgüllü; "0" = kapalı). Varsayılan 2 s, 4 s, 3, 7, 14, 30, 90, 180 gün.
+   */
+  noReplyHours: number[];
   /** Havuza düşen canlı lead için yöneticilere bildirim (NOTIFY_POOL_LEADS=0 kapatır). */
   poolLeads: boolean;
   /** Yönetici uyarılarının alıcıları (kimlik listesi); boşsa bütün aktif yöneticiler. */
@@ -229,11 +228,13 @@ export function loadConfig(env: Env = process.env): AppConfig {
     },
     notify: {
       sweepMinutes: Math.max(1, num(env["NOTIFY_SWEEP_MINUTES"], 5)),
-      hotRepHours: Math.max(0, num(env["HOT_LEAD_REP_HOURS"], 24)),
-      hotManagerHours: Math.max(0, num(env["HOT_LEAD_MANAGER_HOURS"], 48)),
       overdueManagerHours: Math.max(0, num(env["OVERDUE_MANAGER_HOURS"], 48)),
-      untouchedRepHours: Math.max(0, num(env["UNTOUCHED_REP_HOURS"], 48)),
-      untouchedManagerHours: Math.max(0, num(env["UNTOUCHED_MANAGER_HOURS"], 72)),
+      untouchedManagerHours: Math.max(0, num(env["UNTOUCHED_MANAGER_HOURS"], 24)),
+      // Varsayılan sales-pipeline `NO_REPLY_STEPS_HOURS` ile aynıdır (çekirdek modüle bağımlı olamaz).
+      noReplyHours:
+        (env["NOTIFY_NO_REPLY_HOURS"] ?? "").trim() === "0"
+          ? []
+          : numList(env["NOTIFY_NO_REPLY_HOURS"], [2, 4, 72, 168, 336, 720, 2160, 4320]),
       poolLeads: env["NOTIFY_POOL_LEADS"] !== "0",
       managerIds: list(env["NOTIFY_MANAGER_IDS"]),
       quietHours: (env["NOTIFY_QUIET_HOURS"] ?? "").trim(),

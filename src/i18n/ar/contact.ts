@@ -162,7 +162,6 @@ export const AR_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "contact.nextSummary": "المتابعة التالية: {what}",
   "contact.planNext": "جدولة المتابعة التالية",
   "contact.noNext": "لا توجد خطوة تالية — سيظهر العميل المحتمل «بلا متابعة».",
-  "contact.proposalFollowUp": "تُجدوَل متابعة عرض السعر تلقائيًا: اتصال بعد 3 أيام الساعة 09:00.",
   "contact.closedNoNext": "لا تُجدوَل متابعة لعميل محتمل مغلق.",
   "contact.stageFixed": "عند الحفظ تصبح المرحلة «{stage}».",
   "contact.replyAsk": "هل ردّ العميل؟",

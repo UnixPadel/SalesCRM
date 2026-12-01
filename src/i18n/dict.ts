@@ -92,6 +92,22 @@ export const DICT = {
     "No contact with lead for {hours} h: {name}",
   ],
   "notif.pool_lead": ["Havuza yeni lead düştü: {name}", "New lead in the shared pool: {name}"],
+  "notif.lead_no_reply.none.h": [
+    "Lead'e {hours} saattir dönmediniz: {name}",
+    "You have not responded to the lead for {hours} h: {name}",
+  ],
+  "notif.lead_no_reply.none.d": [
+    "Lead'e {hours} gündür dönmediniz: {name}",
+    "You have not responded to the lead for {hours} days: {name}",
+  ],
+  "notif.lead_no_reply.contacted.h": [
+    "{name} {hours} saattir dönüş vermedi, tekrar deneyin",
+    "{name} has not replied for {hours} h, try again",
+  ],
+  "notif.lead_no_reply.contacted.d": [
+    "{name} {hours} gündür dönüş vermedi, tekrar deneyin",
+    "{name} has not replied for {hours} days, try again",
+  ],
   "err.push.disabled": [
     "Anlık bildirimler bu sunucuda kapalı.",
     "Instant notifications are turned off on this server.",
@@ -293,10 +309,6 @@ export const DICT = {
   ],
   "activity.none": ["Açık aktivite yok.", "No open activities."],
   "activity.doneList": ["Tamamlananlar ({n})", "Completed ({n})"],
-  "activity.followUp": [
-    "Takip araması 3 gün sonra saat 09:00 için planlandı",
-    "Follow-up call scheduled for 09:00 in 3 days",
-  ],
   "activity.type.call": ["Telefon", "Call"],
   "activity.type.whatsapp": ["WhatsApp", "WhatsApp"],
   "activity.type.email": ["E-posta", "Email"],

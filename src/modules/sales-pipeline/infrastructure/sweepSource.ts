@@ -1,5 +1,6 @@
 import type { Queryable } from "../../shared/db";
-import type { DueActivityRow, IdleHotLeadRow, PoolLeadRow, SweepSource, UntouchedLeadRow } from "../application";
+import type { DueActivityRow, NoReplyLeadRow, PoolLeadRow, SweepSource, UntouchedLeadRow } from "../application";
+import { REPLY_OUTCOMES } from "../domain";
 
 /**
  * Zamanlı bildirimlerin sorguları (application/notificationSweeps.ts). `resolveStale` dışındakiler yalnız okur;
@@ -12,7 +13,22 @@ const LIVE_LEAD =
   "l.current_stage NOT IN ('WON','LOST') AND l.assigned_user_id IS NOT NULL AND NOT l.is_test AND l.deleted_at IS NULL";
 
 /** Kişinin sorumlu olarak aldığı türler (lead devredilince eskisi kapanır); `_manager` türleri lead sahibine bağlı değil. */
-const OWNER_TYPES = "('activity_due','activity_overdue','hot_untouched','lead_untouched')";
+const OWNER_TYPES = "('activity_due','activity_overdue','hot_untouched','lead_untouched','lead_no_reply')";
+
+/** Hiç temas yok: temas kaydı, tamamlanan iş, elle aşama değişikliği (açık planlı iş temas değildir). */
+const NOT_CONTACTED = `(
+  NOT EXISTS (SELECT 1 FROM contact_logs c WHERE c.lead_id = l.id)
+  AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.lead_id = l.id AND a.done_at IS NOT NULL)
+  AND NOT EXISTS (
+    SELECT 1 FROM lead_stage_events e WHERE e.lead_id = l.id AND e.origin = 'manual' AND e.undone_at IS NULL
+  )
+)`;
+
+/** Lead dönüş verdi (`isReply`): sonucu dönüş sayılan ya da "Müşteri cevap verdi" işaretli tamamlanmış temas. `$3`: sonuçlar. */
+const replied = (outcomesParam: string) => `EXISTS (
+  SELECT 1 FROM activities r
+   WHERE r.lead_id = l.id AND r.done_at IS NOT NULL AND (r.customer_replied OR r.outcome = ANY(${outcomesParam}::text[]))
+)`;
 
 /** `n.created_at` sonrası dokunma: temas kaydı, tamamlanan iş, elle aşama değişikliği. */
 const TOUCHED_AFTER_NOTIFICATION = `(
@@ -61,53 +77,15 @@ export function pgSweepSource(q: Queryable): SweepSource {
       }));
     },
 
-    async idleHotLeads(after, until, now) {
-      // Son dokunma: temas kaydı, tamamlanan iş, elle aşama değişikliği; hiçbiri yoksa lead'in açılışı.
-      // `greatest` NULL'ları yok sayar. İleri tarihli açık işi olan lead planlıdır, bekliyor sayılmaz.
-      const rows = await q.query<LeadCols & { last_touch: Date | string }>(
-        `SELECT l.id AS lead_id, l.assigned_user_id, l.full_name, l.company, l.country, t.last_touch
-           FROM leads l
-          CROSS JOIN LATERAL (
-            SELECT greatest(
-              l.created_at,
-              (SELECT max(c.created_at) FROM contact_logs c WHERE c.lead_id = l.id),
-              (SELECT max(a.done_at) FROM activities a WHERE a.lead_id = l.id AND a.done_at IS NOT NULL),
-              (SELECT max(e.occurred_at) FROM lead_stage_events e
-                WHERE e.lead_id = l.id AND e.origin = 'manual' AND e.undone_at IS NULL)
-            ) AS last_touch
-          ) t
-          WHERE l.install_timeline = 'm0_3' AND ${LIVE_LEAD}
-            AND t.last_touch > $1 AND t.last_touch <= $2
-            AND NOT EXISTS (
-              SELECT 1 FROM activities p WHERE p.lead_id = l.id AND p.done_at IS NULL AND p.due_at > $3
-            )
-          ORDER BY t.last_touch, l.id`,
-        [after, until, now],
-      );
-      return rows.map((r): IdleHotLeadRow => ({
-        leadId: r.lead_id,
-        userId: r.assigned_user_id,
-        leadName: r.full_name,
-        company: r.company,
-        country: r.country,
-        lastTouchAt: date(r.last_touch),
-      }));
-    },
-
     async untouchedLeads(after, until) {
-      // Hiç dokunulmamış: temas kaydı, iş (açık ya da tamamlanmış) ve elle aşama değişikliği yok. Açık işi olan lead'in
-      // işi kendi bildirimini üretir (K3); temas geçmişi bilinmeyen eski liste kaydı sayılmaz.
+      // Hiç temas edilmemiş: temas kaydı, tamamlanan iş ve elle aşama değişikliği yok (açık planlı iş temas değildir);
+      // temas geçmişi bilinmeyen eski liste kaydı sayılmaz.
       const rows = await q.query<LeadCols & { created_at: Date | string }>(
         `SELECT l.id AS lead_id, l.assigned_user_id, l.full_name, l.company, l.country, l.created_at
            FROM leads l
-          WHERE (l.install_timeline IS NULL OR l.install_timeline <> 'm0_3') AND ${LIVE_LEAD}
-            AND NOT l.contact_history_unknown
+          WHERE ${LIVE_LEAD} AND NOT l.contact_history_unknown
             AND l.created_at > $1 AND l.created_at <= $2
-            AND NOT EXISTS (SELECT 1 FROM contact_logs c WHERE c.lead_id = l.id)
-            AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.lead_id = l.id)
-            AND NOT EXISTS (
-              SELECT 1 FROM lead_stage_events e WHERE e.lead_id = l.id AND e.origin = 'manual' AND e.undone_at IS NULL
-            )
+            AND ${NOT_CONTACTED}
           ORDER BY l.created_at, l.id`,
         [after, until],
       );
@@ -118,6 +96,32 @@ export function pgSweepSource(q: Queryable): SweepSource {
         company: r.company,
         country: r.country,
         createdAt: date(r.created_at),
+      }));
+    },
+
+    async noReplyLeads(after, until) {
+      // Dönüş yok: `isReply` sayılan tamamlanmış temas yok. Son temas: temas kaydı ya da tamamlanan iş.
+      const rows = await q.query<LeadCols & { created_at: Date | string; last_contact: Date | string | null }>(
+        `SELECT l.id AS lead_id, l.assigned_user_id, l.full_name, l.company, l.country, l.created_at,
+                greatest(
+                  (SELECT max(c.created_at) FROM contact_logs c WHERE c.lead_id = l.id),
+                  (SELECT max(a.done_at) FROM activities a WHERE a.lead_id = l.id AND a.done_at IS NOT NULL)
+                ) AS last_contact
+           FROM leads l
+          WHERE ${LIVE_LEAD} AND NOT l.contact_history_unknown
+            AND l.created_at > $1 AND l.created_at <= $2
+            AND NOT ${replied("$3")}
+          ORDER BY l.created_at, l.id`,
+        [after, until, [...REPLY_OUTCOMES]],
+      );
+      return rows.map((r): NoReplyLeadRow => ({
+        leadId: r.lead_id,
+        userId: r.assigned_user_id,
+        leadName: r.full_name,
+        company: r.company,
+        country: r.country,
+        createdAt: date(r.created_at),
+        lastContactAt: r.last_contact === null ? null : date(r.last_contact),
       }));
     },
 
@@ -150,7 +154,8 @@ export function pgSweepSource(q: Queryable): SweepSource {
 
     async resolveStale(now) {
       let n = 0;
-      const run = async (sql: string) => (n += (await q.query<{ id: string }>(sql, [now])).length);
+      const run = async (sql: string, params: unknown[] = [now]) =>
+        (n += (await q.query<{ id: string }>(sql, params)).length);
       // İş bildirimleri: iş yapıldı, ertelendi (vadesi ileri alındı), silindi; lead kapandı / silindi / devredildi.
       // Anahtar `tür:işId:vade` (notificationSweeps.ts).
       await run(
@@ -165,11 +170,35 @@ export function pgSweepSource(q: Queryable): SweepSource {
             )
           RETURNING n.id`,
       );
-      // Bekleyen lead bildirimleri: lead'e dokunuldu, ileri tarihli iş planlandı, kapandı / silindi / devredildi.
+      // Dönüş zinciri: lead dönüş verdi, satışçı bildirimden sonra temas etti, kapandı / silindi / devredildi.
+      await run(
+        `UPDATE user_notifications n SET read_at = $1
+          WHERE n.read_at IS NULL AND n.created_at <= $1 AND n.type = 'lead_no_reply'
+            AND NOT EXISTS (
+              SELECT 1 FROM leads l
+               WHERE l.id = n.lead_id AND ${LIVE_LEAD} AND l.assigned_user_id = n.user_id
+                 AND NOT ${replied("$2")}
+                 AND NOT EXISTS (SELECT 1 FROM contact_logs c WHERE c.lead_id = l.id AND c.created_at > n.created_at)
+                 AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.lead_id = l.id AND a.done_at > n.created_at)
+            )
+          RETURNING n.id`,
+        [now, [...REPLY_OUTCOMES]],
+      );
+      // Hiç temas edilmedi (yönetici): lead'e dokunuldu, kapandı / silindi.
+      await run(
+        `UPDATE user_notifications n SET read_at = $1
+          WHERE n.read_at IS NULL AND n.created_at <= $1 AND n.type = 'lead_untouched_manager'
+            AND NOT EXISTS (
+              SELECT 1 FROM leads l WHERE l.id = n.lead_id AND ${LIVE_LEAD} AND NOT ${TOUCHED_AFTER_NOTIFICATION}
+            )
+          RETURNING n.id`,
+      );
+      // Eski bekleyen lead bildirimleri (artık yazılmıyor): lead'e dokunuldu, ileri tarihli iş planlandı, kapandı /
+      // silindi / devredildi.
       await run(
         `UPDATE user_notifications n SET read_at = $1
           WHERE n.read_at IS NULL AND n.created_at <= $1
-            AND n.type IN ('hot_untouched','hot_untouched_manager','lead_untouched','lead_untouched_manager')
+            AND n.type IN ('hot_untouched','hot_untouched_manager','lead_untouched')
             AND NOT EXISTS (
               SELECT 1 FROM leads l
                WHERE l.id = n.lead_id AND ${LIVE_LEAD}

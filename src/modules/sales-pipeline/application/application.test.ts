@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { MINUTE, unwrap } from "../../shared/kernel";
+import { NO_CONTACT_FIELDS } from "../domain";
 import { createSalesPipeline, type SalesPipeline } from "./index";
 import { testDeps, type TestHarness } from "./fakes";
 
@@ -26,6 +27,27 @@ beforeEach(() => {
   h = testDeps({ providers: ["fakeA", "fakeB"] });
   sp = createSalesPipeline(h);
 });
+
+/** Kural 2 kalktı (2026-12-01): eski sürümün aşama değişikliğiyle aynı changeId'de açtığı "Teklif takibi". */
+const legacyFollowUp = (leadId: string, changeId: string, id = "legacy-follow-up") => {
+  const at = h.clock.now();
+  h.uow.state.activities.push({
+    id,
+    leadId,
+    type: "call",
+    subject: "Teklif takibi",
+    dueAt: new Date(at.getTime() + 3 * 24 * 3_600_000),
+    doneAt: null,
+    notes: "",
+    autoCreated: true,
+    createdByChangeId: changeId,
+    createdByUserId: REP.userId,
+    legacyId: null,
+    ...NO_CONTACT_FIELDS,
+    createdAt: at,
+    updatedAt: at,
+  });
+};
 
 describe("CreateLead", () => {
   it("manuel lead: kişi açılır, NEW olayı sistem kaynaklı, outbox platform başına, atama elle açana", async () => {
@@ -600,25 +622,15 @@ describe("Aktiviteler (Faz 6a)", () => {
     expect((await sp.queries.list({ actor: REP }))[0]).toMatchObject({ currentStage: "LOST", rotting: false });
   });
 
-  it("kural 2: Teklif gönderildi 3 gün sonra 09:00 (İstanbul) arama açar, aynı changeId; geri al siler; başka aşama açmaz", async () => {
+  it("kural 2 kalktı (2026-12-01): hiçbir aşama takip işi açmaz; geri al eskiden açılmış otomatik takibi yine siler", async () => {
     const lead = unwrap(await manual()).lead;
-    const c = unwrap(await sp.changeLeadStage.execute({ leadId: lead.id, target: "CONTACTED", actor: REP }));
-    expect(c.followUp).toBeNull();
-    expect(h.uow.state.activities).toHaveLength(0);
-
+    unwrap(await sp.changeLeadStage.execute({ leadId: lead.id, target: "CONTACTED", actor: REP }));
     const p = unwrap(await sp.changeLeadStage.execute({ leadId: lead.id, target: "PROPOSAL", actor: REP }));
-    expect(p.followUp).toMatchObject({
-      type: "call",
-      subject: "Teklif takibi",
-      dueAt: new Date("2026-03-04T06:00:00.000Z"),
-      autoCreated: true,
-      createdByChangeId: p.changeId,
-      createdByUserId: "rep-1",
-      doneAt: null,
-    });
-    expect(h.uow.state.activities).toHaveLength(1);
-    expect((await sp.queries.list({ actor: REP }))[0]).toMatchObject({ openActivities: 1, rotting: false });
+    expect(h.uow.state.activities).toHaveLength(0);
+    expect((await sp.queries.list({ actor: REP }))[0]).toMatchObject({ openActivities: 0, rotting: true });
 
+    // Eski sürümün açtığı "Teklif takibi" (aynı changeId): geri al onu da siler.
+    legacyFollowUp(lead.id, p.changeId);
     unwrap(await sp.undoStageChange.execute({ leadId: lead.id, actor: REP }));
     expect(h.uow.state.activities).toHaveLength(0);
     expect((await sp.queries.list({ actor: REP }))[0]).toMatchObject({ currentStage: "CONTACTED", rotting: true });
@@ -627,7 +639,8 @@ describe("Aktiviteler (Faz 6a)", () => {
   it("geri al yalnız otomatik aktiviteyi siler, elle açılanı bırakır", async () => {
     const lead = unwrap(await manual()).lead;
     const manualAct = unwrap(await addCall(lead.id, "2026-03-02T08:00:00Z"));
-    unwrap(await sp.changeLeadStage.execute({ leadId: lead.id, target: "PROPOSAL", actor: REP }));
+    const p = unwrap(await sp.changeLeadStage.execute({ leadId: lead.id, target: "PROPOSAL", actor: REP }));
+    legacyFollowUp(lead.id, p.changeId);
     expect(h.uow.state.activities).toHaveLength(2);
     unwrap(await sp.undoStageChange.execute({ leadId: lead.id, actor: REP }));
     expect(h.uow.state.activities.map((a) => a.id)).toEqual([manualAct.id]);
@@ -693,7 +706,7 @@ describe("Aktiviteler (Faz 6a)", () => {
       }),
     );
     expect(p.contact).toMatchObject({ type: "email", outcome: "proposal_sent" });
-    expect(h.uow.state.activities).toHaveLength(2);
+    expect(h.uow.state.activities).toHaveLength(1);
     unwrap(await sp.undoStageChange.execute({ leadId: lead.id, actor: REP }));
     expect(h.uow.state.activities).toHaveLength(0);
     expect((await sp.queries.list({ actor: REP }))[0]).toMatchObject({
@@ -861,8 +874,8 @@ describe("Fırsat alanları ve pano (Faz 6b)", () => {
     const ai = all.leads.find((l) => l.id === a.id)!;
     expect(ai.value).toEqual({ amount: 10_000, currency: "USD" });
     expect(ai.stageEnteredAt.toISOString()).toBe("2026-03-03T10:00:00.000Z");
-    // Teklif takibi otomatik açıldığı için a takipsiz değil; b ve c takipsiz.
-    expect(ai.rotting).toBe(false);
+    // Teklif takibi artık otomatik açılmaz (2026-12-01): açık işi olmayan a, b ve c takipsiz.
+    expect(ai.rotting).toBe(true);
     const by = Object.fromEntries(all.columns.map((s) => [s.stage, s]));
     expect(by["NEW"]).toMatchObject({ count: 2, totalEur: 0, avgDays: 3 });
     expect(by["PROPOSAL"]).toMatchObject({ count: 1, totalEur: 9200, avgDays: 1, unconverted: 0 });
@@ -875,8 +888,19 @@ describe("Fırsat alanları ve pano (Faz 6b)", () => {
       [a.id, c.id].sort(),
     );
     const rotting = await sp.queries.board({ actor: ADMIN, rotting: true });
-    expect(rotting.leads.map((l) => l.id).sort()).toEqual([b.id, c.id].sort());
-    expect(rotting.columns.find((s) => s.stage === "PROPOSAL")?.count).toBe(0);
+    expect(rotting.leads.map((l) => l.id).sort()).toEqual([a.id, b.id, c.id].sort());
+    expect(rotting.columns.find((s) => s.stage === "PROPOSAL")?.count).toBe(1);
+    unwrap(
+      await sp.addActivity.execute({
+        leadId: a.id,
+        type: "call",
+        dueAt: new Date("2026-03-05T08:00:00Z"),
+        actor: REP,
+      }),
+    );
+    expect((await sp.queries.board({ actor: ADMIN, rotting: true })).leads.map((l) => l.id).sort()).toEqual(
+      [b.id, c.id].sort(),
+    );
 
     // Satışçı yalnız görebildiklerini alır (kendi + havuz).
     const mine = await sp.queries.board({ actor: REP });
@@ -1068,7 +1092,8 @@ describe("ChangeLeadStage: yönetici geri çekmesi", () => {
   beforeEach(async () => {
     leadId = unwrap(await manual()).lead.id;
     unwrap(await sp.changeLeadStage.execute({ leadId, target: "CONTACTED", actor: REP }));
-    unwrap(await sp.changeLeadStage.execute({ leadId, target: "PROPOSAL", actor: REP }));
+    const p = unwrap(await sp.changeLeadStage.execute({ leadId, target: "PROPOSAL", actor: REP }));
+    legacyFollowUp(leadId, p.changeId);
     h.events.published = [];
   });
 

@@ -31,7 +31,7 @@ const RULES: ContactRules = {
   repliedDefaultTypes: ["call", "meeting", "site_visit"],
   statusOutcomes: ["reply_received", "negative", "agreed", "proposal_sent"],
   statusSuggestsLost: ["not_interested"],
-  noNextTargets: ["PROPOSAL", "WON", "LOST"],
+  noNextTargets: ["WON", "LOST"],
   noteMax: 4000,
   minContactDate: "2024-01-01",
   futureToleranceMinutes: 5,
@@ -91,10 +91,10 @@ describe("dialogState", () => {
     expect(effectiveTarget(setReplied(follow, false, FORM), FORM, RULES)).toBeNull();
   });
 
-  it("Teklif gönderildi: aşama sabit, takip bölümü bilgi metnine döner, gövdede next yok", () => {
+  it("Teklif gönderildi: aşama sabit; takip elle planlanabilir (otomatik teklif takibi yok), önerilmediği için next yok", () => {
     const s = retarget({ ...initialState(FORM, RULES), outcome: "proposal_sent" }, FORM, RULES);
     expect(stageLineView(s, FORM, RULES)).toEqual({ target: "PROPOSAL", mode: "fixed" });
-    expect(nextBlocked(s, FORM, RULES)).toBe("proposal");
+    expect(nextBlocked(s, FORM, RULES)).toBeNull();
     const body = buildBody(s, FORM, RULES);
     expect(body.stage).toEqual({ target: "PROPOSAL" });
     expect(body.next).toBeNull();

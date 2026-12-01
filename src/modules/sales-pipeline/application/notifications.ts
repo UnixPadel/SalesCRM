@@ -25,6 +25,7 @@ export const NOTIFICATION_TYPES = [
   "lead_untouched",
   "lead_untouched_manager",
   "pool_lead",
+  "lead_no_reply",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -63,6 +64,8 @@ export interface NotificationStore {
   markAllRead(userId: string, now: Date): Promise<number>;
   /** Kişiye bu lead için verilen türlerden `since` sonrası yazılmış bildirim var mı. */
   hasRecent(userId: string, leadId: string, types: readonly NotificationType[], since: Date): Promise<boolean>;
+  /** Kişinin bu lead için bu türdeki `keepId` dışındaki bildirimlerini siler (zincirde yenisi eskisinin yerine geçer). */
+  deleteOthers(userId: string, leadId: string, type: NotificationType, keepId: string): Promise<number>;
 }
 
 export interface EmailMessage {
@@ -115,6 +118,12 @@ export class NotificationDelivery {
 
   hasRecent(userId: string, leadId: string, types: readonly NotificationType[], since: Date): Promise<boolean> {
     return this.deps.notifications.hasRecent(userId, leadId, types, since);
+  }
+
+  /** Yeni yazılan `n`, kişinin aynı lead için aynı türdeki önceki bildirimlerinin yerine geçer (onları siler). */
+  supersede(n: Notification): Promise<number> {
+    if (!n.leadId) return Promise.resolve(0);
+    return this.deps.notifications.deleteOthers(n.userId, n.leadId, n.type, n.id);
   }
 
   /** Kişi başına tek push: tek bildirimse kendisi, birden fazlaysa özet (K4). */
@@ -302,6 +311,13 @@ export class InMemoryNotificationStore implements NotificationStore {
     return this.rows.some(
       (r) => r.userId === userId && r.leadId === leadId && types.includes(r.type) && r.createdAt > since,
     );
+  }
+  async deleteOthers(userId: string, leadId: string, type: NotificationType, keepId: string) {
+    const before = this.rows.length;
+    this.rows = this.rows.filter(
+      (r) => !(r.userId === userId && r.leadId === leadId && r.type === type && r.id !== keepId),
+    );
+    return before - this.rows.length;
   }
   async markAllRead(userId: string, now: Date) {
     let n = 0;

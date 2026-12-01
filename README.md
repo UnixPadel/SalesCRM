@@ -130,8 +130,8 @@ ADR-0013). Lead = fırsat; ayrı "deal" kaydı yok. Faz 6a:
   `DELETE /activities/:id`, `GET /activities/today`.
 - **Kural 1, takipsiz:** açık aşamadaki lead'in açık aktivitesi yoksa kartta kırmızı "Takipsiz" rozeti; aksi halde
   sonraki aktivitenin vadesi görünür (`openActivities`, `nextActivity`, `rotting` liste ve detayda).
-- **Kural 2, teklif takibi:** "Teklif gönderildi"ye giriş 3 gün sonra 09:00 (Europe/Istanbul) için arama açar;
-  10 dakikalık geri al onu da siler.
+- **Kural 2, teklif takibi:** 2026-12-01'den beri kapalı; takip işi otomatik açılmaz, hatırlatmayı dönüş zinciri
+  bildirimleri yapar (`notificationSweeps.ts`). Geri al, eskiden otomatik açılmış takip işini yine siler.
 - **Bugün** sayfası: gecikmiş / bugün / yaklaşan; satışçı kendi ve havuzdaki lead'lerin işlerini, admin hepsini görür.
   Üst menüdeki rozet gecikmiş + bugün sayısıdır.
 

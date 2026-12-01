@@ -30,6 +30,66 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-01-4",
+    date: "2026-12-01",
+    items: {
+      tr: [
+        {
+          title: "Yeni lead'e 2 saatte dönün",
+          text: "Lead dönüş vermedikçe 2 ve 4 saat sonra, ardından 3, 7, 14, 30, 90 ve 180 gün sonra hatırlatma gelir.",
+        },
+        {
+          title: "Tek hatırlatma, eskisi silinir",
+          text: "Yeni hatırlatma gelince aynı lead'in önceki hatırlatması kutudan silinir; son 2 saatte temas ettiyseniz o hatırlatma gelmez.",
+        },
+        {
+          title: "24 saatte yönetici bilgilendirilir",
+          text: "Lead geldikten sonraki 24 saatte hiç temas kurmadıysanız yöneticiniz bildirim alır.",
+        },
+        {
+          title: "Takip işi otomatik açılmaz",
+          text: 'Temas kaydı ve Teklif aşaması artık kendiliğinden takip işi açmaz; isterseniz "Sonraki takip planla" ile kendiniz planlayın.',
+        },
+      ],
+      en: [
+        {
+          title: "Reply to new leads within 2h",
+          text: "Until the lead replies you get reminders at 2 and 4 hours, then on days 3, 7, 14, 30, 90 and 180.",
+        },
+        {
+          title: "One reminder, the old one goes",
+          text: "A new reminder removes the lead's previous one from your inbox; if you made contact in the last 2 hours it is skipped.",
+        },
+        {
+          title: "Manager notified at 24 hours",
+          text: "If you have not contacted a lead within 24 hours of its arrival, your manager is notified.",
+        },
+        {
+          title: "No automatic follow-up tasks",
+          text: 'Logging a contact or reaching Proposal no longer creates a follow-up task; use "Schedule a follow-up" if needed.',
+        },
+      ],
+      ar: [
+        {
+          title: "ردّ على العميل الجديد خلال ساعتين",
+          text: "ما دام العميل لم يرد يصلك تذكير بعد ساعتين وأربع ساعات، ثم في الأيام 3 و7 و14 و30 و90 و180.",
+        },
+        {
+          title: "تذكير واحد ويُحذف السابق",
+          text: "عند وصول تذكير جديد يُحذف التذكير السابق للعميل نفسه؛ وإن تواصلت خلال آخر ساعتين لا يصلك ذلك التذكير.",
+        },
+        {
+          title: "إبلاغ المدير بعد 24 ساعة",
+          text: "إذا لم تتواصل مع العميل خلال 24 ساعة من وصوله يُبلَّغ مديرك.",
+        },
+        {
+          title: "لا مهام متابعة تلقائية",
+          text: "لم يعد تسجيل التواصل أو مرحلة العرض ينشئ مهمة متابعة تلقائيًا؛ استخدم «جدولة المتابعة التالية» عند الحاجة.",
+        },
+      ],
+    },
+  },
+  {
     // "-3": aynı gün başka notlar da var (raporlar, kayıp notu); birleşirken bu en üstte kalır.
     id: "2026-12-01-3",
     date: "2026-12-01",

@@ -21,6 +21,7 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     lead_untouched: "Lead'e {hours} saattir dokunulmadı: {name}",
     lead_untouched_manager: "Lead'e {hours} saattir hiç temas edilmedi: {name}",
     pool_lead: "Havuza yeni lead düştü: {name}",
+    lead_no_reply: "Lead'e {hours} saattir dönmediniz: {name}",
   },
   en: {
     lead_assigned: "New lead assigned: {name}",
@@ -34,6 +35,7 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     lead_untouched: "Lead untouched for {hours} h: {name}",
     lead_untouched_manager: "No contact with lead for {hours} h: {name}",
     pool_lead: "New lead in the shared pool: {name}",
+    lead_no_reply: "You have not responded to the lead for {hours} h: {name}",
   },
   ar: {
     lead_assigned: "عميل محتمل جديد مُسند إليك: {name}",
@@ -47,8 +49,39 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     lead_untouched: "عميل محتمل بلا إجراء منذ {hours} ساعة: {name}",
     lead_untouched_manager: "لا تواصل مع العميل المحتمل منذ {hours} ساعة: {name}",
     pool_lead: "عميل محتمل جديد في المجموعة المشتركة: {name}",
+    lead_no_reply: "لم تتواصل مع العميل المحتمل منذ {hours} ساعة: {name}",
   },
 };
+
+/**
+ * Dönüş zinciri (`lead_no_reply`): hiç temas yoksa (`none`) satışçıya, temas var ama dönüş yoksa (`contacted`) lead'e
+ * göre; süre saat (`h`) ya da gün (`d`). Zildeki karşılıkları `notif.lead_no_reply.*`.
+ */
+export type NoReplyVariant = "none.h" | "none.d" | "contacted.h" | "contacted.d";
+const NO_REPLY: Record<PushLang, Record<NoReplyVariant, string>> = {
+  tr: {
+    "none.h": "Lead'e {hours} saattir dönmediniz: {name}",
+    "none.d": "Lead'e {hours} gündür dönmediniz: {name}",
+    "contacted.h": "{name} {hours} saattir dönüş vermedi, tekrar deneyin",
+    "contacted.d": "{name} {hours} gündür dönüş vermedi, tekrar deneyin",
+  },
+  en: {
+    "none.h": "You have not responded to the lead for {hours} h: {name}",
+    "none.d": "You have not responded to the lead for {hours} days: {name}",
+    "contacted.h": "{name} has not replied for {hours} h, try again",
+    "contacted.d": "{name} has not replied for {hours} days, try again",
+  },
+  ar: {
+    "none.h": "لم تتواصل مع العميل المحتمل منذ {hours} ساعة: {name}",
+    "none.d": "لم تتواصل مع العميل المحتمل منذ {hours} يوم: {name}",
+    "contacted.h": "لم يردّ {name} منذ {hours} ساعة، حاول مرة أخرى",
+    "contacted.d": "لم يردّ {name} منذ {hours} يوم، حاول مرة أخرى",
+  },
+};
+
+/** Bildirim gövdesinden dönüş zinciri metninin çeşidi. */
+export const noReplyVariant = (body: Record<string, unknown>): NoReplyVariant =>
+  `${body["contacted"] === true ? "contacted" : "none"}.${body["unit"] === "d" ? "d" : "h"}`;
 
 const parse = (raw: string): Record<string, unknown> => {
   try {
@@ -83,7 +116,7 @@ export function pushText(
   lang: PushLang,
 ): { title: string; body: string } {
   const b = parse(n.body);
-  const template = TEXT[lang][n.type];
+  const template = n.type === "lead_no_reply" ? NO_REPLY[lang][noReplyVariant(b)] : TEXT[lang][n.type];
   const title = template
     ? template.replace("{name}", text(b["leadName"]) || "—").replace("{hours}", text(b["hours"]))
     : n.title;

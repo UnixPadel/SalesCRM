@@ -478,7 +478,8 @@ export type NotificationTypeDto =
   | "activity_overdue_manager"
   | "lead_untouched"
   | "lead_untouched_manager"
-  | "pool_lead";
+  | "pool_lead"
+  | "lead_no_reply";
 
 export interface NotificationDto {
   id: string;

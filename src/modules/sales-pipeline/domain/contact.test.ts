@@ -300,9 +300,30 @@ describe("stageLine", () => {
 describe("suggestNext", () => {
   const now = new Date("2026-11-10T12:00:00Z"); // Salı, İstanbul 15:00
   const base = { now, current: "NEW" as StageCode, stageTarget: null, timeZone: TZ };
+  // 2026-12-01'den beri kurallar takip önermez; mekanizma eski günlerle sınanır.
+  const OLD = {
+    nextAfterDays: {
+      awaiting_reply: 2,
+      reply_received: 3,
+      follow_up: 3,
+      proposal_sent: 3,
+      negative: null,
+      agreed: null,
+    },
+    nextHour: 9,
+  };
+  const next = (i: Parameters<typeof suggestNext>[0]) => suggestNext(i, OLD);
+
+  it("varsayılan kurallarla hiçbir sonuçta takip önerilmez (dönüş zinciri hatırlatır)", () => {
+    for (const outcome of ACTIVITY_OUTCOMES) {
+      for (const type of ["call", "whatsapp", "email", "meeting"] as const) {
+        expect(suggestNext({ ...base, outcome, type })).toBeNull();
+      }
+    }
+  });
 
   it("WhatsApp, Dönüş bekleniyor → WhatsApp takibi 2 gün sonra 09:00 (İstanbul)", () => {
-    expect(suggestNext({ ...base, outcome: "awaiting_reply", type: "whatsapp" })).toEqual({
+    expect(next({ ...base, outcome: "awaiting_reply", type: "whatsapp" })).toEqual({
       type: "whatsapp",
       subject: "WhatsApp takibi",
       dueAt: new Date("2026-11-12T06:00:00Z"),
@@ -310,36 +331,37 @@ describe("suggestNext", () => {
   });
 
   it("gün sayısı sonuca göre; tür call/email/whatsapp aynı, diğerleri arama", () => {
-    expect(suggestNext({ ...base, outcome: "reply_received", type: "email" })).toMatchObject({
+    expect(next({ ...base, outcome: "reply_received", type: "email" })).toMatchObject({
       type: "email",
       subject: "E-posta takibi",
       dueAt: new Date("2026-11-13T06:00:00Z"),
     });
-    expect(suggestNext({ ...base, outcome: "follow_up", type: "meeting" })).toMatchObject({
+    expect(next({ ...base, outcome: "follow_up", type: "meeting" })).toMatchObject({
       type: "call",
       subject: "Takip araması",
     });
-    expect(suggestNext({ ...base, outcome: "reply_received", type: "other" })?.type).toBe("call");
-    expect(suggestNext({ ...base, outcome: "reply_received", type: "site_visit" })?.type).toBe("call");
-    expect(suggestNext({ ...base, outcome: "awaiting_reply", type: "call" })?.type).toBe("call");
+    expect(next({ ...base, outcome: "reply_received", type: "other" })?.type).toBe("call");
+    expect(next({ ...base, outcome: "reply_received", type: "site_visit" })?.type).toBe("call");
+    expect(next({ ...base, outcome: "awaiting_reply", type: "call" })?.type).toBe("call");
   });
 
   it("Olumsuz ve Anlaşma'da takip yok", () => {
-    expect(suggestNext({ ...base, outcome: "negative", type: "call" })).toBeNull();
-    expect(suggestNext({ ...base, outcome: "agreed", type: "call" })).toBeNull();
+    expect(next({ ...base, outcome: "negative", type: "call" })).toBeNull();
+    expect(next({ ...base, outcome: "agreed", type: "call" })).toBeNull();
   });
 
-  it("aşama hedefi PROPOSAL, WON ya da LOST iken null (PROPOSAL'da teklif takibi otomatik)", () => {
-    for (const stageTarget of ["PROPOSAL", "WON", "LOST"] as const) {
-      expect(suggestNext({ ...base, outcome: "proposal_sent", type: "email", stageTarget })).toBeNull();
+  it("aşama hedefi WON ya da LOST iken null; PROPOSAL'da takip elle planlanabilir (teklif takibi kalktı)", () => {
+    for (const stageTarget of ["WON", "LOST"] as const) {
+      expect(next({ ...base, outcome: "proposal_sent", type: "email", stageTarget })).toBeNull();
     }
-    expect(suggestNext({ ...base, outcome: "reply_received", type: "email", stageTarget: "CONTACTED" })).not.toBeNull();
+    expect(next({ ...base, outcome: "proposal_sent", type: "email", stageTarget: "PROPOSAL" })).not.toBeNull();
+    expect(next({ ...base, outcome: "reply_received", type: "email", stageTarget: "CONTACTED" })).not.toBeNull();
   });
 
   it("terminal aşamada null; PROPOSAL'da zaten olan lead'e teklif teması takip alır", () => {
-    expect(suggestNext({ ...base, current: "WON", outcome: "reply_received", type: "call" })).toBeNull();
-    expect(suggestNext({ ...base, current: "LOST", outcome: "reply_received", type: "call" })).toBeNull();
-    expect(suggestNext({ ...base, current: "PROPOSAL", outcome: "proposal_sent", type: "email" })).toMatchObject({
+    expect(next({ ...base, current: "WON", outcome: "reply_received", type: "call" })).toBeNull();
+    expect(next({ ...base, current: "LOST", outcome: "reply_received", type: "call" })).toBeNull();
+    expect(next({ ...base, current: "PROPOSAL", outcome: "proposal_sent", type: "email" })).toMatchObject({
       type: "email",
       dueAt: new Date("2026-11-13T06:00:00Z"),
     });
@@ -347,12 +369,12 @@ describe("suggestNext", () => {
 
   it("saat dilimi: İstanbul'da ertesi güne geçmiş an (UTC 22:30) gün sayımını yerel günden yapar", () => {
     const late = new Date("2026-11-10T22:30:00Z"); // İstanbul 11 Kas 01:30
-    expect(suggestNext({ ...base, now: late, outcome: "awaiting_reply", type: "call" })?.dueAt).toEqual(
+    expect(next({ ...base, now: late, outcome: "awaiting_reply", type: "call" })?.dueAt).toEqual(
       new Date("2026-11-13T06:00:00Z"),
     );
-    expect(
-      suggestNext({ ...base, now: late, timeZone: "UTC", outcome: "awaiting_reply", type: "call" })?.dueAt,
-    ).toEqual(new Date("2026-11-12T09:00:00Z"));
+    expect(next({ ...base, now: late, timeZone: "UTC", outcome: "awaiting_reply", type: "call" })?.dueAt).toEqual(
+      new Date("2026-11-12T09:00:00Z"),
+    );
   });
 });
 
