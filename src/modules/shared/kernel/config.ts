@@ -51,6 +51,7 @@ export interface AppConfig {
   /** E-posta ve bildirimlerdeki bağlantıların kökü (ör. https://crm.example.com). */
   publicBaseUrl: string;
   push: PushConfig;
+  ntfy: NtfyConfig;
   notify: NotifyConfig;
   /** Pano toplamları için kurlar, JSON metni ({"USD":0.92,…}); boşsa modülün varsayılanı. Faz 7'de ekrandan. */
   eurRatesJson: string;
@@ -155,6 +156,18 @@ export interface PushConfig {
   subject: string;
 }
 
+/** Telefonda sesli acil uyarı (ntfy). Kullanıcı kendi kanalını açmadıkça hiçbir şey gönderilmez. */
+export interface NtfyConfig {
+  /** NTFY_ENABLED=0 kapatır. */
+  enabled: boolean;
+  /** ntfy sunucusu (NTFY_BASE_URL, varsayılan https://ntfy.sh); sonda `/` yok. */
+  baseUrl: string;
+  /** Kendi ntfy sunucusunda erişim belirteci secret olarak ayrıca okunur (NTFY_TOKEN); burada yalnız adı. */
+  tokenSecretName: string;
+  /** Günde en çok bu kadar ntfy mesajı (NTFY_DAILY_LIMIT, varsayılan 200; 0 = sınırsız). */
+  dailyLimit: number;
+}
+
 /** Zamanlı bildirimler (iş vadesi, bekleyen lead, havuz). */
 export interface NotifyConfig {
   /** Tarama aralığı (dakika). */
@@ -225,6 +238,12 @@ export function loadConfig(env: Env = process.env): AppConfig {
       publicKey: (env["VAPID_PUBLIC_KEY"] ?? "").trim(),
       privateKeySecretName: "VAPID_PRIVATE_KEY",
       subject: pushSubject(env),
+    },
+    ntfy: {
+      enabled: env["NTFY_ENABLED"] !== "0",
+      baseUrl: (env["NTFY_BASE_URL"] ?? "").trim().replace(/\/+$/, "") || "https://ntfy.sh",
+      tokenSecretName: "NTFY_TOKEN",
+      dailyLimit: Math.max(0, num(env["NTFY_DAILY_LIMIT"], 200)),
     },
     notify: {
       sweepMinutes: Math.max(1, num(env["NOTIFY_SWEEP_MINUTES"], 5)),

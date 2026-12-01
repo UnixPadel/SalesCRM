@@ -1,7 +1,7 @@
 import type { Request, Response, Router } from "express";
 import type { RuleError } from "../../shared/kernel";
-import type { Actor, PushSubscriptions } from "../application";
-import type { PushConfigDto } from "./dto";
+import type { Actor, NtfyChannels, PushSubscriptions } from "../application";
+import type { NtfyStatusDto, PushConfigDto } from "./dto";
 
 /**
  * Web Push abonelik uçları (2026-11-23). Herkes yalnız kendi tarayıcısını bağlar ve ayırır; abonelik veri
@@ -43,5 +43,53 @@ export function registerPushRoutes(r: Router, deps: PushRouteDeps): void {
     if (!a) return;
     await deps.push.unsubscribe(a, record(req.body)["endpoint"]);
     res.json({ ok: true });
+  });
+}
+
+export interface NtfyRouteDeps {
+  ntfy: NtfyChannels;
+  actor(req: Request, res: Response, write: boolean): Actor | undefined;
+  sendError(res: Response, error: RuleError): Response;
+}
+
+/**
+ * Telefonda sesli acil uyarı (ntfy, 2026-12-01). Herkes yalnız kendi kanalını görür ve yönetir (oturumdaki kişi);
+ * başkasının kanalını soran bir uç yoktur. Görüntüleyici de kullanabilir (veri değişikliği sayılmaz).
+ */
+export function registerNtfyRoutes(r: Router, deps: NtfyRouteDeps): void {
+  r.get("/ntfy", async (req, res) => {
+    const a = deps.actor(req, res, false);
+    if (!a) return;
+    res.json(<NtfyStatusDto>await deps.ntfy.status(a));
+  });
+
+  r.post("/ntfy", async (req, res) => {
+    const a = deps.actor(req, res, false);
+    if (!a) return;
+    const result = await deps.ntfy.enable(a, record(req.body)["lang"]);
+    if (!result.ok) return deps.sendError(res, result.error);
+    res.json(<NtfyStatusDto>result.value);
+  });
+
+  r.post("/ntfy/regenerate", async (req, res) => {
+    const a = deps.actor(req, res, false);
+    if (!a) return;
+    const result = await deps.ntfy.regenerate(a, record(req.body)["lang"]);
+    if (!result.ok) return deps.sendError(res, result.error);
+    res.json(<NtfyStatusDto>result.value);
+  });
+
+  r.delete("/ntfy", async (req, res) => {
+    const a = deps.actor(req, res, false);
+    if (!a) return;
+    res.json(<NtfyStatusDto>await deps.ntfy.disable(a));
+  });
+
+  r.post("/ntfy/test", async (req, res) => {
+    const a = deps.actor(req, res, false);
+    if (!a) return;
+    const result = await deps.ntfy.test(a);
+    if (!result.ok) return deps.sendError(res, result.error);
+    res.json(result.value);
   });
 }

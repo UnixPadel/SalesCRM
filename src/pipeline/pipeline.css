@@ -661,6 +661,43 @@ a.pl-row:focus-visible {
   font-size: var(--t-xs);
   flex: none;
 }
+/* Telefonda sesli uyarı (ntfy) */
+.notif-phone {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-2);
+  border-block-start: 1px solid var(--border);
+  font-size: var(--t-xs);
+  color: var(--text-2);
+}
+.notif-phone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+.notif-phone .btn {
+  font-size: var(--t-xs);
+  flex: none;
+}
+.notif-phone-hint {
+  margin: 0;
+}
+.notif-phone-subscribe {
+  justify-self: start;
+  text-decoration: none;
+  /* "ntfy" uygulamanın adı; küçük harfle kalsın. */
+  text-transform: none;
+}
+.notif-phone-topic {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.notif-phone-topic code {
+  font-size: var(--t-xs);
+  color: var(--text);
+  user-select: all;
+}
 
 /* ---- aktiviteler (Faz 6a) ---- */
 .kb-foot {

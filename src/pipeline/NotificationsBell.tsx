@@ -6,6 +6,7 @@ import { navigate } from "../router";
 import { useCrm } from "../state/CrmContext";
 import { pipelineApi } from "./api";
 import { useSince, useTeamNames } from "./hooks";
+import { PhoneAlert } from "./PhoneAlert";
 import { disablePush, enablePush, onPushOpen, syncPush, type PushState } from "./push";
 
 const POLL_MS = 30_000;
@@ -190,6 +191,7 @@ export function NotificationsBell() {
             )}
           </div>
         )}
+        <PhoneAlert />
       </div>
     </details>
   );

@@ -136,6 +136,11 @@ export const AUDIT_ROUTES: readonly Route[] = [
   { method: "POST", pattern: "/pipeline/notifications/:nid/read", action: "request.other", skip: true },
   { method: "POST", pattern: "/pipeline/push/subscriptions", action: "request.other", skip: true },
   { method: "POST", pattern: "/pipeline/push/unsubscribe", action: "request.other", skip: true },
+  // Telefonda sesli uyarı (ntfy): kişinin kendi bildirim tercihi, veri değişikliği değil (push gibi).
+  { method: "POST", pattern: "/pipeline/ntfy", action: "request.other", skip: true },
+  { method: "POST", pattern: "/pipeline/ntfy/regenerate", action: "request.other", skip: true },
+  { method: "DELETE", pattern: "/pipeline/ntfy", action: "request.other", skip: true },
+  { method: "POST", pattern: "/pipeline/ntfy/test", action: "request.other", skip: true },
   // ---- yönetim paneli ----
   {
     method: "PUT",

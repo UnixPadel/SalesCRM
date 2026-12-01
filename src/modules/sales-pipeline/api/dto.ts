@@ -503,6 +503,20 @@ export interface PushConfigDto {
   publicKey: string;
 }
 
+/** Telefonda sesli acil uyarı (ntfy): oturumdaki kişinin kendi kanalı. */
+export interface NtfyStatusDto {
+  /** Sunucuda özellik açık mı. */
+  enabled: boolean;
+  /** Bu kişi için açık mı. */
+  active: boolean;
+  /** Kanal adı (gizli; yalnız sahibine). */
+  topic: string | null;
+  /** Telefonda ntfy uygulamasını açıp kanala abone eden bağlantı. */
+  subscribeUrl: string | null;
+  /** ntfy sunucusu (ör. ntfy.sh). */
+  server: string;
+}
+
 /* ---------------- Faz 7b: bölge kuralları (yalnız yönetici) ---------------- */
 
 export interface TerritoryRuleDto {

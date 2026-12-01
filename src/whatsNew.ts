@@ -30,6 +30,30 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-01-5",
+    date: "2026-12-01",
+    items: {
+      tr: [
+        {
+          title: "Acil uyarılar telefonunuzu çaldırsın",
+          text: "Zil > Telefonda sesli acil uyarı > Aç ile ntfy uygulamasına bağlanın; yeni lead ve acil hatırlatmalar telefonunuzda sesli çalar.",
+        },
+      ],
+      en: [
+        {
+          title: "Let urgent alerts ring your phone",
+          text: "Bell > Loud urgent alerts on your phone > Turn On connects the ntfy app; new leads and urgent reminders ring on your phone.",
+        },
+      ],
+      ar: [
+        {
+          title: "دع التنبيهات العاجلة ترن هاتفك",
+          text: "من الجرس > تنبيهات عاجلة بصوت على هاتفك > تفعيل اربط تطبيق ntfy؛ فترن العملاء الجدد والتذكيرات العاجلة على هاتفك.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-01-4",
     date: "2026-12-01",
     items: {

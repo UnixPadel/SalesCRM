@@ -7,13 +7,14 @@ import type {
   ActivityWithLead,
   Notification,
   NotificationQueries,
+  NtfyChannels,
   PushSubscriptions,
   SalesPipeline,
 } from "../application";
 import { DEFAULT_EUR_RATES, QUALIFICATION_QUESTIONS, isStageCode, type EurRates } from "../domain";
 import { readLostReasons, readStageDefinitions } from "../infrastructure";
 import { registerActionLogRoutes } from "./actionLogRoutes";
-import { registerPushRoutes } from "./pushRoutes";
+import { registerNtfyRoutes, registerPushRoutes } from "./pushRoutes";
 import { registerAdminRoutes } from "./adminRoutes";
 import { attachmentRules, registerAttachmentRoutes } from "./attachmentRoutes";
 import { campaignRedaction } from "./campaignVisibility";
@@ -50,6 +51,8 @@ export interface RouterDeps {
   notifications: NotificationQueries;
   /** Web Push abonelikleri; verilmezse uçlar açılmaz. */
   push?: PushSubscriptions | undefined;
+  /** Telefonda sesli acil uyarı (ntfy) kanalları; verilmezse uçlar açılmaz. */
+  ntfy?: NtfyChannels | undefined;
   /** İşlem günlüğü sorgusu (Yönetim > Loglar); verilmezse uç açılmaz. */
   actionLog?: ActionLogQueries | undefined;
   db: Db;
@@ -116,6 +119,7 @@ export function createSalesPipelineRouter(deps: RouterDeps): Router {
   // İşlem günlüğü (2026-11-20): yalnız izinli kişiler okur.
   if (deps.actionLog) registerActionLogRoutes(r, { actionLog: deps.actionLog, actor, sendError });
   if (deps.push) registerPushRoutes(r, { push: deps.push, actor, sendError });
+  if (deps.ntfy) registerNtfyRoutes(r, { ntfy: deps.ntfy, actor, sendError });
 
   r.get("/reference", async (req, res) => {
     if (!actor(req, res, false)) return;

@@ -131,6 +131,50 @@ export const DICT = {
     "The browser is blocking notifications for this site. Allow them from the lock icon in the address bar.",
   ],
   "notif.test": ["TEST", "TEST"],
+  "ntfy.off": ["Telefonda sesli acil uyarı (ntfy)", "Loud urgent alerts on your phone (ntfy)"],
+  "ntfy.on": ["Telefonda sesli acil uyarı açık", "Loud urgent alerts on your phone are on"],
+  "ntfy.enable": ["Aç", "Turn On"],
+  "ntfy.disable": ["Kapat", "Turn Off"],
+  "ntfy.offHint": [
+    "Yeni lead ve acil hatırlatmalar telefonunuzdaki ntfy uygulamasında, sessizdeyken de çalabilir.",
+    "New leads and urgent reminders can ring in the ntfy app on your phone, even on silent.",
+  ],
+  "ntfy.installHint": [
+    "Önce telefonunuza ntfy uygulamasını kurun, sonra telefondan bu bağlantıya dokunun.",
+    "First install the ntfy app on your phone, then tap this link on the phone.",
+  ],
+  "ntfy.subscribe": ["ntfy'da Abone Ol", "Subscribe in ntfy"],
+  "ntfy.manual": ["Elle eklemek için sunucu {server}, kanal:", "To add manually, server {server}, topic:"],
+  "ntfy.copy": ["Kopyala", "Copy"],
+  "ntfy.copied": ["Kanal adı kopyalandı.", "Topic copied."],
+  "ntfy.copyFailed": ["Kopyalanamadı; kanal adını elle seçin.", "Could not copy; select the topic manually."],
+  "ntfy.test": ["Deneme gönder", "Send test"],
+  "ntfy.testSent": [
+    "Deneme bildirimi gönderildi; telefonunuzu kontrol edin.",
+    "Test notification sent; check your phone.",
+  ],
+  "ntfy.regenerate": ["Yeni kanal adı", "New topic"],
+  "ntfy.regenConfirm": [
+    "Eski kanala artık bildirim gitmez; telefonda yeni kanala yeniden abone olmanız gerekir. Devam edilsin mi?",
+    "The old topic will no longer receive alerts; you will need to subscribe to the new one on your phone. Continue?",
+  ],
+  "ntfy.regenDone": [
+    "Yeni kanal adı oluşturuldu; telefonda yeniden abone olun.",
+    "New topic created; subscribe again on your phone.",
+  ],
+  "err.ntfy.disabled": [
+    "Telefonda sesli uyarı bu sunucuda kapalı.",
+    "Loud phone alerts are turned off on this server.",
+  ],
+  "err.ntfy.not_active": ["Önce telefonda sesli uyarıyı açın.", "Turn on loud phone alerts first."],
+  "err.ntfy.limit": [
+    "Bugünkü telefon uyarısı sınırı doldu; yarın yeniden deneyin.",
+    "Today's phone alert limit has been reached; try again tomorrow.",
+  ],
+  "err.ntfy.send_failed": [
+    "Deneme bildirimi gönderilemedi. Biraz sonra tekrar deneyin.",
+    "The test notification could not be sent. Try again shortly.",
+  ],
   "lead.title": ["Lead", "Lead"],
   "lead.notFound": [
     "Lead bulunamadı ya da görüntüleme yetkiniz yok.",

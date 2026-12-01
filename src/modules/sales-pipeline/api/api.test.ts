@@ -4,6 +4,7 @@ import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { actorFromSession, bootSalesPipeline, type SalesPipelineApp } from "../../../bootstrap/salesPipeline";
 import { silentLogger } from "../../shared/kernel";
+import { RecordingNtfyTransport } from "../application";
 import type {
   ActivityDto,
   ApiErrorDto,
@@ -13,6 +14,7 @@ import type {
   LeadListDto,
   LostCheckReportDto,
   NotificationsDto,
+  NtfyStatusDto,
   OrganizationDto,
   OrganizationSummaryDto,
   PersonSummaryDto,
@@ -26,6 +28,8 @@ import type {
 let app: SalesPipelineApp;
 let server: Server;
 let base: string;
+/** Gerçek ntfy sunucusuna istek gitmez. */
+const ntfySent = new RecordingNtfyTransport();
 
 const SESSIONS: Record<string, { userId: string; role: string }> = {
   rep1: { userId: "rep-1", role: "rep" },
@@ -51,7 +55,12 @@ async function call<T>(
 }
 
 beforeAll(async () => {
-  app = await bootSalesPipeline({ logger: silentLogger, memory: true });
+  app = await bootSalesPipeline({
+    logger: silentLogger,
+    memory: true,
+    env: { NTFY_ENABLED: "1", NTFY_BASE_URL: "https://ntfy.sh" },
+    ntfyTransport: ntfySent,
+  });
   const ex = express();
   ex.use(express.json());
   ex.use((req, _res, next) => {
@@ -765,5 +774,56 @@ describe("mükerrer elle lead (2026-12-01)", () => {
     });
     expect(again.status).toBe(201);
     expect(again.body.lead.id).not.toBe(leadId);
+  });
+});
+
+describe("telefonda sesli uyarı (ntfy, 2026-12-01)", () => {
+  it("herkes yalnız kendi kanalını açar ve görür; deneme yalnız kendi kanalına; kapatınca gönderim durur", async () => {
+    expect((await call(null, "GET", "/api/pipeline/ntfy")).status).toBe(401);
+    const off = await call<NtfyStatusDto>("rep1", "GET", "/api/pipeline/ntfy");
+    expect(off.body).toEqual({ enabled: true, active: false, topic: null, subscribeUrl: null, server: "ntfy.sh" });
+
+    const noTest = await call<ApiErrorDto>("rep1", "POST", "/api/pipeline/ntfy/test");
+    expect(noTest.body.code).toBe("ntfy.not_active");
+
+    const on = await call<NtfyStatusDto>("rep1", "POST", "/api/pipeline/ntfy", { lang: "tr" });
+    expect(on.status).toBe(200);
+    expect(on.body.topic).toMatch(/^unx-[a-z0-9]{20}$/);
+    expect(on.body.subscribeUrl).toBe(`ntfy://ntfy.sh/${on.body.topic}?display=Unixpadel+CRM`);
+    const rep2 = await call<NtfyStatusDto>("rep2", "POST", "/api/pipeline/ntfy", { lang: "en" });
+    expect(rep2.body.topic).not.toBe(on.body.topic);
+    // Görüntüleyici de kendi kanalını açabilir.
+    expect((await call<NtfyStatusDto>("viewer", "GET", "/api/pipeline/ntfy")).body.active).toBe(false);
+
+    ntfySent.sent = [];
+    expect((await call("rep1", "POST", "/api/pipeline/ntfy/test")).status).toBe(200);
+    expect(ntfySent.sent.map((m) => m.topic)).toEqual([on.body.topic]);
+
+    // Yöneticinin rep-1'e atadığı yeni lead: yalnız rep-1'in kanalına, müşteri bilgisi olmadan.
+    ntfySent.sent = [];
+    const created = await call<{ lead: LeadDto }>("admin", "POST", "/api/pipeline/leads", {
+      fullName: "Ntfy Müşterisi",
+      email: "ntfy-musteri@example.com",
+      country: "TR",
+      assignedUserId: "rep-1",
+    });
+    expect(created.status).toBe(201);
+    expect(ntfySent.sent).toHaveLength(1);
+    expect(ntfySent.sent[0]).toMatchObject({ topic: on.body.topic, priority: 5 });
+    expect(JSON.stringify(ntfySent.sent[0])).not.toContain("Ntfy Müşterisi");
+
+    const regen = await call<NtfyStatusDto>("rep1", "POST", "/api/pipeline/ntfy/regenerate", { lang: "tr" });
+    expect(regen.body.topic).not.toBe(on.body.topic);
+
+    const closed = await call<NtfyStatusDto>("rep1", "DELETE", "/api/pipeline/ntfy");
+    expect(closed.body.active).toBe(false);
+    ntfySent.sent = [];
+    await call("admin", "POST", "/api/pipeline/leads", {
+      fullName: "Ntfy İkinci",
+      email: "ntfy-ikinci@example.com",
+      country: "TR",
+      assignedUserId: "rep-1",
+    });
+    expect(ntfySent.sent).toEqual([]);
   });
 });

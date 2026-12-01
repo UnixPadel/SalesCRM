@@ -22,7 +22,11 @@ import {
   NotificationDelivery,
   NotificationQueries,
   NotificationSweeps,
+  NtfyChannels,
+  NtfySender,
+  type NtfyTransport,
   PushNotifier,
+  combinePushSenders,
   parseQuietHours,
   type RuleStarts,
   PushSubscriptions,
@@ -36,8 +40,11 @@ import { createSalesPipelineRouter } from "../modules/sales-pipeline/api";
 import { pgSettingsRepository } from "../modules/integration-settings/infrastructure";
 import {
   PgUnitOfWork,
+  createNtfyTransport,
   createSmtpEmailSender,
   createWebPushTransport,
+  cryptoTopicGenerator,
+  pgNtfyChannelStore,
   loggingEmailSender,
   pgActionLogStore,
   pgNotificationStore,
@@ -112,6 +119,8 @@ export interface BootOptions {
   team?: TeamDirectory;
   /** Testler: sahte gönderici. Verilmezse SMTP_HOST varsa SMTP, yoksa yalnız log. */
   email?: EmailSender;
+  /** Testler: sahte ntfy göndericisi (gerçek ntfy sunucusuna istek gitmesin). Verilmezse HTTP. */
+  ntfyTransport?: NtfyTransport;
 }
 
 export async function bootSalesPipeline(opts: BootOptions = {}): Promise<SalesPipelineApp> {
@@ -142,7 +151,7 @@ export async function bootSalesPipeline(opts: BootOptions = {}): Promise<SalesPi
       "web push kapalı: VAPID_PRIVATE_KEY ve VAPID_SUBJECT (ya da SMTP_FROM / https PUBLIC_BASE_URL) gerekli",
     );
   }
-  const push = pushEnabled
+  const webPush = pushEnabled
     ? new PushNotifier({
         store: pushStore,
         transport: createWebPushTransport({
@@ -159,6 +168,33 @@ export async function bootSalesPipeline(opts: BootOptions = {}): Promise<SalesPi
     ids: uuidGenerator,
     publicKey: pushEnabled ? config.push.publicKey : "",
   });
+  // Telefonda sesli acil uyarı (ntfy, 2026-12-01): kanalını açan kullanıcıya acil bildirimler ntfy'a da gider.
+  const ntfyStore = pgNtfyChannelStore(db);
+  const ntfySender = config.ntfy.enabled
+    ? new NtfySender({
+        store: ntfyStore,
+        transport:
+          opts.ntfyTransport ??
+          createNtfyTransport({
+            baseUrl: config.ntfy.baseUrl,
+            token: readSecret(config.ntfy.tokenSecretName, env) || undefined,
+          }),
+        clock: systemClock,
+        logger: notifyLogger,
+        publicBaseUrl: config.publicBaseUrl,
+        dailyLimit: config.ntfy.dailyLimit,
+        inactiveUserIds: opts.team?.inactiveUserIds ? () => opts.team!.inactiveUserIds!() : undefined,
+      })
+    : null;
+  const ntfyChannels = new NtfyChannels({
+    store: ntfyStore,
+    topics: cryptoTopicGenerator(),
+    clock: systemClock,
+    baseUrl: config.ntfy.enabled ? config.ntfy.baseUrl : "",
+    sender: ntfySender,
+  });
+  // Zil asıl kayıttır; Web Push ve ntfy onun anlık kopyalarıdır (biri hata verse de diğeri gider).
+  const push = combinePushSenders(webPush, ntfySender);
   const notifier = new LeadNotifier({
     uow,
     notifications: notificationStore,
@@ -240,6 +276,7 @@ export async function bootSalesPipeline(opts: BootOptions = {}): Promise<SalesPi
     pipeline,
     notifications,
     push: pushSubscriptions,
+    ntfy: ntfyChannels,
     actionLog: new ActionLogQueries(actionStore),
     db,
     logger,
@@ -253,6 +290,7 @@ export async function bootSalesPipeline(opts: BootOptions = {}): Promise<SalesPi
     providers: config.enabledProviders,
     email: opts.email ? "custom" : config.smtp.host ? "smtp" : "log",
     push: pushEnabled,
+    ntfy: config.ntfy.enabled ? config.ntfy.baseUrl : false,
   });
   return {
     router,

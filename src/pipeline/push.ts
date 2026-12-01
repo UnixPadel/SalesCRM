@@ -1,5 +1,5 @@
 import type { Lang } from "../i18n";
-import type { PushConfigDto } from "../modules/sales-pipeline/api/dto";
+import type { NtfyStatusDto, PushConfigDto } from "../modules/sales-pipeline/api/dto";
 import { call } from "./api";
 
 /**
@@ -103,6 +103,18 @@ export async function releasePush(): Promise<void> {
     /* çıkış sürer */
   }
 }
+
+/**
+ * Telefonda sesli acil uyarı (ntfy, 2026-12-01): oturumdaki kişinin kendi kanalı. Tarayıcıya değil kişiye bağlıdır;
+ * telefonda ntfy uygulaması bu kanala abone olur.
+ */
+export const ntfyApi = {
+  status: () => call<NtfyStatusDto>("GET", "/ntfy"),
+  enable: (lang: Lang) => call<NtfyStatusDto>("POST", "/ntfy", { lang }),
+  regenerate: (lang: Lang) => call<NtfyStatusDto>("POST", "/ntfy/regenerate", { lang }),
+  disable: () => call<NtfyStatusDto>("DELETE", "/ntfy"),
+  test: () => call<{ ok: true }>("POST", "/ntfy/test"),
+};
 
 /** Bildirime tıklanınca service worker açık sekmeye lead adresini yollar; sekme oraya gider. */
 export function onPushOpen(go: (hash: string) => void): () => void {
