@@ -21,6 +21,7 @@ import type {
   ReferenceDto,
   ReportDto,
   ResponseReportDto,
+  TeamReportDto,
   SearchDto,
   TodayDto,
 } from "./dto";
@@ -559,6 +560,31 @@ describe("raporlar (Faz 6c)", () => {
       "report.range",
     );
     expect((await call(null, "GET", "/api/pipeline/reports/response")).status).toBe(401);
+  });
+
+  it("GET /reports/team: yönetici ve görüntüleyici okur, satışçıya 422; şekil ve toplamlar tutarlı", async () => {
+    const r = await call<TeamReportDto>("admin", "GET", "/api/pipeline/reports/team");
+    expect(r.status).toBe(200);
+    expect(r.body.scope).toEqual({ from: null, to: null });
+    expect(r.body.leadFlow).toHaveLength(12);
+    expect(r.body.leadFlow.at(-1)).toMatchObject({ week: r.body.week.key, current: true });
+    expect(r.body.thresholds).toEqual({ deviation: 0.25, neverReached: 5, overdue: 5 });
+    // Önceki testler lead açtı: en az bir sahip satırı var; satırlar + havuz = toplam.
+    expect(r.body.rows.length).toBeGreaterThan(0);
+    const sum = (k: "received" | "open") => r.body.rows.reduce((s, x) => s + x[k], 0) + r.body.pool[k];
+    expect(sum("received")).toBe(r.body.total.received);
+    expect(sum("open")).toBe(r.body.total.open);
+    expect(r.body.kpis.received).toBe(r.body.total.received);
+    expect(r.body.kpis.assigned).toBe(r.body.total.received - r.body.pool.received);
+    // Dönem süzgeci: gelecekteki bir aralıkta gelen lead yok, açık yük aynı kalır.
+    const future = await call<TeamReportDto>("viewer", "GET", "/api/pipeline/reports/team?from=2099-01-01");
+    expect(future.status).toBe(200);
+    expect([future.body.total.received, future.body.total.open]).toEqual([0, r.body.total.open]);
+    expect((await call<ApiErrorDto>("rep1", "GET", "/api/pipeline/reports/team")).body.code).toBe("report.forbidden");
+    expect((await call<ApiErrorDto>("admin", "GET", "/api/pipeline/reports/team?from=x")).body.code).toBe(
+      "report.range",
+    );
+    expect((await call(null, "GET", "/api/pipeline/reports/team")).status).toBe(401);
   });
 });
 

@@ -7,8 +7,8 @@ export type Period = "all" | "month" | "30" | "custom";
  * Rapor dönem süzgeci (A4/A5 raporları): "Tümü / Bu ay / Son 30 gün / Özel aralık" → `YYYY-MM-DD` aralığı. Günler satış
  * ekibinin saat dilimine göredir (Özet rapordaki dönüşümle aynı).
  */
-export function usePeriod(timeZone: string) {
-  const [period, setPeriod] = useState<Period>("all");
+export function usePeriod(timeZone: string, initial: Period = "all") {
+  const [period, setPeriod] = useState<Period>(initial);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const day = useMemo(() => new Intl.DateTimeFormat("en-CA", { timeZone }), [timeZone]);

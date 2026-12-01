@@ -36,7 +36,13 @@ import {
   type LeadSource,
   type StageCode,
 } from "../domain";
-import type { LostCheckReportDto, ResponseReportDto, TrackingReferenceDto, TrackingReportDto } from "./dto";
+import type {
+  LostCheckReportDto,
+  ResponseReportDto,
+  TeamReportDto,
+  TrackingReferenceDto,
+  TrackingReportDto,
+} from "./dto";
 import type { ContactHistoryDto, ContactHistoryItemDto } from "./dto.contact";
 import { hidesCampaign } from "./campaignVisibility";
 import { activityDto } from "./mappers";
@@ -226,5 +232,14 @@ export function registerTrackingRoutes(r: Router, deps: TrackingRouteDeps): void
       owner: one(q["owner"]),
     });
     reply(res, result, (report) => JSON.parse(JSON.stringify(report)) as LostCheckReportDto);
+  });
+
+  // Ekip raporu (2026-12-01): lead dağılımı, karne ve haftalık lead akışı; yalnız yönetici.
+  r.get("/reports/team", async (req, res) => {
+    const a = actor(req, res, false);
+    if (!a) return;
+    const q = req.query;
+    const result = await pipeline.reports.team({ actor: a, from: one(q["from"]), to: one(q["to"]) });
+    reply(res, result, (report) => JSON.parse(JSON.stringify(report)) as TeamReportDto);
   });
 }

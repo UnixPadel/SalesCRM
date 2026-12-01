@@ -1,15 +1,17 @@
 /** Bellek içi sahte depo, sahte Gönderilmiş klasörü kaynağı ve lead eşleyici (testler). */
-import type {
-  LeadMatch,
-  LeadMatcher,
-  MailActivityStore,
-  MailboxWeekRow,
-  RecipientWeekRow,
-  ScanState,
-  SentFolder,
-  SentMessage,
-  SentSource,
-  StoredMessage,
+import {
+  WEEK_MS,
+  type LeadMatch,
+  type LeadMatcher,
+  type MailActivityStore,
+  type MailboxWeekCount,
+  type MailboxWeekRow,
+  type RecipientWeekRow,
+  type ScanState,
+  type SentFolder,
+  type SentMessage,
+  type SentSource,
+  type StoredMessage,
 } from "../domain";
 
 export class InMemoryMailActivityStore implements MailActivityStore {
@@ -69,6 +71,18 @@ export class InMemoryMailActivityStore implements MailActivityStore {
           uniqueRecipients: new Set(mine.flatMap((m) => m.recipients.map((r) => r.address))).size,
         };
       });
+  }
+  async weeklyCounts(mailboxes: readonly string[], start: Date, weeks: number): Promise<MailboxWeekCount[]> {
+    const end = new Date(start.getTime() + weeks * WEEK_MS);
+    const by = new Map<string, MailboxWeekCount>();
+    for (const m of this.inWeek(mailboxes, start, end)) {
+      const weekIndex = Math.floor((m.sentAt.getTime() - start.getTime()) / WEEK_MS);
+      const k = `${m.mailbox}|${weekIndex}`;
+      const row = by.get(k) ?? { mailbox: m.mailbox, weekIndex, sent: 0 };
+      row.sent++;
+      by.set(k, row);
+    }
+    return [...by.values()];
   }
   async recipientsWeek(mailboxes: readonly string[], start: Date, end: Date): Promise<RecipientWeekRow[]> {
     const rows = new Map<string, RecipientWeekRow>();

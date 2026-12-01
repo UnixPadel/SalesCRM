@@ -1,0 +1,498 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Button, Empty, Icon, Skeleton, StatusTag, eur } from "../../components/ui";
+import { localeOf, useLang } from "../../i18n";
+import type { MailTrendDto } from "../../modules/mail-activity/api/dto";
+import type { TeamCountsDto, TeamReportDto } from "../../modules/sales-pipeline/api/dto";
+import { useDisplayCurrency } from "../../state/currency";
+import { adminApi } from "../admin/adminApi";
+import { contactApi } from "../contact/contactApi";
+import { useReference, useTeamNames } from "../hooks";
+import { downloadCsv, toCsv } from "../list/csv";
+import { PeriodFields, usePeriod } from "./period";
+
+const OPEN_STAGES = "NEW,CONTACTED,QUALIFIED,PROPOSAL";
+const MODES = ["received", "open"] as const;
+type Mode = (typeof MODES)[number];
+
+/**
+ * Ekip (2026-12-01, yalnız yönetici ve görüntüleyici): lead dağılımı ve kişi başı ortalama, haftalık gönderilen mail,
+ * haftalık lead akışı ve satışçı karnesi. Her kart tek soruyu yanıtlar; dönem süzgeci yalnız "dönem" ölçülerini
+ * etkiler (gelen lead, kazanılan), haftalık kartlar sabit penceredir. Mail kartı ayrı istekle yüklenir: taranamazsa
+ * sayfanın geri kalanı yine görünür.
+ */
+export function TeamReport() {
+  const { t, lang } = useLang();
+  // Kazanılan tutarlar görünüm para biriminde; değişince yeniden çizilir.
+  useDisplayCurrency();
+  const { ref } = useReference();
+  const { nameOf } = useTeamNames();
+  const p = usePeriod(ref?.timeZone ?? "Europe/Istanbul", "30");
+  const [mode, setMode] = useState<Mode>("received");
+  const [report, setReport] = useState<TeamReportDto | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [tick, setTick] = useState(0);
+  const [trend, setTrend] = useState<MailTrendDto | null>(null);
+  const [trendFailed, setTrendFailed] = useState(false);
+  const key = JSON.stringify(p.range);
+
+  useEffect(() => {
+    let alive = true;
+    const f = JSON.parse(key) as { from: string | null; to: string | null };
+    const q = new URLSearchParams();
+    if (f.from) q.set("from", f.from);
+    if (f.to) q.set("to", f.to);
+    contactApi
+      .team(q)
+      .then((r) => alive && (setReport(r), setError(null)))
+      .catch((e) => alive && setError(e));
+    return () => {
+      alive = false;
+    };
+  }, [key, tick]);
+
+  useEffect(() => {
+    let alive = true;
+    adminApi
+      .mailTrend()
+      .then((r) => alive && (setTrend(r), setTrendFailed(false)))
+      .catch(() => alive && setTrendFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [tick]);
+
+  const num = (n: number, digits = 0) => n.toLocaleString(localeOf(lang), { maximumFractionDigits: digits });
+  const weekLabel = (iso: string) =>
+    new Date(iso).toLocaleDateString(localeOf(lang), { day: "numeric", month: "short", timeZone: "Europe/Istanbul" });
+
+  if (error) {
+    return (
+      <Empty title={t("reports.summary.loadError")}>
+        <Button icon="refresh" onClick={() => setTick((x) => x + 1)}>
+          {t("common.retry")}
+        </Button>
+      </Empty>
+    );
+  }
+
+  const filtersRow = (
+    <div className="sr-filters">
+      <PeriodFields label={t("reports.team.card.grp.period")} p={p} />
+    </div>
+  );
+
+  if (!report) {
+    return (
+      <div className="sr team" aria-busy="true">
+        {filtersRow}
+        <div className="kpis">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} h={96} />
+          ))}
+        </div>
+        <Skeleton h={240} />
+        <Skeleton h={240} />
+      </div>
+    );
+  }
+
+  const { kpis, thresholds } = report;
+  const ownerName = (id: string | null) => (id === null ? t("common.pool") : nameOf(id));
+  /** Lead listesine iniş: aynı tanımla süzülmüş liste (`#/list?from=report&…`). */
+  const listHref = (owner: string | null, extra: Record<string, string> = {}) =>
+    `#/list?${new URLSearchParams({
+      from: "report",
+      fromTab: "team",
+      fromLabel: t("reports.tab.team"),
+      owner: owner ?? "pool",
+      ...extra,
+    }).toString()}`;
+  const periodFilter: Record<string, string> =
+    report.scope.from || report.scope.to ? { f_created: `${report.scope.from ?? ""}..${report.scope.to ?? ""}` } : {};
+  const linked = (n: number, href: string): ReactNode => (n > 0 ? <a href={href}>{num(n)}</a> : num(n));
+
+  // ---- Dağılım ----
+  const avg = mode === "received" ? kpis.receivedPerRep : kpis.openPerRep;
+  const valueOf = (c: TeamCountsDto) => (mode === "received" ? c.received : c.open);
+  const byName = (a: { ownerId: string }, b: { ownerId: string }) =>
+    ownerName(a.ownerId).localeCompare(ownerName(b.ownerId), localeOf(lang));
+  // Sıralı çubuk: en çok lead'i olan üstte; karne en yüklü satışçıdan başlar.
+  const distRows = report.rows
+    .filter((r) => r.received > 0 || r.open > 0)
+    .sort((a, b) => valueOf(b) - valueOf(a) || byName(a, b));
+  const scoreRows = [...report.rows].sort((a, b) => b.open - a.open || byName(a, b));
+  const distMax = Math.max(1, avg.avg ?? 0, valueOf(report.pool), ...distRows.map(valueOf));
+  const distHref = (owner: string | null) =>
+    listHref(owner, mode === "received" ? periodFilter : { stage: OPEN_STAGES });
+  const devText = (dev: number | null) => {
+    if (dev === null || Math.abs(dev) < thresholds.deviation) return null;
+    const pct = Math.round(Math.abs(dev) * 100);
+    return dev > 0 ? (
+      <StatusTag tone="warn" icon="arrowOut">
+        {t("reports.team.dist.above", { pct })}
+      </StatusTag>
+    ) : (
+      <StatusTag tone="info" icon="arrowIn">
+        {t("reports.team.dist.below", { pct })}
+      </StatusTag>
+    );
+  };
+
+  // ---- Haftalık lead akışı ----
+  const flow = report.leadFlow;
+  const done = flow.filter((w) => !w.current);
+  const sumOf = (list: typeof flow) => list.reduce((s, w) => s + w.count, 0);
+  const last4 = sumOf(done.slice(-4));
+  const prev4 = sumOf(done.slice(-8, -4));
+
+  const exportCsv = () => {
+    const header = [
+      t("list.col.owner"),
+      t("reports.team.dist.received"),
+      t("reports.team.card.col.open"),
+      t("reports.team.card.col.never"),
+      t("reports.team.card.col.overdue"),
+      t("reports.team.card.col.contacts"),
+      t("reports.team.card.col.won"),
+      `${t("reports.team.card.col.won")} (EUR)`,
+    ];
+    const raw = (c: TeamCountsDto) =>
+      [c.received, c.open, c.neverReached, c.overdue, c.weekContacts, c.won, c.wonEur].map(String);
+    const rows = [
+      ...scoreRows.map((r) => [ownerName(r.ownerId), ...raw(r)]),
+      [t("common.pool"), ...raw(report.pool)],
+      [t("reports.summary.totalRow"), ...raw(report.total)],
+    ];
+    downloadCsv(`ekip-karnesi-${p.today()}.csv`, toCsv(header, rows));
+  };
+
+  const warnCell = (n: number, limit: number | null, href: string | null) => {
+    const body = href ? linked(n, href) : num(n);
+    return limit !== null && n >= limit ? (
+      <StatusTag tone="warn" icon="warn">
+        {body}
+      </StatusTag>
+    ) : (
+      body
+    );
+  };
+  const scoreCells = (c: TeamCountsDto, owner: string | null | undefined) => {
+    // owner undefined = toplam satırı: tek sahibe inen bağlantı yok.
+    const href = (extra: Record<string, string>) => (owner === undefined ? null : listHref(owner, extra));
+    const openHref = href({ stage: OPEN_STAGES });
+    const neverHref = href({ stage: OPEN_STAGES, contact: "never" });
+    // Eşikler kişi başınadır: toplam satırı uyarı etiketi almaz.
+    const limit = (n: number) => (owner === undefined ? null : n);
+    return (
+      <>
+        <td className="num">{openHref ? linked(c.open, openHref) : num(c.open)}</td>
+        <td className="num">{warnCell(c.neverReached, limit(thresholds.neverReached), neverHref)}</td>
+        <td className="num">{warnCell(c.overdue, limit(thresholds.overdue), null)}</td>
+        <td className="num">{num(c.weekContacts)}</td>
+        <td className="num">{c.won > 0 ? `${num(c.won)} · ${eur(c.wonEur, true)}` : "—"}</td>
+      </>
+    );
+  };
+
+  return (
+    <div className="sr team">
+      {filtersRow}
+
+      <section className="kpis" aria-label={t("reports.kpis")}>
+        <div className="kpi">
+          <span>{t("reports.team.kpi.received")}</span>
+          <b>{num(kpis.received)}</b>
+          <small>
+            {t("reports.team.kpi.receivedSub", { n: num(kpis.assigned), pool: num(kpis.received - kpis.assigned) })}
+          </small>
+        </div>
+        <div className="kpi">
+          <span>{t("reports.team.kpi.avg")}</span>
+          <b>{kpis.receivedPerRep.avg === null ? "—" : num(kpis.receivedPerRep.avg, 1)}</b>
+          <small>
+            {kpis.receivedPerRep.avg === null
+              ? t("reports.team.kpi.avgNone")
+              : t("reports.team.kpi.avgSub", {
+                  min: num(kpis.receivedPerRep.min ?? 0),
+                  max: num(kpis.receivedPerRep.max ?? 0),
+                  n: num(kpis.repCount),
+                })}
+          </small>
+        </div>
+        <div className="kpi">
+          <span>{t("reports.team.kpi.pool")}</span>
+          <b>{kpis.poolOpen > 0 ? <a href={listHref(null, { stage: OPEN_STAGES })}>{num(kpis.poolOpen)}</a> : "0"}</b>
+          <small>
+            {kpis.poolOldestDays === null
+              ? t("reports.team.kpi.poolEmpty")
+              : kpis.poolOldestDays === 0
+                ? t("reports.team.kpi.poolToday")
+                : t("reports.team.kpi.poolSub", { n: num(kpis.poolOldestDays) })}
+          </small>
+        </div>
+        <MailKpi trend={trend} failed={trendFailed} num={num} />
+      </section>
+
+      <section className="rcard" aria-labelledby="tm-dist">
+        <div className="team-head">
+          <h2 id="tm-dist">{t("reports.team.dist.title")}</h2>
+          <div className="tabs" role="group" aria-label={t("reports.team.dist.mode")}>
+            {MODES.map((m) => (
+              <button key={m} type="button" className="chip" aria-pressed={mode === m} onClick={() => setMode(m)}>
+                {t(`reports.team.dist.${m}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p>{t(`reports.team.dist.desc.${mode}`)}</p>
+        {distRows.length || valueOf(report.pool) > 0 ? (
+          <>
+            <ul
+              className="hbars team-bars"
+              style={avg.avg === null ? undefined : { ["--avg" as string]: `${(avg.avg / distMax) * 100}%` }}
+            >
+              {distRows.map((r) => (
+                <li className={"hbar" + (r.counted && avg.avg !== null ? " has-avg" : "")} key={r.ownerId}>
+                  <a className="hbar-l" href={distHref(r.ownerId)}>
+                    {ownerName(r.ownerId)}
+                  </a>
+                  <span className="hbar-track" aria-hidden="true">
+                    <i style={{ inlineSize: `${(valueOf(r) / distMax) * 100}%` }} />
+                  </span>
+                  <span className="hbar-v team-v">
+                    {num(valueOf(r))}
+                    {r.counted ? (
+                      devText(mode === "received" ? r.receivedDev : r.openDev)
+                    ) : (
+                      <small>{t("reports.team.dist.notCounted")}</small>
+                    )}
+                  </span>
+                </li>
+              ))}
+              <li className="hbar pool">
+                <a className="hbar-l" href={distHref(null)}>
+                  {t("common.pool")}
+                </a>
+                <span className="hbar-track info" aria-hidden="true">
+                  <i style={{ inlineSize: `${(valueOf(report.pool) / distMax) * 100}%` }} />
+                </span>
+                <span className="hbar-v team-v">
+                  {num(valueOf(report.pool))}
+                  <small>{t("reports.team.dist.notCounted")}</small>
+                </span>
+              </li>
+            </ul>
+            {avg.avg !== null && (
+              <p className="team-legend">
+                <i aria-hidden="true" />
+                {t("reports.team.dist.avgLegend", { avg: num(avg.avg, 1), n: num(kpis.repCount) })}
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="muted">{t("reports.team.dist.empty")}</p>
+        )}
+        <p className="footnote">{t("reports.team.dist.note")}</p>
+      </section>
+
+      <div className="team-pair">
+        <section className="rcard" aria-labelledby="tm-mail">
+          <h2 id="tm-mail">{t("reports.team.mail.title")}</h2>
+          <MailTrend trend={trend} failed={trendFailed} num={num} weekLabel={weekLabel} />
+        </section>
+
+        <section className="rcard" aria-labelledby="tm-flow">
+          <h2 id="tm-flow">{t("reports.team.flow.title")}</h2>
+          <p>{t("reports.team.flow.desc", { n: flow.length })}</p>
+          <WeekBars
+            weeks={flow.map((w) => ({ week: w.week, start: w.start, current: w.current, value: w.count }))}
+            weekLabel={weekLabel}
+          />
+          <p className="footnote">{t("reports.team.flow.last4", { n: num(last4), prev: num(prev4) })}</p>
+        </section>
+      </div>
+
+      <section aria-labelledby="tm-card">
+        <div className="team-head">
+          <h2 id="tm-card">{t("reports.team.card.title")}</h2>
+          <button type="button" className="link-btn" onClick={exportCsv}>
+            {t("list.export")}
+          </button>
+        </div>
+        <div className="sr-wrap" tabIndex={0} role="region" aria-labelledby="tm-card">
+          <table className="sr-tbl team-tbl">
+            <thead>
+              <tr className="tm-grp">
+                <th scope="col" rowSpan={2}>
+                  {t("list.col.owner")}
+                </th>
+                <th scope="colgroup" colSpan={3}>
+                  {t("reports.team.card.grp.now")}
+                </th>
+                <th scope="colgroup">{t("reports.team.card.grp.week")}</th>
+                <th scope="colgroup">{t("reports.team.card.grp.period")}</th>
+              </tr>
+              <tr className="tm-cols">
+                <th scope="col">{t("reports.team.card.col.open")}</th>
+                <th scope="col">{t("reports.team.card.col.never")}</th>
+                <th scope="col">{t("reports.team.card.col.overdue")}</th>
+                <th scope="col">{t("reports.team.card.col.contacts")}</th>
+                <th scope="col">{t("reports.team.card.col.won")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {scoreRows.map((r) => (
+                <tr key={r.ownerId}>
+                  <th scope="row">{ownerName(r.ownerId)}</th>
+                  {scoreCells(r, r.ownerId)}
+                </tr>
+              ))}
+              <tr className="pool">
+                <th scope="row">{t("common.pool")}</th>
+                {scoreCells(report.pool, null)}
+              </tr>
+              <tr className="total">
+                <th scope="row">{t("reports.summary.totalRow")}</th>
+                {scoreCells(report.total, undefined)}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="field-h">
+          <Icon name="info" size={14} />{" "}
+          {t("reports.team.card.note", { never: thresholds.neverReached, overdue: thresholds.overdue })}
+        </p>
+      </section>
+    </div>
+  );
+}
+
+/** Tamamlanmış son iki haftanın sırası (eğilimde sonuncu, süren haftadır). */
+function lastTwoDone(trend: MailTrendDto): { last: number; prev: number } {
+  const done = trend.weeks.map((w, i) => (w.current ? -1 : i)).filter((i) => i >= 0);
+  return { last: done[done.length - 1] ?? -1, prev: done[done.length - 2] ?? -1 };
+}
+
+function MailKpi({ trend, failed, num }: { trend: MailTrendDto | null; failed: boolean; num: (n: number) => string }) {
+  const { t } = useLang();
+  if (!trend && !failed) return <Skeleton h={96} />;
+  const i = trend ? lastTwoDone(trend) : { last: -1, prev: -1 };
+  // Hiçbir hesap taranamıyorsa "0" yanıltır: sayı yerine neden gösterilir.
+  const blind = !!trend && trend.mailboxes.every((m) => !m.scanOk);
+  return (
+    <div className="kpi">
+      <span>{t("reports.team.kpi.mail")}</span>
+      <b>{trend && !blind && i.last >= 0 ? num(trend.totals[i.last] ?? 0) : "—"}</b>
+      <small>
+        {blind
+          ? t("reports.team.mail.noScan")
+          : trend && i.prev >= 0
+            ? t("reports.team.kpi.mailSub", { n: num(trend.totals[i.prev] ?? 0) })
+            : failed
+              ? t("reports.team.mail.loadError")
+              : ""}
+      </small>
+    </div>
+  );
+}
+
+function MailTrend({
+  trend,
+  failed,
+  num,
+  weekLabel,
+}: {
+  trend: MailTrendDto | null;
+  failed: boolean;
+  num: (n: number) => string;
+  weekLabel: (iso: string) => string;
+}) {
+  const { t } = useLang();
+  if (failed && !trend) return <p className="muted">{t("reports.team.mail.loadError")}</p>;
+  if (!trend) return <Skeleton h={240} />;
+  const { last, prev } = lastTwoDone(trend);
+  const signed = (n: number) => (n > 0 ? `+${num(n)}` : n < 0 ? `−${num(Math.abs(n))}` : "0");
+  return (
+    <>
+      <p>{t("reports.team.mail.desc", { n: trend.weeks.length })}</p>
+      <WeekBars weeks={trend.weeks.map((w, i) => ({ ...w, value: trend.totals[i] ?? 0 }))} weekLabel={weekLabel} />
+      {last >= 0 && (
+        <table className="team-mini">
+          <thead>
+            <tr>
+              <th scope="col">{t("reports.team.mail.col.mailbox")}</th>
+              <th scope="col">{t("reports.team.mail.col.lastWeek")}</th>
+              <th scope="col">{t("reports.team.mail.col.prevWeek")}</th>
+              <th scope="col">{t("reports.team.mail.col.diff")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {trend.mailboxes.map((m) => {
+              const a = m.counts[last] ?? 0;
+              const b = prev >= 0 ? (m.counts[prev] ?? 0) : null;
+              return (
+                <tr key={m.mailbox}>
+                  <th scope="row">
+                    <bdi>{m.mailbox}</bdi>
+                    {!m.scanOk && (
+                      <StatusTag tone="warn" icon="warn">
+                        {t("reports.team.mail.scanError")}
+                      </StatusTag>
+                    )}
+                  </th>
+                  <td>{num(a)}</td>
+                  <td>{b === null ? "—" : num(b)}</td>
+                  <td>{b === null ? "—" : signed(a - b)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      <p className="team-caution" role="note">
+        <Icon name="warn" size={14} /> {t("mail.caution")}
+      </p>
+    </>
+  );
+}
+
+/**
+ * Haftalık dikey çubuklar (eskiden yeniye). Süren hafta soluk ve çizgilidir, etiketi "sürüyor" yazar. Dar ekranda
+ * çubuklar yana kayar; en yeni haftalar görünsün diye kaydırma sona alınır (sağdan sola dillerde de).
+ */
+function WeekBars({
+  weeks,
+  weekLabel,
+}: {
+  weeks: { week: string; start: string; current: boolean; value: number }[];
+  weekLabel: (iso: string) => string;
+}) {
+  const { t } = useLang();
+  const list = useRef<HTMLUListElement>(null);
+  const count = weeks.length;
+  useEffect(() => {
+    const el = list.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    el.scrollLeft = getComputedStyle(el).direction === "rtl" ? -el.scrollWidth : el.scrollWidth;
+  }, [count]);
+  const max = Math.max(1, ...weeks.map((w) => w.value));
+  return (
+    <ul
+      ref={list}
+      className="vbars team-vbars"
+      style={{ ["--months" as string]: count }}
+      role="img"
+      aria-label={weeks.map((w) => `${weekLabel(w.start)}: ${w.value}`).join("; ")}
+    >
+      {weeks.map((w) => (
+        <li key={w.week} className={"vbar" + (w.current ? " now" : "")} title={`${w.week}: ${w.value}`}>
+          <span className="vbar-v">{w.value || ""}</span>
+          <span className="vbar-track">
+            <i style={{ blockSize: `${(w.value / max) * 100}%` }} />
+          </span>
+          <span className="vbar-l">{w.current ? t("reports.team.inProgress") : weekLabel(w.start)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}

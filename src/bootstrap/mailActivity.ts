@@ -96,6 +96,8 @@ export function createMailActivity(opts: {
   logger: Logger;
   source: SentSource;
   canView(req: Request): boolean;
+  /** Yalnız haftalık adetleri görebilenler (Raporlar > Ekip); verilmezse `canView`. */
+  canViewCounts?(req: Request): boolean;
   clock?: Clock;
   /** false: zamanlayıcı kurulur ama başlatılmaz (testler). */
   start?: boolean;
@@ -148,6 +150,7 @@ export function createMailActivity(opts: {
   const router = createMailActivityRouter({
     queries,
     canView: opts.canView,
+    ...(opts.canViewCounts ? { canViewCounts: opts.canViewCounts } : {}),
     scan: {
       enabled,
       minutes: opts.config.minutes,
@@ -162,6 +165,15 @@ export function createMailActivity(opts: {
 /** Görme izni: oturumun `seesMailStats` bayrağı (girişte server/roles.mjs mailStatsViewers ile hesaplanır). */
 export const sessionSeesMailStats = (req: Request): boolean =>
   (req as Request & { session?: SessionLike }).session?.seesMailStats === true;
+
+/**
+ * Haftalık mail **adetleri** (Raporlar > Ekip, 2026-12-01): bütün yöneticiler ve salt-okur yönetim rolü (görüntüleyici)
+ * görür; satışçı ve pazarlama göremez. Alıcı listesi bu izinle açılmaz.
+ */
+export const sessionSeesMailCounts = (req: Request): boolean => {
+  const role = (req as Request & { session?: SessionLike }).session?.role;
+  return role === "admin" || role === "viewer";
+};
 
 /** Sunucu bağlantısı: şifreler ortamdan, görme izni oturumun `seesMailStats` bayrağından. */
 export function bootMailActivity(
@@ -181,6 +193,7 @@ export function bootMailActivity(
     logger,
     source,
     canView: sessionSeesMailStats,
+    canViewCounts: sessionSeesMailCounts,
   });
   const missing = cfg.mailboxes.filter((b) => !source.configured(b.address)).map((b) => b.passwordSecretName);
   if (cfg.enabled && missing.length)

@@ -184,6 +184,16 @@ export function pgActivityRepository(q: Queryable): ActivityRepository {
       );
       return rows.map((r) => ({ leadId: r.lead_id, recordedAt: new Date(r.recorded_at) }));
     },
+    async contactCountsByUser(from, to) {
+      const rows = await q.query<{ user_id: string; n: number | string }>(
+        "SELECT coalesce(done_by_user_id, created_by_user_id) AS user_id, count(*)::int AS n FROM activities " +
+          "WHERE recorded_at >= $1 AND recorded_at < $2 AND done_at IS NOT NULL AND legacy_id IS NULL " +
+          "AND coalesce(created_by_user_id, '') NOT IN ('import', 'migration') " +
+          "AND coalesce(done_by_user_id, created_by_user_id) IS NOT NULL GROUP BY 1",
+        [from, to],
+      );
+      return rows.map((r) => ({ userId: r.user_id, n: Number(r.n) }));
+    },
     async listDone(f) {
       if (!f.leadIds.length) return [];
       const where = ["done_at IS NOT NULL", "lead_id = ANY($1::uuid[])"];

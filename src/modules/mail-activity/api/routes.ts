@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import type { MailActivityQueries, MailboxScanStatus, MailWeekReport } from "../application";
-import type { MailActivityStatusDto, MailScanStatusDto, MailWeekReportDto } from "./dto";
+import type { MailActivityStatusDto, MailScanStatusDto, MailTrendDto, MailWeekReportDto } from "./dto";
 
 /**
  * Mail gönderim raporu uçları (Yönetim > Mail Gönderimleri). Görme izni kişi bazındadır (`seesMailStats`,
@@ -8,6 +8,7 @@ import type { MailActivityStatusDto, MailScanStatusDto, MailWeekReportDto } from
  *   GET  /weekly?week=2026-W48   hafta raporu (varsayılan geçen hafta)
  *   GET  /status                 tarama durumu
  *   POST /run                    elle tarama; bitince durumu döner
+ *   GET  /trend?weeks=8          haftalık adetler (alıcı yok); `canViewCounts`: bütün yöneticiler (Raporlar > Ekip)
  */
 export interface MailScanRunner {
   enabled: boolean;
@@ -21,6 +22,8 @@ export interface MailActivityRouteDeps {
   queries: MailActivityQueries;
   scan: MailScanRunner;
   canView(req: Request): boolean;
+  /** Yalnız sayıları (alıcı listesi olmadan) görebilir mi; verilmezse `canView`. */
+  canViewCounts?(req: Request): boolean;
 }
 
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
@@ -80,6 +83,22 @@ export function createMailActivityRouter(deps: MailActivityRouteDeps): Router {
     if (!result.ok) return res.status(400).json({ error: result.error.message, code: result.error.code });
     res.setHeader("cache-control", "no-store");
     return res.json(weekReportDto(result.value));
+  });
+
+  r.get("/trend", async (req, res) => {
+    if (!(deps.canViewCounts ?? deps.canView)(req)) {
+      return res
+        .status(403)
+        .json({ error: "Mail gönderim sayılarını görme izniniz yok.", code: "mail_stats.forbidden" });
+    }
+    const t = await deps.queries.trend(Number(req.query["weeks"]) || undefined);
+    const dto: MailTrendDto = {
+      weeks: t.weeks.map((w) => ({ week: w.week, start: w.start.toISOString(), current: w.current })),
+      totals: t.totals,
+      mailboxes: t.mailboxes,
+    };
+    res.setHeader("cache-control", "no-store");
+    return res.json(dto);
   });
 
   r.get("/status", async (req, res) => {

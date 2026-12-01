@@ -58,6 +58,10 @@ export const ADMIN_DICT = {
     "Tarama kapalı: sunucuda hesap şifreleri tanımlı değil ya da MAIL_STATS_ENABLED=0. Rapor daha önce taranan maillerden gösterilir.",
     "Scanning is off: no account passwords on the server, or MAIL_STATS_ENABLED=0. The report shows previously scanned emails.",
   ],
+  "mail.caution": [
+    "Sayılarda yanlışlık olabilir: yalnız Gönderilmiş klasörüne kopyası düşen mailler sayılır.",
+    "Counts may be inaccurate: only emails saved to the Sent folder are counted.",
+  ],
   "mail.limits": [
     "Yalnız Gönderilmiş klasörüne kopyası düşen mailler sayılır (webmail, Outlook ve CRM'den gidenler düşer; Gönderilmiş'e kaydetmeyen bir telefon uygulaması sayılmaz). Sonradan silinen mail sayımda kalır; gönderilip ilk taramadan önce silinen mail kaçabilir. Hesap şifresi değişirse sunucudaki şifre de güncellenmelidir.",
     "Only emails that are saved to the Sent folder are counted (webmail, Outlook and CRM mail are; a phone app that does not save to Sent is not). Emails deleted later stay counted; an email deleted before the first scan may be missed. If an account password changes, the server's copy must be updated too.",

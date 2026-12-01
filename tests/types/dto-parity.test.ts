@@ -19,6 +19,7 @@ import type {
   ProductPrefsDto,
   ResponseReportDto,
   StageCodeDto,
+  TeamReportDto,
 } from "../../src/modules/sales-pipeline/api/dto";
 import type { LeadListItem } from "../../src/modules/sales-pipeline/application/queries";
 import {
@@ -45,6 +46,7 @@ import {
   type ProductPrefs,
   type ResponseReport,
   type StageCode,
+  type TeamReport,
 } from "../../src/modules/sales-pipeline/domain";
 
 /** JSON gidiş-dönüşü: Date → ISO metin; diziler ve nesneler özyineli. */
@@ -72,6 +74,7 @@ describe("DTO ↔ domain eşliği", () => {
     ).toEqual([...LOST_CHECK_RULES].sort());
     expectTypeOf<Omit<LostCheckReportDto, "scope">>().toEqualTypeOf<Jsonify<LostCheckReport>>();
     expectTypeOf<Omit<ResponseReportDto, "scope">>().toEqualTypeOf<Jsonify<ResponseReport>>();
+    expectTypeOf<Omit<TeamReportDto, "scope">>().toEqualTypeOf<Jsonify<TeamReport>>();
   });
 
   it("kod listeleri birebir aynı (tip ve değer)", () => {

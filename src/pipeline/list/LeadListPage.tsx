@@ -840,7 +840,15 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
             {fromReport === "today" ? t("list.fromToday") : t("list.fromReport")}
             {params.get("fromLabel") ? `: ${params.get("fromLabel")}` : ""} · {t("list.count", { n: shown.length })}
           </span>
-          <a className="btn btn-sec btn-sm" href={fromReport === "today" ? "#/activities" : "#/reports?tab=summary"}>
+          <a
+            className="btn btn-sec btn-sm"
+            href={
+              fromReport === "today"
+                ? "#/activities"
+                : // Ekip sekmesinden inildiyse oraya dönülür; diğer inişler Özet rapordan gelir.
+                  `#/reports?tab=${params.get("fromTab") === "team" ? "team" : "summary"}`
+            }
+          >
             {fromReport === "today" ? t("list.backToday") : t("list.backReport")}
           </a>
         </div>

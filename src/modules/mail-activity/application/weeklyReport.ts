@@ -52,6 +52,26 @@ export interface MailWeekReport {
   mailboxes: MailboxWeek[];
 }
 
+export const MAIL_TREND_WEEKS = 8;
+export const MAIL_TREND_MAX_WEEKS = 26;
+
+/**
+ * Haftalık eğilim (Raporlar > Ekip, 2026-12-01): son N haftada hesap başına gönderilen ileti **sayısı**. Alıcı adresi
+ * içermez; bu yüzden bütün yöneticilere açıktır (alıcı listesi `weekly` ile yalnız izinli kişilerde kalır).
+ */
+export interface MailTrend {
+  /** Eskiden yeniye; sonuncusu içinde bulunulan (bitmemiş) hafta. */
+  weeks: { week: string; start: Date; current: boolean }[];
+  /** Hafta başına bütün hesapların toplamı (`weeks` ile aynı sıra). */
+  totals: number[];
+  mailboxes: {
+    mailbox: string;
+    counts: number[];
+    /** Hesap taranabiliyor mu (giriş bilgisi var ve son tarama hatasız); false ise sayılar eksik olabilir. */
+    scanOk: boolean;
+  }[];
+}
+
 export interface MailActivityQueryDeps {
   store: MailActivityStore;
   matcher: LeadMatcher;
@@ -119,6 +139,27 @@ export class MailActivityQueries {
         };
       }),
     });
+  }
+
+  async trend(weeks: number = MAIL_TREND_WEEKS): Promise<MailTrend> {
+    const n = Math.min(MAIL_TREND_MAX_WEEKS, Math.max(2, Math.floor(weeks) || MAIL_TREND_WEEKS));
+    const { store, mailboxes } = this.deps;
+    const current = weekRangeOf(this.deps.clock.now());
+    const ranges = Array.from({ length: n }, (_, k) => shiftWeek(current, k - (n - 1)));
+    const [rows, states] = await Promise.all([store.weeklyCounts(mailboxes, ranges[0]!.start, n), store.states()]);
+    const stateOf = new Map(states.map((s) => [s.mailbox, s]));
+    const perMailbox = mailboxes.map((mailbox) => {
+      const counts = Array.from({ length: n }, () => 0);
+      for (const r of rows) {
+        if (r.mailbox === mailbox && r.weekIndex >= 0 && r.weekIndex < n) counts[r.weekIndex] = r.sent;
+      }
+      return { mailbox, counts, scanOk: this.deps.configured(mailbox) && !stateOf.get(mailbox)?.lastError };
+    });
+    return {
+      weeks: ranges.map((w) => ({ week: w.key, start: w.start, current: w.key === current.key })),
+      totals: ranges.map((_, k) => perMailbox.reduce((sum, m) => sum + m.counts[k]!, 0)),
+      mailboxes: perMailbox,
+    };
   }
 
   private scanStatus(mailbox: string, s: ScanState | undefined): MailboxScanStatus {

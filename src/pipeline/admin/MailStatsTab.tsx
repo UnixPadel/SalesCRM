@@ -68,6 +68,9 @@ export function MailStatsTab() {
         </div>
       ) : (
         <>
+          <p className="mail-caution" role="note">
+            <Icon name="warn" size={14} /> {t("mail.caution")}
+          </p>
           <WeekNav report={report.data} onGo={setWeek} />
           <MailboxTable
             report={report.data}

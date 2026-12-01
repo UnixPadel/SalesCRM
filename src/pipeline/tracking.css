@@ -1825,3 +1825,196 @@
   gap: var(--s-1);
   color: var(--warn);
 }
+
+/* ---- Raporlar > Ekip (2026-12-01): lead dağılımı, haftalık mail ve lead akışı, karne ---- */
+.team .rcard h2,
+.team-head h2 {
+  margin: 0;
+}
+.team-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-3);
+  margin-block-end: var(--s-2);
+}
+.team .kpi b a {
+  color: inherit;
+}
+/* Dağılım: değer sütunu sapma etiketine yer açar; ortalama, çubuğun üstünde tek dikey çizgidir. */
+.team-bars .hbar {
+  grid-template-columns: 148px minmax(0, 1fr) minmax(112px, 216px);
+}
+.team-bars .hbar-l {
+  color: inherit;
+  min-block-size: 24px;
+  line-height: 24px;
+}
+.team-bars .hbar-track {
+  position: relative;
+  overflow: visible;
+}
+.team-bars .hbar-track i {
+  max-inline-size: 100%;
+}
+.team-bars .has-avg .hbar-track::after {
+  content: "";
+  position: absolute;
+  inset-block: -4px;
+  inset-inline-start: var(--avg, 0%);
+  inline-size: 2px;
+  background: var(--text-1);
+  border-radius: 1px;
+}
+.team-bars .pool {
+  padding-block-start: var(--s-3);
+  border-block-start: 1px solid var(--border);
+}
+.team-v {
+  align-items: flex-start;
+  gap: 2px;
+}
+.team-v .status {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rcard > p.team-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-block: var(--s-3) 0;
+  font-size: var(--t-xs);
+  color: var(--text-2);
+}
+.team-legend i {
+  flex: none;
+  inline-size: 2px;
+  block-size: 16px;
+  background: var(--text-1);
+  border-radius: 1px;
+}
+/* Haftalık iki kart yan yana; dar ekranda alt alta. */
+.team-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+  align-items: start;
+}
+.team-pair .rcard {
+  min-inline-size: 0;
+}
+.team-vbars {
+  block-size: 168px;
+  margin-block-end: var(--s-3);
+}
+.team-vbars .vbar-track i {
+  background: var(--brand);
+}
+/* Süren hafta: soluk ve çizgili; anlamı etiketteki "sürüyor" metni de taşır. */
+.team-vbars .now .vbar-track i {
+  background: repeating-linear-gradient(135deg, var(--brand) 0 3px, transparent 3px 6px);
+  opacity: 0.6;
+}
+.team-vbars .now .vbar-l {
+  color: var(--text-2);
+  font-weight: 700;
+}
+.team-mini {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+.team-mini th,
+.team-mini td {
+  padding: var(--s-2) 0;
+  padding-inline-start: var(--s-3);
+  border-block-start: 1px solid var(--border);
+  text-align: end;
+  white-space: nowrap;
+}
+.team-mini thead th {
+  white-space: normal;
+  border-block-start: 0;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--text-2);
+}
+.team-mini :is(th, td):first-child {
+  padding-inline-start: 0;
+  text-align: start;
+  font-weight: 400;
+}
+.team-mini tbody th {
+  text-transform: none;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+  white-space: normal;
+}
+.rcard > p.team-caution,
+.mail-caution {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-2);
+  background: var(--warn-weak);
+  color: var(--warn-ink);
+  font-size: var(--t-sm);
+}
+.rcard > p.team-caution {
+  margin-block: var(--s-3) 0;
+}
+.team-caution .ic,
+.mail-caution .ic {
+  flex: none;
+  margin-block-start: 2px;
+}
+/* Karne: iki başlık satırı; üstteki zaman grubunu (Şu an / Bu hafta / Dönem) söyler. */
+.sr-tbl.team-tbl thead th {
+  text-align: end;
+}
+.sr-tbl.team-tbl thead .tm-grp th {
+  font-size: var(--t-xs);
+  color: var(--text-2);
+  text-align: center;
+  border-inline-start: 1px solid var(--border);
+}
+.sr-tbl.team-tbl thead .tm-grp th:first-child {
+  font-size: var(--t-sm);
+  color: inherit;
+  text-align: start;
+  vertical-align: bottom;
+  border-inline-start: 0;
+}
+.sr-tbl.team-tbl thead .tm-cols th:first-child {
+  position: static;
+  text-align: end;
+}
+/* Zaman grupları arasında ince ayırıcı: Şu an | Bu hafta | Dönem (gövdede satır başlığı 1. hücredir). */
+.sr-tbl.team-tbl .tm-cols th:is(:nth-child(1), :nth-child(4), :nth-child(5)),
+.sr-tbl.team-tbl tbody td:is(:nth-child(2), :nth-child(5), :nth-child(6)) {
+  border-inline-start: 1px solid var(--border);
+}
+.sr-tbl.team-tbl tbody td a {
+  color: inherit;
+}
+.sr-tbl.team-tbl tbody td .status a {
+  text-decoration: underline;
+}
+@media (max-width: 768px) {
+  .team-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .team-bars .hbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .team-v {
+    align-items: flex-end;
+  }
+}

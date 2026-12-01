@@ -42,6 +42,13 @@ export interface MailWeekReportDto {
   mailboxes: MailboxWeekDto[];
 }
 
+/** GET /trend: son N haftada hesap başına gönderilen ileti sayısı (alıcı yok). Bütün yöneticilere açık. */
+export interface MailTrendDto {
+  weeks: { week: string; start: string; current: boolean }[];
+  totals: number[];
+  mailboxes: { mailbox: string; counts: number[]; scanOk: boolean }[];
+}
+
 export interface MailActivityStatusDto {
   /** Tarama açık mı (MAIL_STATS_ENABLED ve en az bir hesabın giriş bilgisi). */
   enabled: boolean;

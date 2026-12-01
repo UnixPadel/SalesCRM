@@ -17,6 +17,7 @@ export * from "./trackingReport";
 export * from "./leadOrigin";
 export * from "./lostConsistency";
 export * from "./responseReport";
+export * from "./teamReport";
 export * from "./events";
 export * from "./filter";
 export * from "./adminRules";

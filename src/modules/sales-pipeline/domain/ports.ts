@@ -2,6 +2,7 @@ import type { Activity, ActivityOutcome, ActivityType, ContactLog } from "./acti
 import type { Attachment } from "./attachment";
 import type { ContactAggregateRow } from "./contact";
 import type { FirstContactRow } from "./responseReport";
+import type { UserContactCount } from "./teamReport";
 import type { CustomerStatus, InstallTimeline } from "./leadProfile";
 import type { TerritoryRule } from "./assignment";
 import type { DomainEvent } from "./events";
@@ -216,6 +217,11 @@ export interface ActivityRepository {
    * İçe aktarılan temaslar (`legacy_id` dolu ya da `import` / `migration` kullanıcısı) sayılmaz; temassız lead satır vermez.
    */
   firstRecordedContacts(leadIds: readonly string[]): Promise<FirstContactRow[]>;
+  /**
+   * Ekip raporu: `from` (dahil) – `to` (hariç) arasında sisteme girilen tamamlanmış temaslar, kaydeden kullanıcıya göre
+   * (`recorded_at`; kaydeden yoksa planlayan). İçe aktarılan temaslar `firstRecordedContacts` ile aynı kuralla sayılmaz.
+   */
+  contactCountsByUser(from: Date, to: Date): Promise<UserContactCount[]>;
   /** Temas geçmişi: tamamlanmış satırlar `(done_at DESC, id DESC)` anahtar kümesiyle. */
   listDone(filter: DoneActivityFilter): Promise<Activity[]>;
 }

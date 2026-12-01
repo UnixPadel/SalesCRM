@@ -68,6 +68,13 @@ export interface RecipientWeekRow {
   lastSentAt: Date;
 }
 
+/** Hesap × hafta adedi; `weekIndex` = `start`tan itibaren kaçıncı hafta (0 tabanlı). İletisi olmayan hafta satır vermez. */
+export interface MailboxWeekCount {
+  mailbox: string;
+  weekIndex: number;
+  sent: number;
+}
+
 export interface MailActivityStore {
   state(mailbox: string): Promise<ScanState | null>;
   states(): Promise<ScanState[]>;
@@ -77,6 +84,8 @@ export interface MailActivityStore {
   markError(mailbox: string, error: string, at: Date): Promise<void>;
   /** Hesap başına hafta özeti; hiç ileti olmayan hesap satır döndürmeyebilir. */
   mailboxWeek(mailboxes: readonly string[], start: Date, end: Date): Promise<MailboxWeekRow[]>;
+  /** Haftalık eğilim: `start`tan (bir Pazartesi 00:00) itibaren `weeks` haftanın hesap başına ileti sayısı. */
+  weeklyCounts(mailboxes: readonly string[], start: Date, weeks: number): Promise<MailboxWeekCount[]>;
   /** Hesap × alıcı: o hafta kaç ileti, son ne zaman. */
   recipientsWeek(mailboxes: readonly string[], start: Date, end: Date): Promise<RecipientWeekRow[]>;
 }

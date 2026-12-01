@@ -3,6 +3,7 @@ import type {
   LeadListDto,
   LostCheckReportDto,
   ResponseReportDto,
+  TeamReportDto,
   TrackingReportDto,
 } from "../../modules/sales-pipeline/api/dto";
 import type {
@@ -47,6 +48,9 @@ export const contactApi = {
   /** Kayıp kontrolü (A4, yalnız yönetici): `from`, `to`, `owner`. */
   lostCheck: (params: URLSearchParams) =>
     call<LostCheckReportDto>("GET", `/reports/lost-check${params.toString() ? "?" + params.toString() : ""}`),
+  /** Ekip raporu (yalnız yönetici): `from`, `to`. */
+  team: (params: URLSearchParams) =>
+    call<TeamReportDto>("GET", `/reports/team${params.toString() ? "?" + params.toString() : ""}`),
   /** Ortak süzgeç (`owner`, `country`, `source`, `stage`, `contact`, `hot`, `warning`, `scope`, `campaign`, `q`). */
   leads: (params: URLSearchParams) =>
     call<LeadListDto[]>("GET", `/leads${params.toString() ? "?" + params.toString() : ""}`),

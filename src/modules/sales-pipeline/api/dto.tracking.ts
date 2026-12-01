@@ -165,6 +165,56 @@ export interface LostCheckReportDto {
   }[];
 }
 
+export interface TeamCountsDto {
+  received: number;
+  open: number;
+  neverReached: number;
+  overdue: number;
+  weekContacts: number;
+  won: number;
+  wonEur: number;
+}
+
+export interface TeamOwnerRowDto extends TeamCountsDto {
+  ownerId: string;
+  /** Ortalamaya giren ekip üyesi mi (aktif ve lead taşıyan). */
+  counted: boolean;
+  receivedDev: number | null;
+  openDev: number | null;
+}
+
+export interface TeamAverageDto {
+  avg: number | null;
+  min: number | null;
+  max: number | null;
+}
+
+/** GET /reports/team (2026-12-01): lead dağılımı, satışçı karnesi, haftalık lead akışı; yalnız yönetici. */
+export interface TeamReportDto {
+  scope: { from: string | null; to: string | null };
+  kpis: {
+    received: number;
+    assigned: number;
+    repCount: number;
+    receivedPerRep: TeamAverageDto;
+    openPerRep: TeamAverageDto;
+    poolOpen: number;
+    poolOldestDays: number | null;
+  };
+  rows: TeamOwnerRowDto[];
+  pool: TeamCountsDto;
+  total: TeamCountsDto;
+  week: { key: string; start: string; end: string };
+  leadFlow: {
+    week: string;
+    start: string;
+    current: boolean;
+    count: number;
+    bySource: Partial<Record<LeadSourceDto, number>>;
+  }[];
+  thresholds: { deviation: number; neverReached: number; overdue: number };
+}
+
 /** /reference'a Faz 7g'de eklenen listeler (arayüz kural yazmaz, kodu buradan okur). */
 export interface TrackingReferenceDto {
   activityTypes: ActivityTypeDto[];

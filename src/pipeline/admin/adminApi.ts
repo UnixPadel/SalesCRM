@@ -30,7 +30,7 @@ import type {
   ActionTypeDto,
   TargetTypeDto,
 } from "../../modules/sales-pipeline/api/dto.actionLog";
-import type { MailActivityStatusDto, MailWeekReportDto } from "../../modules/mail-activity/api/dto";
+import type { MailActivityStatusDto, MailTrendDto, MailWeekReportDto } from "../../modules/mail-activity/api/dto";
 import { PipelineError, call } from "../api";
 
 /** Yönetim paneli istemcisi (Faz 7): `/api/admin` + satış modülündeki bölge / birleştirme / arşiv uçları. */
@@ -130,6 +130,8 @@ export const adminApi = {
   mailWeekly: (week?: string) => mail<MailWeekReportDto>("GET", `/weekly${week ? "?week=" + enc(week) : ""}`),
   mailStatus: () => mail<MailActivityStatusDto>("GET", "/status"),
   mailRun: () => mail<MailActivityStatusDto>("POST", "/run"),
+  /** Haftalık mail adetleri (alıcı yok): bütün yöneticiler ve görüntüleyici; Raporlar > Ekip kullanır. */
+  mailTrend: () => mail<MailTrendDto>("GET", "/trend"),
 
   // Geri yükleme noktaları (yalnız admin; src/bootstrap/checkpoints.ts).
   checkpoints: () => admin<{ items: CheckpointDto[] }>("GET", "/checkpoints"),

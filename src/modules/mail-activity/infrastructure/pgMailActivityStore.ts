@@ -1,5 +1,13 @@
 import type { Db } from "../../shared/db";
-import type { MailActivityStore, MailboxWeekRow, RecipientWeekRow, ScanState, StoredMessage } from "../domain";
+import {
+  WEEK_MS,
+  type MailActivityStore,
+  type MailboxWeekCount,
+  type MailboxWeekRow,
+  type RecipientWeekRow,
+  type ScanState,
+  type StoredMessage,
+} from "../domain";
 
 const date = (v: unknown): Date | null =>
   v === null || v === undefined ? null : v instanceof Date ? v : new Date(String(v));
@@ -94,6 +102,24 @@ export function pgMailActivityStore(db: Db): MailActivityStore {
         lastSentInWeek: date(r["last_in_week"]),
         lastSentEver: date(r["last_ever"]),
         uniqueRecipients: Number(r["uniq"] ?? 0),
+      }));
+    },
+
+    async weeklyCounts(mailboxes, start, weeks): Promise<MailboxWeekCount[]> {
+      const end = new Date(start.getTime() + weeks * WEEK_MS);
+      const rows = await db.query(
+        `SELECT m.mailbox,
+                floor(extract(epoch FROM (m.sent_at - $2::timestamptz)) / 604800)::int AS week_index,
+                count(*)::int AS sent
+           FROM mailbox_sent_messages m
+          WHERE m.mailbox = ANY($1::text[]) AND m.sent_at >= $2 AND m.sent_at < $3
+          GROUP BY 1, 2`,
+        [[...mailboxes], start.toISOString(), end.toISOString()],
+      );
+      return rows.map((r) => ({
+        mailbox: String(r["mailbox"]),
+        weekIndex: Number(r["week_index"] ?? 0),
+        sent: Number(r["sent"] ?? 0),
       }));
     },
 

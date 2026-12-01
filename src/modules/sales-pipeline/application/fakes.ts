@@ -493,6 +493,17 @@ function reposFor(s: MemoryState): Repositories {
       }
       return [...first.entries()].map(([leadId, recordedAt]) => ({ leadId, recordedAt }));
     },
+    async contactCountsByUser(from, to) {
+      const by = new Map<string, number>();
+      for (const a of s.activities) {
+        const at = recorded().get(a.id);
+        const user = a.doneByUserId ?? a.createdByUserId;
+        if (!at || at < from || at >= to || a.doneAt === null || a.legacyId !== null || !user) continue;
+        if (a.createdByUserId === "import" || a.createdByUserId === "migration") continue;
+        by.set(user, (by.get(user) ?? 0) + 1);
+      }
+      return [...by.entries()].map(([userId, n]) => ({ userId, n }));
+    },
     async listDone(f) {
       const note = f.note?.toLocaleLowerCase("tr-TR");
       return s.activities

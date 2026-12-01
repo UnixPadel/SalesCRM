@@ -3,7 +3,7 @@ import express from "express";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FakeSentSource, sent } from "../modules/mail-activity/application/fakes";
-import type { MailActivityStatusDto, MailWeekReportDto } from "../modules/mail-activity/api";
+import type { MailActivityStatusDto, MailTrendDto, MailWeekReportDto } from "../modules/mail-activity/api";
 import { pickSentFolder, imapErrorCode, toSentMessage } from "../modules/mail-activity/infrastructure";
 import { openDatabase, type Db } from "../modules/shared/db";
 import { FixedClock, loadConfig, mailStatsSecretName, silentLogger } from "../modules/shared/kernel";
@@ -11,6 +11,7 @@ import {
   bootMailActivity,
   createMailActivity,
   mailStatsCredentials,
+  sessionSeesMailCounts,
   sessionSeesMailStats,
   type MailActivity,
 } from "./mailActivity";
@@ -23,6 +24,8 @@ const SESSIONS: Record<string, { userId: string; role: string; seesMailStats?: b
   elshan: { userId: "41", role: "admin", seesMailStats: true },
   admin: { userId: "admin", role: "admin", seesMailStats: true },
   veli: { userId: "7", role: "admin" },
+  gozlemci: { userId: "9", role: "viewer" },
+  pazarlama: { userId: "12", role: "marketing" },
   rep: { userId: "rep-1", role: "rep" },
 };
 
@@ -85,6 +88,7 @@ beforeAll(async () => {
     logger: silentLogger,
     source,
     canView: sessionSeesMailStats,
+    canViewCounts: sessionSeesMailCounts,
     clock,
     start: false,
   });
@@ -185,6 +189,31 @@ describe("mail gönderim raporu API", () => {
   it("bozuk hafta 400", async () => {
     const r = await call<{ code: string }>("elshan", "GET", "/weekly?week=2026-W60");
     expect([r.status, r.body.code]).toEqual([400, "mail_stats.week_invalid"]);
+  });
+
+  it("haftalık eğilim: bütün yöneticiler ve görüntüleyici sayıları görür, alıcı adresi dönmez; satışçı ve pazarlama 403", async () => {
+    const r = await call<MailTrendDto>("veli", "GET", "/trend?weeks=3"); // seesMailStats bayrağı olmayan yönetici
+    expect(r.status).toBe(200);
+    expect(r.body.weeks.map((w) => [w.week, w.current])).toEqual([
+      ["2026-W47", false],
+      ["2026-W48", false],
+      ["2026-W49", true],
+    ]);
+    expect(r.body.weeks[1]!.start).toBe("2026-11-22T21:00:00.000Z");
+    expect(r.body.totals).toEqual([0, 3, 1]);
+    expect(r.body.mailboxes).toEqual([
+      { mailbox: SATIS, counts: [0, 3, 1], scanOk: true },
+      { mailbox: EXPORT, counts: [0, 0, 0], scanOk: false },
+    ]);
+    const raw = JSON.stringify(r.body);
+    for (const address of ["ali@kort.com", "ayse@padel.com", "musteri@example.com"]) expect(raw).not.toContain(address);
+    expect((await call<MailTrendDto>("gozlemci", "GET", "/trend")).body.weeks).toHaveLength(8);
+    for (const who of ["rep", "pazarlama"]) {
+      const denied = await call<{ code: string }>(who, "GET", "/trend");
+      expect([denied.status, denied.body.code]).toEqual([403, "mail_stats.forbidden"]);
+    }
+    // Alıcı listesi yine yalnız izinli kişilerde.
+    expect((await call("veli", "GET", "/weekly")).status).toBe(403);
   });
 });
 

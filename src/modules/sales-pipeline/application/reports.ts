@@ -1,14 +1,18 @@
 import type { Result } from "../../shared/kernel";
-import { RuleError, err, ok } from "../../shared/kernel";
+import { RuleError, err, ok, weekRangeOf } from "../../shared/kernel";
 import {
   DEFAULT_TIME_ZONE,
   buildLostCheckReport,
   buildReport,
   buildResponseReport,
+  buildTeamReport,
   buildTrackingReport,
+  contactRecordMissing,
   isLeadSource,
   isLegacyImport,
+  isTerminal,
   leadTracking,
+  summarizeContacts,
   type ContactAggregateRow,
   type Lead,
   type LeadSource,
@@ -16,6 +20,7 @@ import {
   type Report,
   type ResponseReport,
   type StageEvent,
+  type TeamReport,
   type TrackingReport,
 } from "../domain";
 import { parseDayRange } from "./contactQueries";
@@ -78,6 +83,17 @@ export interface LostCheckInput {
 
 export interface LostCheckResult extends LostCheckReport {
   scope: { from: string | null; to: string | null; owner: string | null };
+}
+
+export interface TeamReportInput {
+  actor: Actor;
+  /** YYYY-MM-DD (İstanbul), dahil: lead oluşturma ve kazanma günü. */
+  from?: string | undefined;
+  to?: string | undefined;
+}
+
+export interface TeamReportResult extends TeamReport {
+  scope: { from: string | null; to: string | null };
 }
 
 function groupByLead<T extends { leadId: string }>(rows: readonly T[]): Map<string, T[]> {
@@ -226,11 +242,59 @@ export class ReportQueries {
         leads,
         events,
         contacts,
-        from: range.value.from,
-        to: range.value.to,
+        from: range.value.from ?? null,
+        to: range.value.to ?? null,
         userId: input.owner || undefined,
       });
       return ok({ ...report, scope: { from: input.from ?? null, to: input.to ?? null, owner: input.owner || null } });
+    });
+  }
+
+  /**
+   * Ekip raporu (2026-12-01): lead dağılımı, kişi başı ortalama, satışçı karnesi ve haftalık lead akışı. Yalnız
+   * yönetici (ve salt-okur yönetim rolleri). Dönem, lead oluşturma ve kazanma gününe bakar; açık yük, hiç ulaşılmamış
+   * ve gecikmiş iş şu anki durumdur.
+   */
+  async team(input: TeamReportInput): Promise<Result<TeamReportResult, RuleError>> {
+    if (!input.actor.isAdmin) {
+      return err(new RuleError("report.forbidden", "Bu raporu yalnız yönetici görebilir.", {}));
+    }
+    const tz = this.deps.timeZone ?? DEFAULT_TIME_ZONE;
+    const range = parseDayRange(input.from, input.to, tz, "report.range");
+    if (!range.ok) return range;
+    const teamIds = (await this.deps.team?.activeSalesUserIds()) ?? null;
+    const rates = await currentEurRates(this.deps);
+    const now = this.deps.clock.now();
+    const week = weekRangeOf(now);
+    return this.deps.uow.run(async (repos) => {
+      const leads = await repos.leads.list({ includeTest: false });
+      const ids = leads.map((l) => l.id);
+      const open = leads.filter((l) => !isTerminal(l.currentStage));
+      const [events, aggregates, openActivities, weekContacts] = await Promise.all([
+        repos.stageEvents.listByLeads(ids),
+        repos.activities.contactAggregatesByLeads(open.map((l) => l.id)),
+        repos.activities.listOpenByLeads(ids),
+        repos.activities.contactCountsByUser(week.start, week.end),
+      ]);
+      const aggByLead = groupByLead<ContactAggregateRow>(aggregates);
+      const neverReachedIds = new Set(
+        open
+          .filter((l) => summarizeContacts(aggByLead.get(l.id) ?? [], contactRecordMissing(l)).state === "never")
+          .map((l) => l.id),
+      );
+      const report = buildTeamReport({
+        leads,
+        events,
+        neverReachedIds,
+        openActivities,
+        weekContacts,
+        teamIds,
+        from: range.value.from ?? null,
+        to: range.value.to ?? null,
+        now,
+        rates,
+      });
+      return ok({ ...report, scope: { from: input.from ?? null, to: input.to ?? null } });
     });
   }
 }

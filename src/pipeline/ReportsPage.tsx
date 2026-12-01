@@ -9,6 +9,7 @@ import { useErrorText, useReference } from "./hooks";
 import { SummaryReport } from "./report/SummaryReport";
 import { ResponseReport } from "./report/ResponseReport";
 import { LostCheckReport } from "./report/LostCheckReport";
+import { TeamReport } from "./report/TeamReport";
 import { setHashParams } from "../router";
 import { useCrm } from "../state/CrmContext";
 
@@ -16,16 +17,24 @@ const MONTH_OPTIONS = [6, 12, 24] as const;
 const PERIOD_KEY = "unixcrm.v2.reportMonths";
 const TAB_KEY = "unixcrm.v2.reportTab";
 
-type ReportTab = "stage" | "summary" | "response" | "lostCheck";
+type ReportTab = "stage" | "team" | "summary" | "response" | "lostCheck";
 
 /**
  * Raporlar (Faz 7g): "Aşama raporu" (Faz 6c), "Özet rapor" (Excel ÖZET RAPOR'un karşılığı), "İlk yanıt süresi" (A5)
- * ve yalnız yöneticiye "Kayıp kontrolü" (A4). `#/reports?tab=summary`; son sekme tarayıcıda hatırlanır.
+ * ve yalnız yöneticiye "Ekip" (lead dağılımı, haftalık mail, karne) ile "Kayıp kontrolü" (A4).
+ * `#/reports?tab=summary`; son sekme tarayıcıda hatırlanır.
  */
 export function ReportsPage({ params }: { params: URLSearchParams }) {
   const { t } = useLang();
   const { isAdmin, isViewer } = useCrm();
-  const tabs: ReportTab[] = ["stage", "summary", "response", ...(isAdmin || isViewer ? (["lostCheck"] as const) : [])];
+  const manager = isAdmin || isViewer;
+  const tabs: ReportTab[] = [
+    "stage",
+    ...(manager ? (["team"] as const) : []),
+    "summary",
+    "response",
+    ...(manager ? (["lostCheck"] as const) : []),
+  ];
   const remembered = (() => {
     try {
       return localStorage.getItem(TAB_KEY);
@@ -64,7 +73,15 @@ export function ReportsPage({ params }: { params: URLSearchParams }) {
       ) : (
         <>
           <h1 className="pl-title">{t(`reports.tab.${tab}`)}</h1>
-          {tab === "summary" ? <SummaryReport /> : tab === "response" ? <ResponseReport /> : <LostCheckReport />}
+          {tab === "team" ? (
+            <TeamReport />
+          ) : tab === "summary" ? (
+            <SummaryReport />
+          ) : tab === "response" ? (
+            <ResponseReport />
+          ) : (
+            <LostCheckReport />
+          )}
         </>
       )}
     </section>
