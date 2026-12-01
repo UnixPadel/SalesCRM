@@ -29,6 +29,7 @@ import {
 } from "../domain";
 import { ADMIN_ONLY } from "./permissions";
 import type { Actor, UseCaseDeps } from "./types";
+import { canSee } from "./visibility";
 
 /**
  * Satışçının lead açarken verebildiği alanlar (Faz 7g, 7e ile tutarlı): ad, e-posta, telefon, ülke ve bunlar.
@@ -86,6 +87,11 @@ export interface CreateLeadInput {
   assignedUserId?: string | null;
   /** Elle açan kişi; webhook akışında yok. */
   actor?: Actor | null;
+  /**
+   * Elle açılışta (`manual`) kişinin yalnız kapanmış (WON/LOST) lead'i varsa yeni lead ancak bu onayla açılır;
+   * açık lead varsa onay da açmaz (`lead.duplicate`).
+   */
+  confirmAfterClosed?: boolean;
   /** Faz 7g: müşteri durumu (D1). */
   customerStatus?: unknown;
   /** Ürün tercihleri (D4) ve form cevapları (D5). */
@@ -125,6 +131,13 @@ export interface CreateLeadInput {
 export const RESUBMIT_SUBJECT = "Formu tekrar doldurdu";
 /** `extra_answers.repeat_submissions` en çok bu kadar gönderim tutar (en yeniler kalır). */
 const REPEAT_SUBMISSIONS_KEPT = 20;
+
+type Outcome = CreateLeadResult & { domainEvents: DomainEvent[] };
+
+/** Elle açılışta aynı kişinin açık lead'i var: yeni lead açılmaz. */
+export const LEAD_DUPLICATE = "lead.duplicate";
+/** Elle açılışta aynı kişinin yalnız kapanmış lead'i var: yeni lead `confirmAfterClosed` ile açılır. */
+export const LEAD_DUPLICATE_CLOSED = "lead.duplicate_closed";
 
 const ANSWER_LABELS = {
   installSite: "Kurulum yeri",
@@ -287,7 +300,11 @@ export class CreateLead {
     if (dropped.length)
       extraAnswers["dropped_fields"] = dropped.map((d) => ({ key: d.key, raw: String(d.raw).slice(0, 200) }));
 
-    const outcome = await uow.run(async (repos): Promise<CreateLeadResult & { domainEvents: DomainEvent[] }> => {
+    const outcome = await uow.run(async (repos): Promise<Outcome | RuleError> => {
+      if (input.source === "manual") {
+        const duplicate = await this.findDuplicate(repos, input, email, phone);
+        if (duplicate) return duplicate;
+      }
       if (platformId) {
         const existing = await repos.leads.findByPlatformId(input.source, platformId.value);
         if (existing) return { lead: existing, created: false, personMatched: false, domainEvents: [] };
@@ -443,6 +460,10 @@ export class CreateLead {
       return { lead, created: true, personMatched: matched, domainEvents: input.silent ? [] : domainEvents };
     });
 
+    if (outcome instanceof RuleError) {
+      this.deps.logger.info("mükerrer elle lead engellendi", { leadId: outcome.details["leadId"], code: outcome.code });
+      return err(outcome);
+    }
     if (outcome.domainEvents.length) await this.deps.events.publish(outcome.domainEvents);
     this.deps.logger.info(
       outcome.adopted
@@ -466,6 +487,41 @@ export class CreateLead {
       ...(outcome.adopted ? { adopted: true } : {}),
       ...(outcome.merged ? { merged: true } : {}),
     });
+  }
+
+  /**
+   * Elle açılan lead mükerrer olmasın (2026-12-01): aynı e-posta ya da telefonla (lead'in kendisi, kişi kaydı ya da
+   * birleştirilmiş kişi) silinmemiş bir lead varsa yeni lead açılmaz. Açık lead varsa ret; yalnız kapanmış lead varsa
+   * kullanıcı onaylarsa açılır (kazanılan/kaybedilen lead yeniden açılamadığı için yeni iş yeni lead'dir). Test lead'i
+   * yalnız test lead'iyle karşılaştırılır. Hata, ekranın "Mevcut lead'i aç" diyebilmesi için lead kimliğini taşır.
+   */
+  private async findDuplicate(
+    repos: Repositories,
+    input: CreateLeadInput,
+    email: Email | null,
+    phone: PhoneNumber | null,
+  ): Promise<RuleError | null> {
+    const isTest = input.isTest ?? false;
+    const same = (await repos.leads.findByContact(email?.value ?? null, phone?.e164 ?? null)).filter(
+      (l) => l.isTest === isTest,
+    );
+    const open = same.find((l) => !isTerminal(l.currentStage));
+    const existing = open ?? same[0];
+    if (!existing || (!open && input.confirmAfterClosed === true)) return null;
+    const details = {
+      leadId: existing.id,
+      stage: existing.currentStage,
+      assignedUserId: existing.assignedUserId,
+      createdAt: existing.createdAt.toISOString(),
+      canOpen: input.actor ? canSee(existing, input.actor) : true,
+    };
+    return open
+      ? new RuleError(LEAD_DUPLICATE, "Bu kişinin zaten açık bir lead'i var; yeni lead açılmadı.", details)
+      : new RuleError(
+          LEAD_DUPLICATE_CLOSED,
+          "Bu kişinin kapanmış bir lead'i var; yeni lead için onay gerekir.",
+          details,
+        );
   }
 
   /**

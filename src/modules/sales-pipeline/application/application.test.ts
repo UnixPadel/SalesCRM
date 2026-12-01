@@ -79,10 +79,10 @@ describe("CreateLead", () => {
     expect(h.uow.state.leads).toHaveLength(0);
   });
 
-  it("mükerrer kişi: aynı e-posta ya da telefon → aynı kişi, yeni lead", async () => {
+  it("mükerrer kişi: aynı e-posta ya da telefon → aynı kişi (içe aktarmada yeni lead aynı kişiye bağlanır)", async () => {
     const a = unwrap(await manual());
-    const b = unwrap(await manual({ fullName: "Ayse D.", email: "", phone: "+90 532 123 45 67" }));
-    const c = unwrap(await manual({ fullName: "A. Demir", email: "ayse@example.com", phone: "" }));
+    const b = unwrap(await manual({ source: "import", fullName: "Ayse D.", email: "", phone: "+90 532 123 45 67" }));
+    const c = unwrap(await manual({ source: "import", fullName: "A. Demir", email: "ayse@example.com", phone: "" }));
     expect(b.personMatched).toBe(true);
     expect(c.personMatched).toBe(true);
     expect(new Set([a.lead.personId, b.lead.personId, c.lead.personId]).size).toBe(1);
@@ -362,11 +362,84 @@ describe("CreateLead", () => {
       expect(again.lead.id).not.toBe(first.lead.id);
     });
 
-    it("bayrak yokken (elle açma) davranış değişmez: aynı kişiye ikinci lead açılır", async () => {
-      unwrap(await form());
-      const manualLead = unwrap(await manual({ email: "stelios@example.com", phone: null }));
-      expect(manualLead).toMatchObject({ created: true, personMatched: true });
+    it("elle açma form lead'inin üstüne ikinci lead açmaz (lead.duplicate)", async () => {
+      const first = unwrap(await form());
+      const r = await manual({ email: "stelios@example.com", phone: null });
+      expect(!r.ok && r.error.code).toBe("lead.duplicate");
+      expect(!r.ok && r.error.details["leadId"]).toBe(first.lead.id);
+      expect(h.uow.state.leads).toHaveLength(1);
+    });
+  });
+
+  describe("elle açılan lead mükerrer olmaz (2026-12-01)", () => {
+    const code = (r: Awaited<ReturnType<typeof manual>>) => (r.ok ? "ok" : r.error.code);
+
+    it("aynı e-posta ya da telefonla açık lead varsa lead.duplicate; hata lead kimliğini taşır, hiçbir şey yazılmaz", async () => {
+      const first = unwrap(await manual());
+      const published = h.events.published.length;
+      for (const over of [{}, { email: "", phone: "+90 532 123 45 67" }, { email: "AYSE@example.com", phone: "" }]) {
+        const r = await manual({ fullName: "Başka Ad", ...over });
+        expect(code(r)).toBe("lead.duplicate");
+        expect(!r.ok && r.error.details).toMatchObject({
+          leadId: first.lead.id,
+          stage: "NEW",
+          assignedUserId: "rep-1",
+          canOpen: true,
+        });
+      }
+      expect(h.uow.state.leads).toHaveLength(1);
+      expect(h.uow.state.events).toHaveLength(1);
+      expect(h.events.published).toHaveLength(published);
+    });
+
+    it("lead'in kendi e-postası kişi kaydından farklıysa o da eşleşir", async () => {
+      const first = unwrap(await manual({ phone: null }));
+      h.uow.state.leads[0]!.email = "yeni@example.com";
+      const r = await manual({ email: "yeni@example.com", phone: null });
+      expect(!r.ok && r.error.details["leadId"]).toBe(first.lead.id);
+    });
+
+    it("başka satışçının lead'i: yine ret, ama açamaz (canOpen false); yönetici açabilir", async () => {
+      unwrap(await manual({ actor: REP2 }));
+      const rep = await manual({ actor: REP });
+      expect(!rep.ok && rep.error.details).toMatchObject({ assignedUserId: "rep-2", canOpen: false });
+      const admin = await manual({ actor: ADMIN });
+      expect(!admin.ok && admin.error.details["canOpen"]).toBe(true);
+    });
+
+    it("yalnız kapanmış lead varsa onay ister; onayla açılır; sonra yeni açık lead engeller", async () => {
+      const first = unwrap(await manual());
+      unwrap(
+        await sp.changeLeadStage.execute({
+          leadId: first.lead.id,
+          target: "LOST",
+          lostReasonCode: "competitor",
+          actor: ADMIN,
+        }),
+      );
+      const ask = await manual();
+      expect(code(ask)).toBe("lead.duplicate_closed");
+      expect(!ask.ok && ask.error.details).toMatchObject({ leadId: first.lead.id, stage: "LOST" });
+
+      const second = unwrap(await manual({ confirmAfterClosed: true }));
+      expect(second).toMatchObject({ created: true, personMatched: true });
+      expect(second.lead.personId).toBe(first.lead.personId);
+
+      // Açık lead (yeni olan) önce gelir; onay artık açmaz.
+      const third = await manual({ confirmAfterClosed: true });
+      expect(code(third)).toBe("lead.duplicate");
+      expect(!third.ok && third.error.details["leadId"]).toBe(second.lead.id);
       expect(h.uow.state.leads).toHaveLength(2);
+    });
+
+    it("silinmiş lead engellemez; test lead'i yalnız test lead'iyle karşılaştırılır; içe aktarma etkilenmez", async () => {
+      const first = unwrap(await manual());
+      unwrap(await sp.deleteLead.execute({ leadId: first.lead.id, actor: ADMIN, reason: "yanlış kayıt" }));
+      unwrap(await manual());
+
+      expect(code(await manual({ actor: ADMIN, isTest: true }))).toBe("ok");
+      expect(code(await manual({ actor: ADMIN, isTest: true }))).toBe("lead.duplicate");
+      expect(code(await manual({ source: "import" }))).toBe("ok");
     });
   });
 
@@ -579,7 +652,7 @@ describe("Aktiviteler (Faz 6a)", () => {
     expect((await sp.queries.list({ actor: REP }))[0]).toMatchObject({ currentStage: "NEW" });
 
     // Kaybedildi temas istemez; kapı istenmediğinde (içe aktarma, Temas kaydet) kural uygulanmaz.
-    const other = unwrap(await manual({ fullName: "İkinci Lead", email: "ikinci@example.com" })).lead;
+    const other = unwrap(await manual({ fullName: "İkinci Lead", email: "ikinci@example.com", phone: null })).lead;
     unwrap(
       await sp.changeLeadStage.execute({
         leadId: other.id,

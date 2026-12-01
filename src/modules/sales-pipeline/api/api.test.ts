@@ -719,3 +719,47 @@ describe("Nitelikli ayrıntıları", () => {
     });
   });
 });
+
+describe("mükerrer elle lead (2026-12-01)", () => {
+  it("açık lead varsa 409 lead.duplicate (lead kimliği, açabilir mi); kapanmışsa onayla açılır", async () => {
+    const body = { fullName: "Tekrar Kişi", email: "tekrar@example.com", phone: "+44 7700 900123", country: "GB" };
+    const first = await call<{ lead: LeadDto }>("rep1", "POST", "/api/pipeline/leads", body);
+    expect(first.status).toBe(201);
+    const leadId = first.body.lead.id;
+
+    // Başka satışçı aynı telefonla: lead onun değil, açamaz.
+    const other = await call<ApiErrorDto>("rep2", "POST", "/api/pipeline/leads", {
+      fullName: "Tekrar",
+      phone: "07700 900123",
+      country: "GB",
+    });
+    expect(other.status).toBe(409);
+    expect(other.body.code).toBe("lead.duplicate");
+    expect(other.body.details).toMatchObject({ leadId, stage: "NEW", assignedUserId: "rep-1", canOpen: false });
+    // Açık lead varken onay da yeni lead açmaz.
+    const forced = await call<ApiErrorDto>("rep1", "POST", "/api/pipeline/leads", {
+      ...body,
+      confirmAfterClosed: true,
+    });
+    expect(forced.status).toBe(409);
+    expect(forced.body.details).toMatchObject({ leadId, canOpen: true });
+
+    const lost = await call("admin", "POST", `/api/pipeline/leads/${leadId}/stage`, {
+      target: "LOST",
+      lostReasonCode: "competitor",
+      lostNote: "Rakip firmayla anlaştı.",
+    });
+    expect(lost.status).toBe(200);
+    const closed = await call<ApiErrorDto>("rep2", "POST", "/api/pipeline/leads", { ...body, fullName: "Tekrar" });
+    expect(closed.status).toBe(409);
+    expect(closed.body.code).toBe("lead.duplicate_closed");
+    expect(closed.body.details).toMatchObject({ leadId, stage: "LOST" });
+
+    const again = await call<{ lead: LeadDto }>("rep2", "POST", "/api/pipeline/leads", {
+      ...body,
+      confirmAfterClosed: true,
+    });
+    expect(again.status).toBe(201);
+    expect(again.body.lead.id).not.toBe(leadId);
+  });
+});

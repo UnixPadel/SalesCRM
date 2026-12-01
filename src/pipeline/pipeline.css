@@ -357,6 +357,29 @@ a.pl-row:focus-visible {
   flex-direction: column;
   gap: var(--s-3);
 }
+/* Mükerrer lead uyarısı: yeni lead açılmadı, mevcut lead'e götürür. */
+.dup-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border-radius: var(--r-2);
+  background: var(--warn-weak);
+  color: var(--warn-ink);
+  font-size: var(--t-sm);
+}
+.dup-notice p {
+  margin: 0;
+}
+.dup-notice .muted {
+  color: inherit;
+  opacity: 0.85;
+}
+.dup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
 
 /* ---- Kanban ---- */
 .kanban-wrap {

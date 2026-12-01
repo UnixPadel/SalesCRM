@@ -15,7 +15,14 @@ export {
   type InstallSite,
   type InstallTimeline,
 } from "../domain";
-export { CreateLead, REP_CREATABLE_LEAD_FIELDS, type CreateLeadInput, type CreateLeadResult } from "./createLead";
+export {
+  CreateLead,
+  LEAD_DUPLICATE,
+  LEAD_DUPLICATE_CLOSED,
+  REP_CREATABLE_LEAD_FIELDS,
+  type CreateLeadInput,
+  type CreateLeadResult,
+} from "./createLead";
 export { ChangeLeadStage, type ChangeLeadStageInput, type ChangeLeadStageResult } from "./changeLeadStage";
 export { UndoStageChange, type UndoStageChangeInput, type UndoStageChangeResult } from "./undoStageChange";
 export { AssignLead, type AssignLeadInput } from "./assignLead";

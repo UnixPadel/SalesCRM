@@ -380,6 +380,20 @@ export const DICT = {
     "This person already existed; the new lead was linked to them.",
   ],
   "new.contactErr": ["E-posta ya da telefon zorunlu.", "Email or phone is required."],
+  "new.dup.open": [
+    "Bu kişinin zaten açık bir lead'i var ({stage} · {owner}); yeni lead açılmadı.",
+    "This person already has an open lead ({stage} · {owner}); no new lead was created.",
+  ],
+  "new.dup.closed": [
+    "Bu kişinin {date} tarihli kapanmış bir lead'i var ({stage} · {owner}).",
+    "This person has a closed lead from {date} ({stage} · {owner}).",
+  ],
+  "new.dup.askAdmin": [
+    "Bu lead başka bir satışçıda; açmak için yöneticinize başvurun.",
+    "This lead belongs to another salesperson; ask your manager to open it.",
+  ],
+  "new.dup.openExisting": ["Mevcut lead'i aç", "Open existing lead"],
+  "new.dup.createAnyway": ["Yine de yeni lead aç", "Create a new lead anyway"],
   "reports.title": ["Raporlar", "Reports"],
   "reports.periodLabel": ["Dönem", "Period"],
   "reports.period": ["Son {n} ay", "{n, plural, one {Last month} other {Last # months}}"],
@@ -495,6 +509,14 @@ export const DICT = {
     "Only the person who made the change or an admin can undo it.",
   ],
   "err.lead.name_required": ["Ad soyad zorunlu.", "Full name is required."],
+  "err.lead.duplicate": [
+    "Bu kişinin zaten açık bir lead'i var; yeni lead açılmadı.",
+    "This person already has an open lead; no new lead was created.",
+  ],
+  "err.lead.duplicate_closed": [
+    "Bu kişinin kapanmış bir lead'i var; yeni lead için onay gerekir.",
+    "This person has a closed lead; confirm to create a new one.",
+  ],
   "err.organization.name_required": ["Kuruluş adı zorunlu.", "Organization name is required."],
   "err.organization.duplicate": [
     "Aynı ad ve ülkede bir kuruluş zaten var.",

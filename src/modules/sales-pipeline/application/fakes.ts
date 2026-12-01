@@ -110,6 +110,21 @@ function reposFor(s: MemoryState): Repositories {
       const l = s.leads.find((x) => x.source === source && x.platformLeadId === pid);
       return l ? { ...l } : undefined;
     },
+    async findByContact(email, phone) {
+      if (!email && !phone) return [];
+      const e = email?.toLowerCase() ?? null;
+      const hit = (x: { email: string | null; phone: string | null }) =>
+        Boolean((e && x.email?.toLowerCase() === e) || (phone && x.phone === phone));
+      const matched = s.persons.filter((p) => hit({ email: p.emailNormalized, phone: p.phoneE164 }));
+      const personIds = new Set([
+        ...matched.map((p) => p.id),
+        ...matched.flatMap((p) => (p.mergedIntoId ? [p.mergedIntoId] : [])),
+      ]);
+      return s.leads
+        .filter((l) => !l.deletion && (hit({ email: l.email, phone: l.phoneE164 }) || personIds.has(l.personId)))
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id))
+        .map((l) => ({ ...l }));
+    },
     async listDeleted() {
       return s.leads
         .filter((l) => l.deletion)
