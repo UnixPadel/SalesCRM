@@ -81,7 +81,7 @@ describe("Postgres repository'leri + transaction", () => {
 
   it("mükerrer kişi e-posta/telefonla eşleşir; platform kimliği UNIQUE", async () => {
     const a = unwrap(await manual());
-    const b = unwrap(await manual({ email: "", phone: "0532 123 45 67", fullName: "A. Demir" }));
+    const b = unwrap(await manual({ source: "import", email: "", phone: "0532 123 45 67", fullName: "A. Demir" }));
     expect(b.personMatched).toBe(true);
     expect(b.lead.personId).toBe(a.lead.personId);
     const m1 = unwrap(
@@ -105,6 +105,23 @@ describe("Postgres repository'leri + transaction", () => {
     expect(m2.created).toBe(false);
     expect(m2.lead.id).toBe(m1.lead.id);
     expect(await count("leads")).toBe(3);
+  });
+
+  it("elle mükerrer lead (Postgres): lead'in kendi e-postası, kişinin telefonu eşleşir; silinmiş lead engellemez", async () => {
+    const ADMIN = { userId: "admin", isAdmin: true };
+    const a = unwrap(await manual()).lead;
+    await db.query("UPDATE leads SET email = 'kendi@example.com' WHERE id = $1", [a.id]);
+    for (const over of [
+      { email: "Kendi@Example.com", phone: null },
+      { email: "", phone: "0532 123 45 67" },
+    ]) {
+      const r = await manual(over);
+      expect(!r.ok && r.error.code).toBe("lead.duplicate");
+      expect(!r.ok && r.error.details["leadId"]).toBe(a.id);
+    }
+    unwrap(await sp.deleteLead.execute({ leadId: a.id, actor: ADMIN, reason: "yanlış kayıt" }));
+    expect(unwrap(await manual()).created).toBe(true);
+    expect(await count("leads", "deleted_at IS NULL")).toBe(1);
   });
 
   it("onaylar ve tıklama kimlikleri lead ile aynı transaction'da yazılır ve geri okunur", async () => {
@@ -496,8 +513,12 @@ describe("Postgres repository'leri + transaction", () => {
     expect((await sp.people.persons({ actor: ADMIN, search: "b@example.com" }))[0]?.person.mergedIntoId).toBe(
       a.personId,
     );
-    // Kaynağın e-postasıyla gelen yeni lead hedef kişiye bağlanır.
-    expect(unwrap(await pool("b@example.com", { fullName: "Yeniden" })).lead.personId).toBe(a.personId);
+    // Kaynağın e-postasıyla elle lead açılmaz (birleştirilmiş kişi eşleşir); içe aktarılan lead hedef kişiye bağlanır.
+    const dup = await pool("b@example.com", { fullName: "Yeniden" });
+    expect(!dup.ok && dup.error.code).toBe("lead.duplicate");
+    expect(unwrap(await pool("b@example.com", { fullName: "Yeniden", source: "import" })).lead.personId).toBe(
+      a.personId,
+    );
 
     const org = unwrap(await sp.createOrganization.execute({ fields: { name: "Padel Kulübü" }, actor: ADMIN }));
     unwrap(await sp.archiveOrganization.execute({ organizationId: org.id, archived: true, actor: ADMIN }));

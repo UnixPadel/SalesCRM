@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Button, Field, Modal } from "../components/ui";
+import { useEffect, useRef, useState } from "react";
+import { Button, Field, Modal, fmtDate } from "../components/ui";
 import { countryOptions } from "../domain/constants";
 import { useLang } from "../i18n";
 import { navigate } from "../router";
@@ -11,16 +11,23 @@ import type {
   CustomerStatusDto,
   InstallSiteDto,
   InstallTimelineDto,
+  LeadDuplicateDetailsDto,
   ProductPrefsDto,
 } from "../modules/sales-pipeline/api/dto";
 import { ProductPrefsForm } from "./contact/LeadSections";
 import { useErrorText, useReference, useTeamNames } from "./hooks";
 
-/** Manuel lead ekleme formu. Doğrulama sunucuda; alan hataları koddan alana eşlenir. */
+/** Sunucunun mükerrer lead cevabı: açık lead (ret) ya da yalnız kapanmış lead (onayla açılır). */
+type Duplicate = { closed: boolean; d: LeadDuplicateDetailsDto };
+
+/**
+ * Manuel lead ekleme formu. Doğrulama sunucuda; alan hataları koddan alana eşlenir. Aynı e-posta ya da telefonla
+ * lead varsa yeni lead açılmaz: form mevcut lead'e götürür (kapanmış lead'de "Yine de yeni lead aç" onayı).
+ */
 export function NewLeadDialog({ onClose }: { onClose: () => void }) {
   const { t, lang } = useLang();
   const { toast, isAdmin } = useCrm();
-  const { team } = useTeamNames();
+  const { team, nameOf } = useTeamNames();
   const errText = useErrorText();
   const [f, setF] = useState({
     fullName: "",
@@ -42,20 +49,39 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
     isTest: false,
   });
   const [products, setProducts] = useState<ProductPrefsDto>([]);
-  const { ref } = useReference();
+  const { ref, stageName } = useReference();
+  const [dup, setDup] = useState<Duplicate | null>(null);
+  // Uyarı formun altında: görünür olsun (uzun formda kaydırılmış kalabilir).
+  const dupRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (dup) dupRef.current?.scrollIntoView({ block: "nearest" });
+  }, [dup]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ field: string; text: string } | null>(null);
   const set =
-    (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+      // Kimlik değişince eski mükerrer uyarısı geçersiz (test kutusu da eşleşmeyi değiştirir).
+      if (k === "email" || k === "phone" || k === "isTest") setDup(null);
       setF((s) => ({
         ...s,
         [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value,
       }));
+    };
   const fieldErr = (k: string) => (err?.field === k ? err.text : "");
 
-  const submit = async (e: React.FormEvent) => {
+  const openExisting = (leadId: string) => {
+    onClose();
+    navigate("lead", undefined, leadId);
+  };
+
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    void send(false);
+  };
+
+  const send = async (confirmAfterClosed: boolean) => {
     setErr(null);
+    setDup(null);
     if (!f.fullName.trim()) return setErr({ field: "fullName", text: t("err.lead.name_required") });
     if (!f.email.trim() && !f.phone.trim()) return setErr({ field: "email", text: t("new.contactErr") });
     setBusy(true);
@@ -70,6 +96,7 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
         productInterest: f.productInterest,
         notes: f.notes,
         isTest: f.isTest,
+        ...(confirmAfterClosed ? { confirmAfterClosed: true } : {}),
         ...(f.customerStatus ? { customerStatus: f.customerStatus as CustomerStatusDto } : {}),
         // Fırsat alanları, ürünler, form cevapları ve sorumlu yalnız yöneticide (sunucu kuralıyla aynı).
         ...(isAdmin
@@ -88,6 +115,10 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
       onClose();
       navigate("lead", undefined, r.lead.id);
     } catch (ex) {
+      if (ex instanceof PipelineError && (ex.code === "lead.duplicate" || ex.code === "lead.duplicate_closed")) {
+        setDup({ closed: ex.code === "lead.duplicate_closed", d: ex.details as unknown as LeadDuplicateDetailsDto });
+        return;
+      }
       const field =
         ex instanceof PipelineError
           ? ex.code.startsWith("email")
@@ -216,6 +247,30 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
           <label className="check">
             <input type="checkbox" checked={f.isTest} onChange={set("isTest")} /> {t("new.isTest")}
           </label>
+        )}
+        {dup && (
+          <div className="dup-notice" role="alert" ref={dupRef}>
+            <p>
+              {t(dup.closed ? "new.dup.closed" : "new.dup.open", {
+                stage: stageName(dup.d.stage),
+                date: fmtDate(dup.d.createdAt),
+                owner: nameOf(dup.d.assignedUserId),
+              })}
+            </p>
+            {!dup.d.canOpen && <p className="muted">{t("new.dup.askAdmin")}</p>}
+            <div className="dup-actions">
+              {dup.d.canOpen && (
+                <Button icon="arrow" onClick={() => openExisting(dup.d.leadId)}>
+                  {t("new.dup.openExisting")}
+                </Button>
+              )}
+              {dup.closed && (
+                <Button loading={busy} onClick={() => void send(true)}>
+                  {t("new.dup.createAnyway")}
+                </Button>
+              )}
+            </div>
+          </div>
         )}
         <div className="modal-actions">
           <Button onClick={onClose}>{t("common.cancel")}</Button>

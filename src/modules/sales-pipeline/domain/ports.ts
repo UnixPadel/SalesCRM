@@ -48,6 +48,11 @@ export interface LeadRepository {
   findByIdIncludingDeleted(id: string): Promise<Lead | undefined>;
   /** Silinmiş lead de gelir (`deletion` dolu): aynı form/aktarım satırı tekrar gelince yeni kayıt açılmasın. */
   findByPlatformId(source: string, platformLeadId: string): Promise<Lead | undefined>;
+  /**
+   * Aynı kişinin lead'leri (mükerrer kontrolü): lead'in kendi e-postası ya da E.164 telefonu, kişi kaydı ya da
+   * birleştirilmiş kişi eşleşir. Silinmiş lead gelmez; test lead'leri gelir. En yeni önce.
+   */
+  findByContact(emailNormalized: string | null, phoneE164: string | null): Promise<Lead[]>;
   /** Silinmiş lead gelmez. */
   list(filter: LeadListFilter): Promise<Lead[]>;
   /** Yöneticinin "Silinenler" listesi, son silinen önce. */

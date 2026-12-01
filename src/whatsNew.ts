@@ -30,6 +30,31 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    // "-3": aynı gün başka notlar da var (raporlar, kayıp notu); birleşirken bu en üstte kalır.
+    id: "2026-12-01-3",
+    date: "2026-12-01",
+    items: {
+      tr: [
+        {
+          title: "Aynı kişiye ikinci lead açılmaz",
+          text: 'Yeni lead\'in e-postası ya da telefonu kayıtlıysa lead açılmaz, "Mevcut lead\'i aç" çıkar; kapanmış lead için "Yine de yeni lead aç" seçilebilir.',
+        },
+      ],
+      en: [
+        {
+          title: "No second lead for one person",
+          text: 'If the email or phone already has a lead, you get "Open existing lead"; a closed lead offers "Create a new lead anyway".',
+        },
+      ],
+      ar: [
+        {
+          title: "لا عميل محتمل ثانٍ للشخص نفسه",
+          text: 'إذا كان البريد أو الهاتف مسجلًا لا يُنشأ عميل جديد ويظهر "فتح العميل المحتمل الحالي"؛ وللعميل المغلق اختر "إنشاء عميل محتمل جديد رغم ذلك".',
+        },
+      ],
+    },
+  },
+  {
     id: "2026-11-30",
     date: "2026-11-30",
     items: {

@@ -110,6 +110,27 @@ export function pgLeadRepository(q: Queryable): LeadRepository {
       );
       return r && leadFromRow(r);
     },
+    async findByContact(email, phone) {
+      if (!email && !phone) return [];
+      const rows = await q.query<LeadRow>(
+        `SELECT ${LEAD_SELECT} FROM leads
+          WHERE deleted_at IS NULL
+            AND (($1::text IS NOT NULL AND lower(email) = $1)
+              OR ($2::text IS NOT NULL AND phone_e164 = $2)
+              OR person_id IN (
+                   SELECT p.id FROM persons p
+                    WHERE ($1::text IS NOT NULL AND p.email_normalized = $1)
+                       OR ($2::text IS NOT NULL AND p.phone_e164 = $2)
+                   UNION
+                   SELECT p.merged_into_id FROM persons p
+                    WHERE p.merged_into_id IS NOT NULL
+                      AND (($1::text IS NOT NULL AND p.email_normalized = $1)
+                        OR ($2::text IS NOT NULL AND p.phone_e164 = $2))))
+          ORDER BY created_at DESC, id`,
+        [email ? email.toLowerCase() : null, phone],
+      );
+      return rows.map(leadFromRow);
+    },
     async list(f: LeadListFilter) {
       const where: string[] = ["deleted_at IS NULL"];
       const params: unknown[] = [];

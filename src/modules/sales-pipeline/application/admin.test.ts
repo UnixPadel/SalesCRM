@@ -277,8 +277,17 @@ describe("kişi birleştirme", () => {
     const found = await sp.people.persons({ actor: ADMIN, search: "b@example.com" });
     expect(found.map((p) => [p.person.id, p.person.mergedIntoId])).toEqual([[b.personId, a.personId]]);
 
-    // Kaynağın e-postasıyla gelen yeni lead hedef kişiye bağlanır.
-    const next = await lead({ email: "b@example.com", fullName: "Yeniden" });
+    // Kaynağın e-postasıyla elle lead açılmaz: hedef kişinin açık lead'i var (birleştirilmiş kişi de eşleşir).
+    const dup = await sp.createLead.execute({
+      source: "manual",
+      fullName: "Yeniden",
+      email: "b@example.com",
+      country: "TR",
+      actor: ADMIN,
+    });
+    expect(!dup.ok && dup.error.code).toBe("lead.duplicate");
+    // İçe aktarılan yeni lead hedef kişiye bağlanır.
+    const next = await lead({ source: "import", email: "b@example.com", fullName: "Yeniden" });
     expect(next.personId).toBe(a.personId);
 
     // Döngü ve tekrar reddedilir.

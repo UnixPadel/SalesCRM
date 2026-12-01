@@ -188,6 +188,8 @@ export function createSalesPipelineRouter(deps: RouterDeps): Router {
       expectedCloseDate: b.expectedCloseDate ?? null,
       organizationId: b.organizationId ?? null,
       isTest: b.isTest === true,
+      // Kişinin yalnız kapanmış lead'i varsa yeni lead için kullanıcı onayı (açık lead varsa yine ret).
+      confirmAfterClosed: b.confirmAfterClosed === true,
       // Faz 7g: durum (satışçı da verir), ürün ve form cevapları (yalnız yönetici; kural application'da).
       ...(b.customerStatus !== undefined ? { customerStatus: b.customerStatus } : {}),
       ...(b.products !== undefined ? { products: b.products } : {}),
@@ -504,6 +506,8 @@ const STATUS: Record<string, number> = {
   not_found: 404,
   admin_only: 403,
   "lead.forbidden": 403,
+  "lead.duplicate": 409,
+  "lead.duplicate_closed": 409,
   "assign.forbidden": 403,
   "undo.not_owner": 403,
   "attachment.not_owner": 403,

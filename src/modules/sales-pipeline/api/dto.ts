@@ -424,6 +424,18 @@ export interface CreateLeadBody {
   installTimeline?: InstallTimelineDto | null;
   customerProfile?: CustomerProfileDto | null;
   courtCountBand?: CourtCountBandDto | null;
+  /** Kişinin yalnız kapanmış lead'i varsa (`lead.duplicate_closed`) yine de yeni lead aç. */
+  confirmAfterClosed?: boolean;
+}
+
+/** `lead.duplicate` / `lead.duplicate_closed` hatasının `details` alanı (409). */
+export interface LeadDuplicateDetailsDto {
+  leadId: string;
+  stage: StageCodeDto;
+  assignedUserId: string | null;
+  createdAt: string;
+  /** false: lead başka satışçının; kullanıcı açamaz. */
+  canOpen: boolean;
 }
 
 export interface ChangeStageBody {

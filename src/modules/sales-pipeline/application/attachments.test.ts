@@ -12,12 +12,14 @@ const PDF = Buffer.from("%PDF-1.4 test").toString("base64");
 let h: TestHarness;
 let sp: SalesPipeline;
 
+let seq = 0;
 const newLead = async (actor = REP) =>
   unwrap(
     await sp.createLead.execute({
       source: "manual",
       fullName: "Ek Testi",
-      email: "ek@example.com",
+      // Her çağrı ayrı kişi: aynı e-postayla ikinci elle lead açılmaz.
+      email: `ek${++seq}@example.com`,
       country: "TR",
       actor,
     }),
