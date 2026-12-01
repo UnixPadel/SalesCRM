@@ -25,6 +25,7 @@ describe("planStageChange", () => {
           origin: "manual",
           value: null,
           lostReasonCode: null,
+          lostNote: null,
           qualificationAnswers: null,
           qualificationDetails: null,
         },
@@ -111,6 +112,18 @@ describe("planStageChange", () => {
       const plan = unwrap(planStageChange(base({ target: "LOST", lostReasonCode: " unqualified " })));
       expect(plan.events).toHaveLength(1);
       expect(plan.events[0]).toMatchObject({ stageCode: "LOST", origin: "manual", lostReasonCode: "unqualified" });
+    });
+
+    it("açıklama (A4): arayüz isteğinde zorunlu, içe aktarımda isteğe bağlı; kırpılır, 500 karakter sınırı", () => {
+      const lost = (o: Partial<StageChangeRequest>) => base({ target: "LOST", lostReasonCode: "unqualified", ...o });
+      const missing = planStageChange(lost({ requireLostNote: true, lostNote: "  " }));
+      expect(!missing.ok && missing.error.code).toBe("stage.note_required");
+      expect(unwrap(planStageChange(lost({}))).events[0]?.lostNote).toBeNull();
+      const given = unwrap(planStageChange(lost({ requireLostNote: true, lostNote: "  Hedef dışı kulüp. " })));
+      expect(given.events[0]?.lostNote).toBe("Hedef dışı kulüp.");
+      expect(unwrap(planStageChange(lost({ lostNote: "x".repeat(500) }))).events[0]?.lostNote).toHaveLength(500);
+      const long = planStageChange(lost({ lostNote: "x".repeat(501) }));
+      expect(!long.ok && long.error.code).toBe("stage.note_too_long");
     });
   });
 

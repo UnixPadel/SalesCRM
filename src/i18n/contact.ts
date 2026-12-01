@@ -52,6 +52,7 @@ export const CONTACT_DICT = {
   ],
   "err.history.range": ["Tarih aralığı geçersiz.", "The date range is invalid."],
   "err.report.range": ["Tarih aralığı geçersiz.", "The date range is invalid."],
+  "err.report.forbidden": ["Bu raporu yalnız yönetici görebilir.", "Only managers can see this report."],
   "err.product.invalid": ["Ürünler okunamadı.", "Products could not be read."],
   "err.product.qty_range": ["Adet 1 ile 29 arasında tam sayı olmalı.", "Quantity must be a whole number from 1 to 29."],
   "err.product.duplicate": ["Aynı ürün iki kez girilmiş.", "The same product was entered twice."],
@@ -252,6 +253,7 @@ export const CONTACT_DICT = {
   "contact.needAmount": ["Kazanıldı için tutar girin", "Enter an amount for Won"],
   "contact.badAmount": ["Tutarı 12500,50 biçiminde girin", "Enter the amount like 12500.50"],
   "contact.needReason": ["Kayıp nedenini seçin", "Choose a loss reason"],
+  "contact.needLostNote": ["Kayıp için kısa bir açıklama yazın", "Write a short explanation for the loss"],
   "contact.futureTime": ["Gelecekteki bir zaman seçilemez.", "You can't choose a time in the future."],
   "contact.beforeLead": [
     "Bu tarih lead'in oluşturulmasından önce. Doğruysa kaydedebilirsiniz.",

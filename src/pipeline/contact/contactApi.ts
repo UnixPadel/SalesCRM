@@ -1,4 +1,10 @@
-import type { LeadDto, LeadListDto, TrackingReportDto } from "../../modules/sales-pipeline/api/dto";
+import type {
+  LeadDto,
+  LeadListDto,
+  LostCheckReportDto,
+  ResponseReportDto,
+  TrackingReportDto,
+} from "../../modules/sales-pipeline/api/dto";
 import type {
   ContactFormDto,
   ContactHistoryDto,
@@ -29,6 +35,12 @@ export const contactApi = {
     call<ContactHistoryDto>("GET", `/activities/history${params.toString() ? "?" + params.toString() : ""}`),
   tracking: (params: URLSearchParams) =>
     call<TrackingReportDto>("GET", `/reports/tracking${params.toString() ? "?" + params.toString() : ""}`),
+  /** İlk yanıt süresi (A5): `from`, `to`, `source`. */
+  response: (params: URLSearchParams) =>
+    call<ResponseReportDto>("GET", `/reports/response${params.toString() ? "?" + params.toString() : ""}`),
+  /** Kayıp kontrolü (A4, yalnız yönetici): `from`, `to`, `owner`. */
+  lostCheck: (params: URLSearchParams) =>
+    call<LostCheckReportDto>("GET", `/reports/lost-check${params.toString() ? "?" + params.toString() : ""}`),
   /** Ortak süzgeç (`owner`, `country`, `source`, `stage`, `contact`, `hot`, `warning`, `scope`, `campaign`, `q`). */
   leads: (params: URLSearchParams) =>
     call<LeadListDto[]>("GET", `/leads${params.toString() ? "?" + params.toString() : ""}`),

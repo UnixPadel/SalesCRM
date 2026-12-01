@@ -1,6 +1,7 @@
 import type { Activity, ActivityOutcome, ActivityType, ContactLog } from "./activity";
 import type { Attachment } from "./attachment";
 import type { ContactAggregateRow } from "./contact";
+import type { FirstContactRow } from "./responseReport";
 import type { CustomerStatus, InstallTimeline } from "./leadProfile";
 import type { TerritoryRule } from "./assignment";
 import type { DomainEvent } from "./events";
@@ -205,6 +206,11 @@ export interface ActivityRepository {
   removeOpenNextOfLog(logId: string): Promise<number>;
   /** Lead başına temas toplamı; SQL `GROUP BY` ile `aggregateContacts` aynı anahtarı kullanır. */
   contactAggregatesByLeads(leadIds: readonly string[]): Promise<ContactAggregateRow[]>;
+  /**
+   * İlk yanıt süresi (A5): lead başına ilk tamamlanmış temasın sisteme girildiği an (`recorded_at`, trigger yazar).
+   * İçe aktarılan temaslar (`legacy_id` dolu ya da `import` / `migration` kullanıcısı) sayılmaz; temassız lead satır vermez.
+   */
+  firstRecordedContacts(leadIds: readonly string[]): Promise<FirstContactRow[]>;
   /** Temas geçmişi: tamamlanmış satırlar `(done_at DESC, id DESC)` anahtar kümesiyle. */
   listDone(filter: DoneActivityFilter): Promise<Activity[]>;
 }

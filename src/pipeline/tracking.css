@@ -1804,3 +1804,19 @@
 .att-inline {
   margin-block: var(--s-1);
 }
+
+/* Kayıp kontrolü (A4): metin sütunları başa hizalı; açıklama satır kaydırır, kural etiketleri alt alta. */
+.sr-tbl.lc-tbl thead th {
+  text-align: start;
+}
+.sr-tbl.lc-tbl td.lc-note {
+  white-space: normal;
+  min-inline-size: 16rem;
+  max-inline-size: 28rem;
+}
+.sr-tbl .lc-rule {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  color: var(--warn);
+}

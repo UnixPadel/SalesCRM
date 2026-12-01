@@ -35,7 +35,7 @@ import {
   type LeadSource,
   type StageCode,
 } from "../domain";
-import type { TrackingReferenceDto, TrackingReportDto } from "./dto";
+import type { LostCheckReportDto, ResponseReportDto, TrackingReferenceDto, TrackingReportDto } from "./dto";
 import type { ContactHistoryDto, ContactHistoryItemDto } from "./dto.contact";
 import { hidesCampaign } from "./campaignVisibility";
 import { activityDto } from "./mappers";
@@ -196,5 +196,33 @@ export function registerTrackingRoutes(r: Router, deps: TrackingRouteDeps): void
       scope: q["scope"] === "excel" ? "excel" : undefined,
     });
     reply(res, result, (report) => JSON.parse(JSON.stringify(report)) as TrackingReportDto);
+  });
+
+  // İlk yanıt süresi (A5): yönetici bütün ekip, satışçı yalnız kendi satırı.
+  r.get("/reports/response", async (req, res) => {
+    const a = actor(req, res, false);
+    if (!a) return;
+    const q = req.query;
+    const result = await pipeline.reports.response({
+      actor: a,
+      from: one(q["from"]),
+      to: one(q["to"]),
+      source: one(q["source"]),
+    });
+    reply(res, result, (report) => JSON.parse(JSON.stringify(report)) as ResponseReportDto);
+  });
+
+  // Kayıp kontrolü (A4): çelişkili kayıp kayıtları; yalnız yönetici.
+  r.get("/reports/lost-check", async (req, res) => {
+    const a = actor(req, res, false);
+    if (!a) return;
+    const q = req.query;
+    const result = await pipeline.reports.lostCheck({
+      actor: a,
+      from: one(q["from"]),
+      to: one(q["to"]),
+      owner: one(q["owner"]),
+    });
+    reply(res, result, (report) => JSON.parse(JSON.stringify(report)) as LostCheckReportDto);
   });
 }

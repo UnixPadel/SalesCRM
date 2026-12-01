@@ -11,12 +11,14 @@ import type {
   LeadDetailDto,
   LeadDto,
   LeadListDto,
+  LostCheckReportDto,
   NotificationsDto,
   OrganizationDto,
   OrganizationSummaryDto,
   PersonSummaryDto,
   ReferenceDto,
   ReportDto,
+  ResponseReportDto,
   SearchDto,
   TodayDto,
 } from "./dto";
@@ -490,6 +492,60 @@ describe("raporlar (Faz 6c)", () => {
     expect((await call<ReportDto>("viewer", "GET", "/api/pipeline/reports")).body.months).toHaveLength(12);
     expect((await call<ReportDto>("rep1", "GET", "/api/pipeline/reports?months=abc")).body.months).toHaveLength(12);
     expect((await call(null, "GET", "/api/pipeline/reports")).status).toBe(401);
+  });
+
+  it("POST /stage LOST: açıklama zorunlu (A4); açıklamayla kaydedilir ve olayda döner", async () => {
+    const created = await call<{ lead: LeadDto }>("rep1", "POST", "/api/pipeline/leads", {
+      fullName: "Kayıp Deneme",
+      email: "kayip-deneme@example.com",
+      country: "TR",
+    });
+    const leadId = created.body.lead.id;
+    const noNote = await call<ApiErrorDto>("rep1", "POST", `/api/pipeline/leads/${leadId}/stage`, {
+      target: "LOST",
+      lostReasonCode: "no_response",
+    });
+    expect(noNote.body.code).toBe("stage.note_required");
+    const ok = await call("rep1", "POST", `/api/pipeline/leads/${leadId}/stage`, {
+      target: "LOST",
+      lostReasonCode: "no_response",
+      lostNote: "Üç kez arandı, açmadı.",
+    });
+    expect(ok.status).toBe(200);
+    const d = await call<LeadDetailDto>("rep1", "GET", `/api/pipeline/leads/${leadId}`);
+    expect(d.body.events.at(-1)).toMatchObject({ stageCode: "LOST", lostNote: "Üç kez arandı, açmadı." });
+  });
+
+  it("GET /reports/lost-check (A4): yönetici ve görüntüleyici okur, satışçıya 422, oturumsuz 401", async () => {
+    const r = await call<LostCheckReportDto>("admin", "GET", "/api/pipeline/reports/lost-check");
+    expect(r.status).toBe(200);
+    expect(Object.keys(r.body.counts).sort()).toEqual([
+      "no_contact",
+      "no_response_but_replied",
+      "price_without_proposal",
+      "unqualified_after_qualified",
+    ]);
+    // Önceki testte temassız lead "Yanıt vermiyor" ile kaybedildi.
+    expect(r.body.rows.some((x) => x.fullName === "Kayıp Deneme" && x.rules.includes("no_contact"))).toBe(true);
+    expect((await call("viewer", "GET", "/api/pipeline/reports/lost-check")).status).toBe(200);
+    expect((await call<ApiErrorDto>("rep1", "GET", "/api/pipeline/reports/lost-check")).body.code).toBe(
+      "report.forbidden",
+    );
+    expect((await call(null, "GET", "/api/pipeline/reports/lost-check")).status).toBe(401);
+  });
+
+  it("GET /reports/response (A5): şekil; satışçı yalnız kendi satırı; bozuk tarih 422", async () => {
+    const r = await call<ResponseReportDto>("admin", "GET", "/api/pipeline/reports/response?source=manual");
+    expect(r.status).toBe(200);
+    expect(r.body.scope).toMatchObject({ source: "manual", repScoped: false });
+    expect(typeof r.body.total.leads).toBe("number");
+    const rep = await call<ResponseReportDto>("rep1", "GET", "/api/pipeline/reports/response");
+    expect(rep.body.scope.repScoped).toBe(true);
+    expect(rep.body.rows.every((x) => x.ownerId === "rep-1")).toBe(true);
+    expect((await call<ApiErrorDto>("admin", "GET", "/api/pipeline/reports/response?from=x")).body.code).toBe(
+      "report.range",
+    );
+    expect((await call(null, "GET", "/api/pipeline/reports/response")).status).toBe(401);
   });
 });
 

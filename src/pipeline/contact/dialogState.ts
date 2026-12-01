@@ -38,6 +38,8 @@ export interface DialogState {
   amount: string;
   currency: string;
   lostReason: string;
+  /** Kaybedildi açıklaması (A4): LOST seçiliyken zorunlu. */
+  lostNote: string;
 }
 
 export const isTerminalStage = (s: StageCodeDto) => s === "WON" || s === "LOST";
@@ -93,6 +95,7 @@ export function initialState(
       // Lead'in çalışma para birimi, yoksa sağ üstteki görünüm para birimi.
       currency: form.lead.currency || displayCurrency(),
       lostReason: "",
+      lostNote: "",
     },
     form,
     rules,
@@ -276,6 +279,7 @@ export function saveBlockers(
   // Teklif tutarı isteğe bağlıdır; ama yazıldıysa okunamayan tutar sessizce düşmesin.
   if (target === "PROPOSAL" && s.amount.trim() && !amountOk(s.amount)) out.push("contact.badAmount");
   if (target === "LOST" && !s.lostReason) out.push("contact.needReason");
+  if (target === "LOST" && !s.lostNote.trim()) out.push("contact.needLostNote");
   if (s.occurredAt && new Date(s.occurredAt).getTime() > nowMs + rules.futureToleranceMinutes * 60_000) {
     out.push("contact.futureTime");
   }
@@ -302,7 +306,10 @@ export function buildBody(s: DialogState, form: ContactFormDto, rules: ContactRu
     if (target === "WON" || (target === "PROPOSAL" && amountOk(s.amount))) {
       body.stage.value = { amount: Number(s.amount.replace(",", ".")), currency: s.currency };
     }
-    if (target === "LOST") body.stage.lostReasonCode = s.lostReason;
+    if (target === "LOST") {
+      body.stage.lostReasonCode = s.lostReason;
+      body.stage.lostNote = s.lostNote.trim();
+    }
   }
   return body;
 }

@@ -203,6 +203,8 @@ export interface StageEventDto {
   origin: StageEventOriginDto;
   value: { amount: number; currency: string } | null;
   lostReasonCode: string | null;
+  /** Kaybedildi açıklaması; eski ve içe aktarılan olaylarda null ya da yok. */
+  lostNote?: string | null;
   qualificationAnswers: Record<string, boolean> | null;
   /** Nitelikli ayrıntıları; eski ve otomatik doldurulan olaylarda null ya da yok. */
   qualificationDetails?: QualificationDetailsDto | null;
@@ -430,6 +432,8 @@ export interface ChangeStageBody {
   target: StageCodeDto;
   value?: { amount: number; currency: string } | null;
   lostReasonCode?: string | null;
+  /** LOST için zorunlu kısa açıklama (en çok 500 karakter). */
+  lostNote?: string | null;
   qualificationAnswers?: Record<string, boolean> | null;
   /** QUALIFIED için zorunlu. */
   qualificationDetails?: QualificationDetailsDto | null;

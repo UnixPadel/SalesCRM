@@ -196,7 +196,16 @@ describe("dialogState", () => {
       stageChecked: true,
       note: "İlgilenmiyor",
     };
-    expect(saveBlockers(lost, FORM, RULES, Date.parse(FORM.now))).toEqual(["contact.needReason"]);
+    expect(saveBlockers(lost, FORM, RULES, Date.parse(FORM.now))).toEqual([
+      "contact.needReason",
+      "contact.needLostNote",
+    ]);
+    expect(
+      saveBlockers({ ...lost, lostReason: "competitor", lostNote: "  " }, FORM, RULES, Date.parse(FORM.now)),
+    ).toEqual(["contact.needLostNote"]);
+    expect(
+      saveBlockers({ ...lost, lostReason: "competitor", lostNote: "Rakibi seçti" }, FORM, RULES, Date.parse(FORM.now)),
+    ).toEqual([]);
     const future = { ...initialState(FORM, RULES), occurredAt: "2026-11-10T14:00" };
     expect(saveBlockers(future, FORM, RULES, Date.parse(FORM.now))).toContain("contact.futureTime");
   });
@@ -210,9 +219,11 @@ describe("dialogState", () => {
     const st = { ...retarget({ ...s, outcome: "reply_received" }, noLine, RULES), status: "not_interested" };
     expect(stageLineView(st, noLine, RULES)).toEqual({ target: "LOST", mode: "unchecked" });
     expect(effectiveTarget({ ...st, lostChecked: true }, noLine, RULES)).toBe("LOST");
-    expect(buildBody({ ...st, lostChecked: true, lostReason: "competitor" }, noLine, RULES)).toMatchObject({
+    expect(
+      buildBody({ ...st, lostChecked: true, lostReason: "competitor", lostNote: " Rakibi seçti " }, noLine, RULES),
+    ).toMatchObject({
       customerStatus: "not_interested",
-      stage: { target: "LOST", lostReasonCode: "competitor" },
+      stage: { target: "LOST", lostReasonCode: "competitor", lostNote: "Rakibi seçti" },
     });
   });
 

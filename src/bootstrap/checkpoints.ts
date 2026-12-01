@@ -320,6 +320,8 @@ export interface RestoreResult {
 
 /** Aşama geçmişinin "yalnız ekleme" tetikleyicisi (migration 0001). */
 const STAGE_GUARD = "lead_stage_events_append_only";
+/** 0028: temasın sisteme girildiği saat; geri yüklemede satırın eski değeri aynen dönmeli, trigger yeniden yazmamalı. */
+const RECORDED_AT = "activities_recorded_at";
 
 /**
  * İşlemin farkını tek transaction'da geri alır. İkinci kez çalıştırılamaz.
@@ -342,6 +344,8 @@ export async function restoreCheckpoint(db: Db, id: string, by: string, at: Date
       (o) => o.table_name === "lead_stage_events" || (o.table_name === "leads" && o.op === "insert"),
     );
     if (touchesStages) await tx.query(`ALTER TABLE lead_stage_events DISABLE TRIGGER ${STAGE_GUARD}`);
+    const touchesActivities = ops.some((o) => o.table_name === "activities" && o.op !== "insert");
+    if (touchesActivities) await tx.query(`ALTER TABLE activities DISABLE TRIGGER ${RECORDED_AT}`);
     const order = TABLES.map((t) => t.name);
     const byTable = (op: CheckpointOp["op"], reverse: boolean) => {
       const list = ops.filter((o) => o.op === op);
@@ -393,6 +397,7 @@ export async function restoreCheckpoint(db: Db, id: string, by: string, at: Date
       result.reverted += rows.length;
     }
     if (touchesStages) await tx.query(`ALTER TABLE lead_stage_events ENABLE TRIGGER ${STAGE_GUARD}`);
+    if (touchesActivities) await tx.query(`ALTER TABLE activities ENABLE TRIGGER ${RECORDED_AT}`);
     await tx.query(
       "UPDATE data_checkpoints SET restored_at = $2, restored_by = $3, restore_summary = $4::jsonb WHERE id = $1",
       [id, at, by, JSON.stringify(result)],

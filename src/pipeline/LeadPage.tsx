@@ -660,6 +660,7 @@ function TimelineItem({
           )}
           {e.lostReasonCode && ` · ${reasonName(e.lostReasonCode)}`}
         </small>
+        {e.lostNote && <p className="tl-note">{e.lostNote}</p>}
         {e.qualificationDetails && (
           <p className="tl-note">
             {t("qual.sum.budget", {

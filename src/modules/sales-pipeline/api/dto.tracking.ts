@@ -124,6 +124,47 @@ export interface TrackingReportDto {
   campaigns: string[];
 }
 
+export interface ResponseRowDto {
+  /** null = ortak havuz (toplam satırında da null). */
+  ownerId: string | null;
+  leads: number;
+  responded: number;
+  waiting: number;
+  avgHours: number | null;
+  medianHours: number | null;
+  within24: number;
+  eligible24: number;
+  rate24: number | null;
+}
+
+/** GET /reports/response (A5): ilk yanıt süresi; süre temasın sisteme girildiği saatten. */
+export interface ResponseReportDto {
+  scope: { from: string | null; to: string | null; source: LeadSourceDto | null; repScoped: boolean };
+  rows: ResponseRowDto[];
+  total: ResponseRowDto;
+}
+
+export type LostCheckRuleDto =
+  "no_contact" | "price_without_proposal" | "unqualified_after_qualified" | "no_response_but_replied";
+
+/** GET /reports/lost-check (A4): çelişkili kayıp kayıtları; yalnız yönetici. */
+export interface LostCheckReportDto {
+  scope: { from: string | null; to: string | null; owner: string | null };
+  lostTotal: number;
+  flaggedTotal: number;
+  counts: Record<LostCheckRuleDto, number>;
+  rows: {
+    leadId: string;
+    fullName: string;
+    company: string;
+    userId: string | null;
+    lostAt: string;
+    reasonCode: string | null;
+    note: string | null;
+    rules: LostCheckRuleDto[];
+  }[];
+}
+
 /** /reference'a Faz 7g'de eklenen listeler (arayüz kural yazmaz, kodu buradan okur). */
 export interface TrackingReferenceDto {
   activityTypes: ActivityTypeDto[];

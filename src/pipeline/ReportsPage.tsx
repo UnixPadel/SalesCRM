@@ -7,18 +7,25 @@ import type { ReportDto } from "../modules/sales-pipeline/api/dto";
 import { pipelineApi } from "./api";
 import { useErrorText, useReference } from "./hooks";
 import { SummaryReport } from "./report/SummaryReport";
+import { ResponseReport } from "./report/ResponseReport";
+import { LostCheckReport } from "./report/LostCheckReport";
 import { setHashParams } from "../router";
+import { useCrm } from "../state/CrmContext";
 
 const MONTH_OPTIONS = [6, 12, 24] as const;
 const PERIOD_KEY = "unixcrm.v2.reportMonths";
 const TAB_KEY = "unixcrm.v2.reportTab";
 
+type ReportTab = "stage" | "summary" | "response" | "lostCheck";
+
 /**
- * Raporlar (Faz 7g): iki sekme. "Aşama raporu" (Faz 6c) ve "Özet rapor" (Excel ÖZET RAPOR'un karşılığı).
- * `#/reports?tab=summary`; son sekme tarayıcıda hatırlanır.
+ * Raporlar (Faz 7g): "Aşama raporu" (Faz 6c), "Özet rapor" (Excel ÖZET RAPOR'un karşılığı), "İlk yanıt süresi" (A5)
+ * ve yalnız yöneticiye "Kayıp kontrolü" (A4). `#/reports?tab=summary`; son sekme tarayıcıda hatırlanır.
  */
 export function ReportsPage({ params }: { params: URLSearchParams }) {
   const { t } = useLang();
+  const { isAdmin, isViewer } = useCrm();
+  const tabs: ReportTab[] = ["stage", "summary", "response", ...(isAdmin || isViewer ? (["lostCheck"] as const) : [])];
   const remembered = (() => {
     try {
       return localStorage.getItem(TAB_KEY);
@@ -26,19 +33,20 @@ export function ReportsPage({ params }: { params: URLSearchParams }) {
       return null;
     }
   })();
-  const tab = (params.get("tab") ?? remembered) === "summary" ? "summary" : "stage";
-  const pick = (k: "stage" | "summary") => {
+  const wanted = params.get("tab") ?? remembered;
+  const tab: ReportTab = tabs.find((k) => k === wanted) ?? "stage";
+  const pick = (k: ReportTab) => {
     try {
       localStorage.setItem(TAB_KEY, k);
     } catch {
       /* yalnız kolaylık */
     }
-    setHashParams("reports", new URLSearchParams(k === "summary" ? "tab=summary" : "tab=stage"), true);
+    setHashParams("reports", new URLSearchParams({ tab: k }), true);
   };
   return (
     <section className="pl-page reports-page">
       <div className="tabs report-tabs" role="tablist" aria-label={t("reports.title")}>
-        {(["stage", "summary"] as const).map((k) => (
+        {tabs.map((k) => (
           <button
             key={k}
             type="button"
@@ -51,13 +59,13 @@ export function ReportsPage({ params }: { params: URLSearchParams }) {
           </button>
         ))}
       </div>
-      {tab === "summary" ? (
-        <>
-          <h1 className="pl-title">{t("reports.tab.summary")}</h1>
-          <SummaryReport />
-        </>
-      ) : (
+      {tab === "stage" ? (
         <StageReport />
+      ) : (
+        <>
+          <h1 className="pl-title">{t(`reports.tab.${tab}`)}</h1>
+          {tab === "summary" ? <SummaryReport /> : tab === "response" ? <ResponseReport /> : <LostCheckReport />}
+        </>
       )}
     </section>
   );

@@ -14,7 +14,7 @@ describe("migration koşucusu + Faz 1–2 şeması (PGlite)", () => {
   it("dosyaları sırayla uygular, ikinci çalıştırmada atlar", async () => {
     const files = readMigrations(MIGRATIONS_DIR);
     expect(files.map((f) => f.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
     ]);
     const first = await migrate(db, files);
     expect(first.applied).toEqual([
@@ -45,10 +45,11 @@ describe("migration koşucusu + Faz 1–2 şeması (PGlite)", () => {
       "0025_st_customer_links",
       "0026_mailbox_sent_stats",
       "0027_action_log_immutable",
+      "0028_lost_note_recorded_at",
     ]);
     const second = await migrate(db, files);
     expect(second.applied).toEqual([]);
-    expect(second.skipped).toHaveLength(27);
+    expect(second.skipped).toHaveLength(28);
   });
 
   it("yirmi sekiz tablo ve seed verisi var", async () => {

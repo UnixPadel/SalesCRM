@@ -17,6 +17,10 @@ export interface StageChangeRequest {
   value?: { amount: number; currency: string } | null;
   /** LOST için zorunlu; `knownLostReasons` içinde olmalı. */
   lostReasonCode?: string | null;
+  /** LOST açıklaması; verildiyse kırpılıp saklanır, en çok `LOST_NOTE_MAX` karakter. */
+  lostNote?: string | null;
+  /** Arayüzden gelen LOST isteğinde açıklama zorunludur (A4); içe aktarım ve eski kayıt taşıma bunu vermez. */
+  requireLostNote?: boolean;
   /** QUALIFIED için zorunlu; üçü de "evet". */
   qualificationAnswers?: Partial<Record<string, boolean>> | null;
   /** QUALIFIED ayrıntıları (bütçe, proje yeri, kurulum zamanı); verildiyse doğrulanır. */
@@ -31,9 +35,13 @@ export interface StageEventDraft {
   origin: StageEventOrigin;
   value: { amount: number; currency: string } | null;
   lostReasonCode: string | null;
+  lostNote: string | null;
   qualificationAnswers: QualificationAnswers | null;
   qualificationDetails: QualificationDetails | null;
 }
+
+/** Kaybedildi açıklamasının üst sınırı (karakter). */
+export const LOST_NOTE_MAX = 500;
 
 export interface StageChangePlan {
   from: StageCode;
@@ -68,6 +76,7 @@ export function planStageChange(req: StageChangeRequest): Result<StageChangePlan
     origin,
     value: null,
     lostReasonCode: null,
+    lostNote: null,
     qualificationAnswers: null,
     qualificationDetails: null,
   });
@@ -95,6 +104,16 @@ export function planStageChange(req: StageChangeRequest): Result<StageChangePlan
       return err(new RuleError("stage.reason_unknown", "Kayıp nedeni listede yok.", { lostReasonCode: code }));
     }
     target.lostReasonCode = code;
+    const note = (req.lostNote ?? "").trim();
+    if (!note && req.requireLostNote) {
+      return err(new RuleError("stage.note_required", "Kaybedildi için kısa bir açıklama zorunlu.", {}));
+    }
+    if (note.length > LOST_NOTE_MAX) {
+      return err(
+        new RuleError("stage.note_too_long", "Açıklama en çok 500 karakter olabilir.", { max: LOST_NOTE_MAX }),
+      );
+    }
+    target.lostNote = note || null;
   }
 
   if (to === "QUALIFIED") {

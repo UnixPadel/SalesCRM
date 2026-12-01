@@ -461,6 +461,19 @@ export function LogContactDialog({
                 </select>
               </label>
             )}
+            {target === "LOST" && (
+              <label className={"field" + (blockers.includes("contact.needLostNote") ? " has-error" : "")}>
+                <span className="field-l">{t("dialog.lost.note")}</span>
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  value={s.lostNote}
+                  aria-required="true"
+                  placeholder={t("dialog.lost.notePh")}
+                  onChange={(e) => up({ lostNote: e.target.value })}
+                />
+              </label>
+            )}
           </div>
         )}
         {statusVisible && s.status === "not_interested" && !line && (

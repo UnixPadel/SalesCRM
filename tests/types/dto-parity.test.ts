@@ -14,7 +14,10 @@ import type {
   InstallTimelineDto,
   LeadDto,
   LeadListDto,
+  LostCheckReportDto,
+  LostCheckRuleDto,
   ProductPrefsDto,
+  ResponseReportDto,
   StageCodeDto,
 } from "../../src/modules/sales-pipeline/api/dto";
 import type { LeadListItem } from "../../src/modules/sales-pipeline/application/queries";
@@ -26,6 +29,7 @@ import {
   CUSTOMER_STATUSES,
   INSTALL_SITES,
   INSTALL_TIMELINES,
+  LOST_CHECK_RULES,
   STAGE_CODES,
   type Activity,
   type ActivityOutcome,
@@ -36,7 +40,10 @@ import {
   type InstallSite,
   type InstallTimeline,
   type Lead,
+  type LostCheckReport,
+  type LostCheckRule,
   type ProductPrefs,
+  type ResponseReport,
   type StageCode,
 } from "../../src/modules/sales-pipeline/domain";
 
@@ -53,6 +60,20 @@ type Jsonify<T> = T extends Date
 const codes = <T extends string>(all: Record<T, true>): string[] => Object.keys(all).sort();
 
 describe("DTO ↔ domain eşliği", () => {
+  it("A4/A5 raporları: kural kodları ve rapor gövdeleri JSON eşi", () => {
+    expectTypeOf<LostCheckRuleDto>().toEqualTypeOf<LostCheckRule>();
+    expect(
+      codes<LostCheckRuleDto>({
+        no_contact: true,
+        price_without_proposal: true,
+        unqualified_after_qualified: true,
+        no_response_but_replied: true,
+      }),
+    ).toEqual([...LOST_CHECK_RULES].sort());
+    expectTypeOf<Omit<LostCheckReportDto, "scope">>().toEqualTypeOf<Jsonify<LostCheckReport>>();
+    expectTypeOf<Omit<ResponseReportDto, "scope">>().toEqualTypeOf<Jsonify<ResponseReport>>();
+  });
+
   it("kod listeleri birebir aynı (tip ve değer)", () => {
     expectTypeOf<ActivityTypeDto>().toEqualTypeOf<ActivityType>();
     expectTypeOf<ActivityOutcomeDto>().toEqualTypeOf<ActivityOutcome>();

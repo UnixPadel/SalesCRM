@@ -272,10 +272,25 @@ describe("LogContact", () => {
       type: "call",
       outcome: "reply_received",
       customerStatus: "not_interested",
-      stage: { target: "LOST", lostReasonCode: "competitor" },
+      stage: { target: "LOST", lostReasonCode: "competitor", lostNote: " Rakip daha ucuz teklif verdi. " },
     });
     expect(r.ok).toBe(true);
     expect(h.uow.state.leads[0]).toMatchObject({ currentStage: "LOST", customerStatus: "not_interested" });
+    expect(h.uow.state.events.find((e) => e.stageCode === "LOST")?.lostNote).toBe("Rakip daha ucuz teklif verdi.");
+  });
+
+  it("Temas kaydet ile Kaybedildi: açıklama zorunlu (A4); temas da yazılmaz", async () => {
+    const lead = await newLead();
+    const r = await sp.logContact.execute({
+      leadId: lead.id,
+      actor: REP,
+      type: "call",
+      outcome: "negative",
+      stage: { target: "LOST", lostReasonCode: "competitor", lostNote: "   " },
+    });
+    expect(!r.ok && r.error.code).toBe("stage.note_required");
+    expect(h.uow.state.leads[0]?.currentStage).toBe("NEW");
+    expect(h.uow.state.activities.filter((a) => a.doneAt !== null)).toHaveLength(0);
   });
 });
 

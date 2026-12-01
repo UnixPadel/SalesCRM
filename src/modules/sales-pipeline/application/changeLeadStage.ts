@@ -28,6 +28,9 @@ export interface ChangeLeadStageInput {
   actor: Actor;
   value?: { amount: number; currency: string } | null;
   lostReasonCode?: string | null;
+  /** Kaybedildi açıklaması; `requireLostNote` ile zorunlu olur (arayüz isteği). */
+  lostNote?: string | null;
+  requireLostNote?: boolean;
   qualificationAnswers?: Partial<Record<string, boolean>> | null;
   /** Nitelikli ayrıntıları (ham); `requireQualificationDetails` ile zorunlu olur (arayüz isteği). */
   qualificationDetails?: unknown;
@@ -129,6 +132,8 @@ export class ChangeLeadStage {
           target: input.target,
           value: input.value ?? null,
           lostReasonCode: input.lostReasonCode ?? null,
+          lostNote: input.lostNote ?? null,
+          requireLostNote: input.requireLostNote === true,
           qualificationAnswers: input.qualificationAnswers ?? null,
           qualificationDetails: input.qualificationDetails ?? null,
           requireQualificationDetails: input.requireQualificationDetails === true,
@@ -168,6 +173,7 @@ export class ChangeLeadStage {
             origin: draft.origin,
             value: draft.value,
             lostReasonCode: draft.lostReasonCode,
+            lostNote: draft.lostNote,
             qualificationAnswers: draft.qualificationAnswers,
             qualificationDetails: draft.qualificationDetails,
             undoneAt: null,

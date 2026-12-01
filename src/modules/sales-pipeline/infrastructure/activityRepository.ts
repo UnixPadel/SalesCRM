@@ -173,6 +173,17 @@ export function pgActivityRepository(q: Queryable): ActivityRepository {
         lastAt: new Date(r.last_at),
       }));
     },
+    async firstRecordedContacts(leadIds) {
+      if (!leadIds.length) return [];
+      const rows = await q.query<{ lead_id: string; recorded_at: Date | string }>(
+        "SELECT lead_id, min(recorded_at) AS recorded_at FROM activities " +
+          "WHERE recorded_at IS NOT NULL AND done_at IS NOT NULL AND legacy_id IS NULL " +
+          "AND coalesce(created_by_user_id, '') NOT IN ('import', 'migration') AND lead_id = ANY($1::uuid[]) " +
+          "GROUP BY lead_id",
+        [[...leadIds]],
+      );
+      return rows.map((r) => ({ leadId: r.lead_id, recordedAt: new Date(r.recorded_at) }));
+    },
     async listDone(f) {
       if (!f.leadIds.length) return [];
       const where = ["done_at IS NOT NULL", "lead_id = ANY($1::uuid[])"];

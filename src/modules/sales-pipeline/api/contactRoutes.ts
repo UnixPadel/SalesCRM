@@ -67,7 +67,12 @@ export function registerContactRoutes(r: Router, deps: ContactRouteDeps): void {
       quick: b.quick === true,
       ...(b.customerStatus !== undefined ? { customerStatus: b.customerStatus } : {}),
       stage: b.stage
-        ? { target: b.stage.target, value: b.stage.value ?? null, lostReasonCode: b.stage.lostReasonCode ?? null }
+        ? {
+            target: b.stage.target,
+            value: b.stage.value ?? null,
+            lostReasonCode: b.stage.lostReasonCode ?? null,
+            lostNote: typeof b.stage.lostNote === "string" ? b.stage.lostNote : null,
+          }
         : null,
     });
     if (!result.ok) return sendError(res, result.error);

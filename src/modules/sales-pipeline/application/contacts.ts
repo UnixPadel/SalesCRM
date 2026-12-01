@@ -58,7 +58,12 @@ export interface LogContactInput {
   /** undefined = dokunma; null = "Durum girilmedi". */
   customerStatus?: unknown;
   stage?:
-    | { target: StageCode; value?: { amount: number; currency: string } | null; lostReasonCode?: string | null }
+    | {
+        target: StageCode;
+        value?: { amount: number; currency: string } | null;
+        lostReasonCode?: string | null;
+        lostNote?: string | null;
+      }
     | null
     | undefined;
 }
@@ -223,6 +228,9 @@ export class LogContact {
         actor: input.actor,
         value: stage.value ?? null,
         lostReasonCode: stage.lostReasonCode ?? null,
+        lostNote: stage.lostNote ?? null,
+        // "Temas kaydet" arayüz isteğidir: Kaybedildi açıklaması zorunlu (A4).
+        requireLostNote: true,
       });
       if (!changed.ok) return changed;
       changeId = changed.value.changeId;

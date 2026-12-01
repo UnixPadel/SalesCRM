@@ -1,14 +1,20 @@
-import type { RuleError, Result } from "../../shared/kernel";
-import { ok } from "../../shared/kernel";
+import type { Result } from "../../shared/kernel";
+import { RuleError, err, ok } from "../../shared/kernel";
 import {
   DEFAULT_TIME_ZONE,
+  buildLostCheckReport,
   buildReport,
+  buildResponseReport,
   buildTrackingReport,
   isLeadSource,
+  isLegacyImport,
   leadTracking,
   type ContactAggregateRow,
   type Lead,
+  type LeadSource,
+  type LostCheckReport,
   type Report,
+  type ResponseReport,
   type StageEvent,
   type TrackingReport,
 } from "../domain";
@@ -47,6 +53,31 @@ export interface TrackingReportResult extends TrackingReport {
   };
   /** Görünür lead'lerdeki farklı kampanya adları (süzgeç seçenekleri). */
   campaigns: string[];
+}
+
+export interface ResponseReportInput {
+  actor: Actor;
+  /** YYYY-MM-DD, lead oluşturma günü (İstanbul), dahil. */
+  from?: string | undefined;
+  to?: string | undefined;
+  source?: string | undefined;
+}
+
+export interface ResponseReportResult extends ResponseReport {
+  scope: { from: string | null; to: string | null; source: LeadSource | null; repScoped: boolean };
+}
+
+export interface LostCheckInput {
+  actor: Actor;
+  /** YYYY-MM-DD, kayıp günü (İstanbul), dahil. */
+  from?: string | undefined;
+  to?: string | undefined;
+  /** Kaybedildi'yi işaretleyen kullanıcı. */
+  owner?: string | undefined;
+}
+
+export interface LostCheckResult extends LostCheckReport {
+  scope: { from: string | null; to: string | null; owner: string | null };
 }
 
 function groupByLead<T extends { leadId: string }>(rows: readonly T[]): Map<string, T[]> {
@@ -140,6 +171,66 @@ export class ReportQueries {
           (a, b) => a.localeCompare(b, "tr"),
         ),
       });
+    });
+  }
+
+  /**
+   * İlk yanıt süresi (A5): dönemde (lead oluşturma günü) gelen, eski aktarım olmayan lead'ler. Yönetici bütün ekibi,
+   * satışçı yalnız kendi satırını görür (havuz dahil değil).
+   */
+  async response(input: ResponseReportInput): Promise<Result<ResponseReportResult, RuleError>> {
+    const tz = this.deps.timeZone ?? DEFAULT_TIME_ZONE;
+    const range = parseDayRange(input.from, input.to, tz, "report.range");
+    if (!range.ok) return range;
+    const admin = input.actor.isAdmin;
+    const teamIds = admin ? ((await this.deps.team?.activeSalesUserIds()) ?? null) : [input.actor.userId];
+    const now = this.deps.clock.now();
+    const source = isLeadSource(input.source) ? input.source : undefined;
+    return this.deps.uow.run(async (repos) => {
+      const visible = await repos.leads.list({
+        visibleTo: admin ? undefined : { userId: input.actor.userId },
+        includeTest: false,
+      });
+      const leads = visible.filter(
+        (l) =>
+          (admin || l.assignedUserId === input.actor.userId) &&
+          !isLegacyImport(l) &&
+          (!range.value.from || l.createdAt >= range.value.from) &&
+          (!range.value.to || l.createdAt < range.value.to) &&
+          (!source || l.source === source),
+      );
+      const firstContacts = await repos.activities.firstRecordedContacts(leads.map((l) => l.id));
+      return ok({
+        ...buildResponseReport({ leads, firstContacts, now, teamIds }),
+        scope: { from: input.from ?? null, to: input.to ?? null, source: source ?? null, repScoped: !admin },
+      });
+    });
+  }
+
+  /** Kayıp kontrolü (A4): çelişkili kayıp kayıtları. Yalnız yönetici (ve salt-okur yönetim rolleri). */
+  async lostCheck(input: LostCheckInput): Promise<Result<LostCheckResult, RuleError>> {
+    if (!input.actor.isAdmin) {
+      return err(new RuleError("report.forbidden", "Bu raporu yalnız yönetici görebilir.", {}));
+    }
+    const tz = this.deps.timeZone ?? DEFAULT_TIME_ZONE;
+    const range = parseDayRange(input.from, input.to, tz, "report.range");
+    if (!range.ok) return range;
+    return this.deps.uow.run(async (repos) => {
+      const leads = (await repos.leads.list({ includeTest: false })).filter((l) => l.currentStage === "LOST");
+      const ids = leads.map((l) => l.id);
+      const [events, contacts] = await Promise.all([
+        repos.stageEvents.listByLeads(ids),
+        repos.activities.contactAggregatesByLeads(ids),
+      ]);
+      const report = buildLostCheckReport({
+        leads,
+        events,
+        contacts,
+        from: range.value.from,
+        to: range.value.to,
+        userId: input.owner || undefined,
+      });
+      return ok({ ...report, scope: { from: input.from ?? null, to: input.to ?? null, owner: input.owner || null } });
     });
   }
 }

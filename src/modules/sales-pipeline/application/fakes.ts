@@ -54,6 +54,8 @@ export interface MemoryState {
   attributions: Record<string, LeadAttribution>;
   consents: LeadConsent[];
   activities: Activity[];
+  /** `activities.recorded_at` taklidi (A5): temasın sisteme girildiği an; trigger gibi yalnız depo yazar. */
+  activityRecordedAt?: Map<string, Date>;
   /** Temas kayıtları (Faz 7g). */
   contactLogs: ContactLog[];
   /** Dosya ekleri ve içerikleri (id → base64). */
@@ -381,6 +383,7 @@ function reposFor(s: MemoryState): Repositories {
       if (l.completedActivityId !== null && removed.has(l.completedActivityId)) l.completedActivityId = null;
     }
   };
+  const recorded = () => (s.activityRecordedAt ??= new Map());
   const activities: ActivityRepository = {
     async findById(id) {
       const a = s.activities.find((x) => x.id === id);
@@ -401,10 +404,13 @@ function reposFor(s: MemoryState): Repositories {
     async insert(a) {
       if (s.activities.some((x) => x.id === a.id)) throw new Error("duplicate activity id");
       s.activities.push({ ...a });
+      if (a.doneAt) recorded().set(a.id, a.createdAt);
     },
     async setDone(id, doneAt, updatedAt) {
       const a = s.activities.find((x) => x.id === id);
       if (!a) throw new Error("aktivite yok");
+      if (doneAt === null) recorded().delete(id);
+      else if (a.doneAt === null) recorded().set(id, updatedAt);
       a.doneAt = doneAt;
       a.updatedAt = updatedAt;
       if (doneAt === null) {
@@ -418,6 +424,7 @@ function reposFor(s: MemoryState): Repositories {
     async complete(id, c, updatedAt) {
       const a = s.activities.find((x) => x.id === id);
       if (!a) throw new Error("aktivite yok");
+      if (a.doneAt === null && c.doneAt) recorded().set(id, updatedAt);
       Object.assign(a, { ...c, updatedAt });
     },
     async update(id, patch, updatedAt) {
@@ -429,6 +436,7 @@ function reposFor(s: MemoryState): Repositories {
     async reopen(id, back, updatedAt) {
       const a = s.activities.find((x) => x.id === id);
       if (!a) throw new Error("aktivite yok");
+      recorded().delete(id);
       Object.assign(a, {
         doneAt: null,
         outcome: null,
@@ -458,6 +466,17 @@ function reposFor(s: MemoryState): Repositories {
     },
     async contactAggregatesByLeads(leadIds) {
       return aggregateContacts(s.activities.filter((a) => leadIds.includes(a.leadId)));
+    },
+    async firstRecordedContacts(leadIds) {
+      const first = new Map<string, Date>();
+      for (const a of s.activities) {
+        const at = recorded().get(a.id);
+        if (!at || a.doneAt === null || a.legacyId !== null || !leadIds.includes(a.leadId)) continue;
+        if (a.createdByUserId === "import" || a.createdByUserId === "migration") continue;
+        const prev = first.get(a.leadId);
+        if (!prev || at < prev) first.set(a.leadId, at);
+      }
+      return [...first.entries()].map(([leadId, recordedAt]) => ({ leadId, recordedAt }));
     },
     async listDone(f) {
       const note = f.note?.toLocaleLowerCase("tr-TR");

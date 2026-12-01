@@ -327,6 +327,7 @@ export interface StageEventRow extends Record<string, unknown> {
   qualification_answers: Record<string, boolean> | string | null;
   undone_at: Date | string | null;
   qualification_details?: QualificationDetails | string | null;
+  lost_note?: string | null;
 }
 
 export const stageEventFromRow = (r: StageEventRow): StageEvent => ({
@@ -341,6 +342,7 @@ export const stageEventFromRow = (r: StageEventRow): StageEvent => ({
   value:
     r.value_amount === null || r.currency === null ? null : { amount: Number(r.value_amount), currency: r.currency },
   lostReasonCode: r.lost_reason_code,
+  lostNote: r.lost_note ?? null,
   qualificationAnswers: r.qualification_answers === null ? null : json(r.qualification_answers),
   undoneAt: r.undone_at === null ? null : date(r.undone_at),
   qualificationDetails:

@@ -378,8 +378,10 @@ export function LostDialog({
 }) {
   const { t, lang } = useLang();
   const [code, setCode] = useState("");
+  const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
   const err = tried && !code ? t("dialog.lost.reasonErr") : "";
+  const noteErr = tried && !note.trim() ? t("dialog.lost.noteErr") : "";
   return (
     <Modal title={t("dialog.lost.title")} onClose={onCancel}>
       <p className="lede">{t("dialog.lost.lede")}</p>
@@ -397,6 +399,16 @@ export function LostDialog({
           {err}
         </p>
       )}
+      <Field label={t("dialog.lost.note")} error={noteErr} errorId="lost-note-err">
+        <textarea
+          rows={3}
+          maxLength={500}
+          value={note}
+          aria-required="true"
+          placeholder={t("dialog.lost.notePh")}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </Field>
       {extra}
       <div className="modal-actions">
         <Button onClick={onCancel}>{t("common.cancel")}</Button>
@@ -406,7 +418,7 @@ export function LostDialog({
           onClick={() => {
             onTry?.();
             setTried(true);
-            if (code) onConfirm({ target: "LOST", lostReasonCode: code });
+            if (code && note.trim()) onConfirm({ target: "LOST", lostReasonCode: code, lostNote: note.trim() });
           }}
         >
           {t("dialog.lost.confirm")}

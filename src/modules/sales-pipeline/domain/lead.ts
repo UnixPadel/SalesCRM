@@ -172,6 +172,8 @@ export interface StageEvent {
   origin: StageEventOrigin;
   value: { amount: number; currency: string } | null;
   lostReasonCode: string | null;
+  /** Kaybedildi açıklaması (A4, 2026-12-01); eski, içe aktarılan ve LOST dışı olaylarda yok. */
+  lostNote?: string | null | undefined;
   qualificationAnswers: Record<string, boolean> | null;
   /** Nitelikli ayrıntıları (bütçe, proje yeri, kurulum zamanı); eski ve otomatik olaylarda yok. */
   qualificationDetails?: QualificationDetails | null | undefined;

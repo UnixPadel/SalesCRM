@@ -23,6 +23,8 @@ export interface LogContactBody {
     target: StageCodeDto;
     value?: { amount: number; currency: string } | null;
     lostReasonCode?: string | null;
+    /** LOST için zorunlu kısa açıklama. */
+    lostNote?: string | null;
   } | null;
 }
 

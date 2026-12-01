@@ -308,6 +308,9 @@ export function createSalesPipelineRouter(deps: RouterDeps): Router {
         actor: a,
         value: b.value ?? null,
         lostReasonCode: b.lostReasonCode ?? null,
+        lostNote: typeof b.lostNote === "string" ? b.lostNote : null,
+        // Arayüzden gelen Kaybedildi geçişinde kısa açıklama zorunludur (A4).
+        requireLostNote: true,
         qualificationAnswers: b.qualificationAnswers ?? null,
         qualificationDetails: b.qualificationDetails ?? null,
         // Arayüzden gelen Nitelikli geçişinde bütçe, proje yeri ve kurulum zamanı zorunludur.
