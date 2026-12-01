@@ -1,7 +1,8 @@
 /**
  * Form tablosu göstergesi (yönetici, Lead listesi; 2026-11-11): son eşitleme zamanı, hata ve "Şimdi eşitle".
  * Durum dakikada bir okunur; zamanlanmış koşu yeni kayıt getirdiyse liste kendiliğinden yenilenir. Eşitleme
- * kapalıysa (sunucuda `SHEET_SYNC_CSV_URL` yok) hiçbir şey çizilmez. Tablo adresi istemciye hiç gelmez.
+ * kapalıysa (sunucuda `SHEET_SYNC_CSV_URL` yok) hiçbir şey çizilmez. Tablo adresi istemciye hiç gelmez. Birden çok
+ * sekme okunuyorsa ipucu sekme başına satır ve yeni lead sayısını gösterir; okunamayan sekme hata ipucunda yazar.
  */
 import { useEffect, useRef, useState } from "react";
 import { Icon, IconButton, StatusTag } from "../../components/ui";
@@ -16,7 +17,12 @@ interface SheetSyncStatusDto {
   running?: boolean;
   lastOkAt?: string | null;
   lastError?: string | null;
-  lastReport?: { created: number; changes: number } | null;
+  lastReport?: {
+    created: number;
+    changes: number;
+    /** Sekme başına sayılar (2026-12-01: birden çok sekme). */
+    tabs?: Record<string, { rows: number; created: number }>;
+  } | null;
 }
 
 export function SheetSyncBadge({ now, onSynced }: { now: number; onSynced: () => void }) {
@@ -73,6 +79,11 @@ export function SheetSyncBadge({ now, onSynced }: { now: number; onSynced: () =>
     }
   };
 
+  // Sekme başına özet ipucu ("Plate Padel: 288 satır · 0 yeni").
+  const tabsTitle = Object.entries(st.lastReport?.tabs ?? {})
+    .map(([tab, c]) => t("sheet.tabLine", { tab, rows: c.rows, created: c.created }))
+    .join("\n");
+
   return (
     <div className="ll-sync">
       {st.lastError ? (
@@ -80,7 +91,7 @@ export function SheetSyncBadge({ now, onSynced }: { now: number; onSynced: () =>
           {t("sheet.error")}
         </StatusTag>
       ) : (
-        <span className="ll-sync-text">
+        <span className="ll-sync-text" title={tabsTitle || undefined}>
           <Icon name="file" size={16} />
           {t("sheet.label")} ·{" "}
           {st.lastOkAt ? t("sheet.syncedAgo", { ago: since(st.lastOkAt, now) }) : t("sheet.pending")}

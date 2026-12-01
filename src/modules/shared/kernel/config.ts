@@ -2,6 +2,32 @@
  * Config ve secret'ların tek okuma noktası (ADR-0004). Modüller `process.env`'e dokunmaz;
  * ihtiyaç duydukları değeri bu nesneden alır. Secret değerleri loglanmaz, arayüze gitmez.
  */
+
+/** Form tablosunun bir sekmesi: arayüzde ve raporda görünen ad (adres asla görünmez) ve CSV dışa aktarım adresi. */
+export interface SheetSource {
+  label: string;
+  url: string;
+}
+
+/**
+ * `SHEET_SYNC_CSV_URL`: virgülle (ya da satır sonuyla) ayrılmış CSV adresleri; her biri isteğe bağlı "Ad=adres".
+ * Ad verilmezse adresteki `gid` ("sekme 618258943"). Aynı adres iki kez yazılırsa bir kez okunur.
+ */
+export function parseSheetSources(raw: string): SheetSource[] {
+  const out: SheetSource[] = [];
+  for (const part of raw.split(/[,\n]/)) {
+    const t = part.trim();
+    if (!t) continue;
+    const m = /^(.*?)\s*=\s*(https?:\/\/\S+)$/.exec(t);
+    const url = m ? m[2]! : t;
+    if (out.some((s) => s.url === url)) continue;
+    const gid = /[?&#]gid=(\d+)/.exec(url)?.[1];
+    const label = (m?.[1] ?? "").trim() || (gid ? `sekme ${gid}` : `sekme ${out.length + 1}`);
+    out.push({ label, url });
+  }
+  return out;
+}
+
 export interface AppConfig {
   /**
    * Postgres bağlantı adresi; boşsa yerel geliştirme PGlite ile çalışır. DATABASE_URL yoksa Clever Cloud PostgreSQL
@@ -36,8 +62,10 @@ export interface AppConfig {
   /**
    * Form tablosu eşitlemesi (2026-11-11): Google E-Tablolar'ın CSV dışa aktarım adresi (bağlantıyla paylaşılmış Meta
    * form dökümü). Boşsa kapalı. Adres tablodaki kişisel veriye erişim verir: loglanmaz, arayüze gitmez.
+   * 2026-12-01: birden çok sekme; `SHEET_SYNC_CSV_URL` virgülle ayrılmış adresler, isteğe bağlı "Ad=adres".
+   * `quietDays`: oluşturma tarihi bundan eski satır bildirimsiz aktarılır (geçmiş kayıt).
    */
-  sheetSync: { csvUrl: string; minutes: number };
+  sheetSync: { sources: SheetSource[]; minutes: number; quietDays: number };
   /**
    * Web sitesi çekme modu (docs/runbooks/web-form.md "Çekme modu"): sitenin çekme API'si tabanı. Boşsa kapalı.
    * Anahtar ayrıca secret olarak okunur (WEB_FORM_HMAC_KEY). Yalnız worker'da tanımlanır.
@@ -213,8 +241,9 @@ export function loadConfig(env: Env = process.env): AppConfig {
     eurRatesJson: env["EUR_RATES"] ?? "",
     repsEditProducts: env["REPS_EDIT_PRODUCTS"] !== "0",
     sheetSync: {
-      csvUrl: (env["SHEET_SYNC_CSV_URL"] ?? "").trim(),
+      sources: parseSheetSources(env["SHEET_SYNC_CSV_URL"] ?? ""),
       minutes: Math.max(1, num(env["SHEET_SYNC_MINUTES"], 5)),
+      quietDays: Math.max(0, num(env["SHEET_SYNC_QUIET_DAYS"], 7)),
     },
     webPull: {
       url: (env["WEB_PULL_URL"] ?? "").trim(),

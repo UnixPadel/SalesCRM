@@ -30,6 +30,66 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-01-2",
+    date: "2026-12-01",
+    items: {
+      tr: [
+        {
+          title: "Eski form lead'leri listede",
+          text: "Plate Padel ve Padel Court tablosundaki eski lead'ler bildirim gelmeden listenize eklenir; aynı kişi için ikinci lead açılmaz.",
+        },
+      ],
+      en: [
+        {
+          title: "Older form leads in your list",
+          text: "Older leads from the Plate Padel and Padel Court sheets are added to your list without notifications; no second lead per person.",
+        },
+      ],
+      ar: [
+        {
+          title: "عملاء النماذج القدامى في قائمتك",
+          text: "تُضاف العملاء القدامى من جدولي Plate Padel وPadel Court إلى قائمتك دون إشعارات، ولا يُفتح عميل ثانٍ للشخص نفسه.",
+        },
+      ],
+    },
+  },
+  {
+    id: "2026-12-01",
+    date: "2026-12-01",
+    items: {
+      tr: [
+        {
+          title: "Kayıp için açıklama zorunlu",
+          text: "Kaybedildi seçerken nedenin yanında ne olduğunu kısaca yazmanız gerekir; açıklama olmadan kaydedilmez.",
+        },
+        {
+          title: "İlk yanıt süreniz Raporlar'da",
+          text: "Raporlar > İlk yanıt süresi, yeni lead'e ne kadar sürede döndüğünüzü ve 24 saatte dönme oranınızı gösterir.",
+        },
+      ],
+      en: [
+        {
+          title: "Lost needs an explanation",
+          text: "When you choose Lost, briefly write what happened next to the reason; it cannot be saved without it.",
+        },
+        {
+          title: "Your first response time in Reports",
+          text: "Reports > First response time shows how fast you respond to new leads and your 24-hour response rate.",
+        },
+      ],
+      ar: [
+        {
+          title: "الخسارة تتطلب توضيحًا",
+          text: "عند اختيار «تمت الخسارة» اكتب باختصار ما حدث بجانب السبب؛ لا يُحفظ دون توضيح.",
+        },
+        {
+          title: "زمن استجابتك الأولى في التقارير",
+          text: "التقارير > زمن الاستجابة الأولى يعرض مدى سرعة ردك على العملاء الجدد ونسبة ردك خلال 24 ساعة.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-11-30",
     date: "2026-11-30",
     items: {

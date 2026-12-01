@@ -747,6 +747,13 @@ app.post("/api/sheet-sync/run", auth, async (req, res) => {
     return res.status(409).json({ error: "Form tablosu eşitlemesi kapalı.", code: "sheet_sync.disabled" });
   res.json(await sheetSync.runNow());
 });
+/* Önizleme (yönetici): bütün sekmeler okunur, hiçbir şey yazılmadan açılacak / eşleşecek / atlanacak satırlar sayılır. */
+app.get("/api/sheet-sync/preview", auth, async (req, res) => {
+  if (req.session?.role !== "admin") return res.status(403).json({ error: "Yalnız yönetici.", code: "admin_only" });
+  if (!sheetSync)
+    return res.status(409).json({ error: "Form tablosu eşitlemesi kapalı.", code: "sheet_sync.disabled" });
+  res.json(await sheetSync.preview());
+});
 
 /* ---- UnixPadelST müşteri listesi aktarımı: durum ve elle tetikleme yalnız admin. Kişisel veri dönmez. ---- */
 app.get("/api/st-customer-sync", auth, (req, res) => {

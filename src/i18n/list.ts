@@ -149,6 +149,7 @@ export const LIST_DICT = {
   ],
   "sheet.doneNone": ["Form tablosu eşitlendi: yeni lead yok", "Form sheet synced: no new leads"],
   "sheet.failed": ["Form tablosu eşitlenemedi", "Form sheet sync failed"],
+  "sheet.tabLine": ["{tab}: {rows} satır · {created} yeni", "{tab}: {rows} rows · {created} new"],
   "list.activeFilters": ["{n} filtre etkin", "{n, plural, one {# filter} other {# filters}} active"],
   "list.fromReport": ["Rapordan açıldı", "Opened from the report"],
   "list.fromToday": ["Bugün'den açıldı", "Opened from Today"],

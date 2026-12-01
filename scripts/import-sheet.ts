@@ -1,28 +1,29 @@
 // Form tablosunu (Google E-Tablolar'daki Meta form dökümü) bir kez CRM'e işler; sunucu aynı işi zamanlanmış yapar.
 //   npm run db:import-sheet -- [--dry-run] [--url <csv adresi>]
-// Adres verilmezse .env'deki SHEET_SYNC_CSV_URL. --dry-run (PGlite): veri klasörünün geçici kopyasında çalışır, raporu
-// basar, kopyayı siler. Bu komut bildirim göndermez (sunucudaki eşitleme gönderir). Kişisel veri yazdırılmaz.
+// Adres verilmezse .env'deki SHEET_SYNC_CSV_URL (birden çok sekme, "Ad=adres" virgülle). --dry-run (PGlite): veri
+// klasörünün geçici kopyasında çalışır, raporu basar, kopyayı siler. Bu komut bildirim göndermez (sunucudaki eşitleme
+// gönderir). Kişisel veri yazdırılmaz.
 import "../server/env.mjs";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fetchSheetCsv, readSheet, syncSheet } from "../src/bootstrap/sheetSync";
+import { fetchSheetCsv, readSheet, syncSheet, type SheetRow } from "../src/bootstrap/sheetSync";
 import { createSalesPipeline } from "../src/modules/sales-pipeline/application";
 import { PgUnitOfWork } from "../src/modules/sales-pipeline/infrastructure";
 import { openDatabase, schemaVersion, type Db } from "../src/modules/shared/db";
-import { loadConfig, silentLogger, systemClock, uuidGenerator } from "../src/modules/shared/kernel";
+import { loadConfig, parseSheetSources, silentLogger, systemClock, uuidGenerator } from "../src/modules/shared/kernel";
 
 const args = process.argv.slice(2);
 const at = args.indexOf("--url");
 const dryRun = args.includes("--dry-run");
 const config = loadConfig();
-const url = (at >= 0 ? args[at + 1] : config.sheetSync.csvUrl) ?? "";
+const sources = at >= 0 ? parseSheetSources(args[at + 1] ?? "") : config.sheetSync.sources;
 const fail = (msg: string): never => {
   console.error(`[tablo] ${msg}`);
   process.exit(1);
 };
-if (!url) fail("Adres yok: .env'ye SHEET_SYNC_CSV_URL ekleyin ya da --url verin.");
+if (!sources.length) fail("Adres yok: .env'ye SHEET_SYNC_CSV_URL ekleyin ya da --url verin.");
 
 // Kuru çalıştırma yalnız geçici kopyaya yazar; gerçek koşu PGlite'ta sunucuyla aynı anda yapılamaz.
 if (!config.databaseUrl && !dryRun) {
@@ -36,10 +37,14 @@ if (!config.databaseUrl && !dryRun) {
     fail("Sunucu çalışıyor; sunucu tabloyu zaten eşitliyor. Bu komut için sunucuyu durdurun (PGlite tek süreç).");
 }
 
-const text = await fetchSheetCsv(url).catch((e: Error) => fail(e.message));
-const { rows, missing } = readSheet(text);
-if (missing.length) fail(`Tabloda zorunlu sütun yok: ${missing.join(", ")}`);
-console.log(`[tablo] ${rows.length} satır okundu`);
+const rows: SheetRow[] = [];
+for (const s of sources) {
+  const text = await fetchSheetCsv(s.url).catch((e: Error) => fail(`${s.label}: ${e.message}`));
+  const r = readSheet(text, undefined, s.label);
+  if (r.missing.length) fail(`${s.label}: tabloda zorunlu sütun yok: ${r.missing.join(", ")}`);
+  console.log(`[tablo] ${s.label}: ${r.rows.length} satır okundu`);
+  rows.push(...r.rows);
+}
 
 async function run(db: Db) {
   if ((await schemaVersion(db)) < 12) fail("Önce migration'ları uygulayın (şema sürümü 12 gerekli).");
@@ -52,13 +57,15 @@ async function run(db: Db) {
     logger: silentLogger,
     undoWindowMs: 0,
   });
-  const r = await syncSheet({ pipeline, uow: new PgUnitOfWork(db, uuidGenerator), db, now: new Date() }, rows);
+  // Kuru çalıştırmada syncSheet de yazmaz (önizleme kipi): kopya veritabanına bile dokunulmaz.
+  const r = await syncSheet({ pipeline, uow: new PgUnitOfWork(db, uuidGenerator), db, now: new Date(), dryRun }, rows);
   console.log(
-    `[tablo] yeni lead ${r.created} · CRM'de zaten olan ${r.matched} · daha önce eşitlenmiş ${r.rerun} · e-posta teması ${r.mailContacts} (CRM'de olan lead'lere ${r.mailOnExisting})`,
+    `[tablo] ${dryRun ? "açılacak" : "yeni"} lead ${r.created} · CRM'de açık lead'i olan ${r.matched} · yalnız kapanmış lead'i olan ${r.matchedClosed} · daha önce eşitlenmiş ${r.rerun} · e-posta teması ${r.mailContacts} (CRM'de olan lead'lere ${r.mailOnExisting})`,
   );
   if (r.skipped.length)
-    console.log(`[tablo] atlanan: ${r.skipped.map((s) => `satır ${s.rowNo} ${s.reason}`).join(" · ")}`);
-  if (r.failed.length) console.log(`[tablo] hata: ${r.failed.map((f) => `satır ${f.rowNo} ${f.code}`).join(" · ")}`);
+    console.log(`[tablo] atlanan: ${r.skipped.map((s) => `${s.tab} #${s.rowNo} ${s.reason}`).join(" · ")}`);
+  if (r.failed.length)
+    console.log(`[tablo] hata: ${r.failed.map((f) => `${f.tab} #${f.rowNo} ${f.code}`).join(" · ")}`);
   console.log(r.changes ? `[tablo] toplam yazma: ${r.changes}` : "[tablo] Değişiklik yok.");
 }
 

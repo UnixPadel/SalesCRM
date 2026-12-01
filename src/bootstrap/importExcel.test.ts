@@ -150,7 +150,7 @@ describe("importExcel", () => {
     expect(res.ownerDiffs).toEqual([]);
   });
 
-  it("doğrulama: form tablosunun eklediği mail teması A10 (gerekçeli fark)", async () => {
+  it("form tablosu CRM'de olan Excel lead'ine dokunmaz: mail teması eklenmez, fark çıkmaz (2026-12-01)", async () => {
     const uow = new PgUnitOfWork(db, uuidGenerator);
     const sp = createSalesPipeline({
       uow,
@@ -163,12 +163,12 @@ describe("importExcel", () => {
     });
     const csv = "created_time,email,full_name,phone_number,note\n10.25.26,s4@example.test,Sentetik 4,,mail atildi";
     const sync = await syncSheet({ pipeline: sp, uow, db, now: NOW }, readSheet(csv).rows);
-    expect(sync).toMatchObject({ matched: 1, mailOnExisting: 1 });
+    expect(sync).toMatchObject({ matched: 1, created: 0, mailContacts: 0, mailOnExisting: 0, changes: 0 });
     const leads = await sp.queries.list({ actor: IMPORT_ACTOR, scope: "excel", limit: 100 });
     const owner = (r: ExcelLeadRow) => (r.owner.startsWith("Rep Bir") ? "32" : null);
     const res = compareRows(SNAP, leads, owner, "Europe/Istanbul");
     expect(res.rowDiffs).toEqual([]);
-    expect(res.reasons["A10"]).toBe(1);
+    expect(res.reasons["A10"] ?? 0).toBe(0);
   });
 });
 

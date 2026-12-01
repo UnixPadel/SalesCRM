@@ -114,6 +114,11 @@ export interface CreateLeadInput {
   mergeRepeatSubmission?: boolean;
   /** Tekrar gönderim işinin notunda görünen kaynak adı (platform adını intake verir); yoksa kaynak kodu. */
   sourceLabel?: string;
+  /**
+   * Geçmiş kayıt aktarımı (form tablosunun eski satırları): "yeni lead" bildirimi (zil, e-posta, push) gitmez ve
+   * reklam platformlarına outbox satırı açılmaz. Bölge ataması ve işlem günlüğü aynen çalışır.
+   */
+  silent?: boolean;
 }
 
 /** Tekrar form gönderiminde açılan işin konusu; açık bir tane varken ikincisi açılmaz. */
@@ -407,7 +412,7 @@ export class CreateLead {
         undoneAt: null,
       };
       await repos.stageEvents.insert(event);
-      if (!lead.isTest) {
+      if (!lead.isTest && !input.silent) {
         for (const provider of platforms.enabledProviders()) {
           await repos.outbox.enqueue(event.id, provider, new Date(now.getTime() + this.deps.undoWindowMs));
         }
@@ -435,7 +440,7 @@ export class CreateLead {
         });
       }
       await this.deps.actions?.record({ actor: input.actor, action: "lead.created", lead }, repos);
-      return { lead, created: true, personMatched: matched, domainEvents };
+      return { lead, created: true, personMatched: matched, domainEvents: input.silent ? [] : domainEvents };
     });
 
     if (outcome.domainEvents.length) await this.deps.events.publish(outcome.domainEvents);

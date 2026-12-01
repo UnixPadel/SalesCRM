@@ -80,6 +80,7 @@ export const AR_LIST: Record<keyof typeof LIST_DICT, string> = {
   "sheet.doneNew": "تمت مزامنة جدول النماذج: عملاء محتملون جدد {n}",
   "sheet.doneNone": "تمت مزامنة جدول النماذج: لا يوجد عملاء محتملون جدد",
   "sheet.failed": "تعذّرت مزامنة جدول النماذج",
+  "sheet.tabLine": "{tab}: {rows} صف · {created} جديد",
   "list.activeFilters": "عوامل التصفية النشطة: {n}",
   "list.fromReport": "فُتحت من التقرير",
   "list.fromToday": "فُتحت من «اليوم»",
