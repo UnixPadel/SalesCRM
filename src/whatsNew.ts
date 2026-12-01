@@ -5,7 +5,8 @@ import type { Lang } from "./i18n/lang";
  *
  * Kural: satış ekibinin gördüğü ya da kullandığı bir şeyi değiştiren her commit buraya yeni bir not ekler (ya da
  * aynı günün notunu genişletir). Yeni notun `id`'si değişince program açılışta pencereyi her kullanıcıya bir kez
- * gösterir. Yalnız yöneticiyi ilgilendiren ya da görünmeyen (iç) değişiklikler buraya yazılmaz.
+ * gösterir. Görünmeyen (iç) değişiklikler buraya yazılmaz. Yalnız yöneticiyi ilgilendiren değişiklik `audience:
+ * "managers"` ile yazılır: notu yalnız yönetici ve görüntüleyici görür, satışçıda pencere açılmaz.
  *
  * Yazım: her değişiklik tek madde, metni tek cümle. Başlık en çok WHATS_NEW_TITLE_MAX_WORDS, metin en çok
  * WHATS_NEW_TEXT_MAX_WORDS kelime (Türkçede ~15 hedeflenir). Yönetici ve satış personelinin anlayacağı sade dil:
@@ -25,10 +26,37 @@ export interface WhatsNewRelease {
   id: string;
   /** Takvim günü, YYYY-MM-DD. */
   date: string;
+  /** "managers": yalnız yönetici ve görüntüleyici görür (ör. yalnız onlara açık bir rapor). Yoksa herkes. */
+  audience?: "managers";
   items: Record<Lang, WhatsNewItem[]>;
 }
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
+  {
+    id: "2026-12-01-8",
+    date: "2026-12-01",
+    audience: "managers",
+    items: {
+      tr: [
+        {
+          title: "Raporlarda yeni Ekip sekmesi",
+          text: "Raporlar > Ekip'te lead dağılımını, kişi başı ortalamayı, haftalık mail sayılarını ve satışçı karnesini tek sayfada görürsünüz.",
+        },
+      ],
+      en: [
+        {
+          title: "New Team tab in Reports",
+          text: "Reports > Team shows lead distribution, average per rep, weekly email counts and the rep scorecard on one page.",
+        },
+      ],
+      ar: [
+        {
+          title: "تبويب «الفريق» الجديد في التقارير",
+          text: "في التقارير > الفريق ترى توزيع العملاء المحتملين والمتوسط لكل مندوب وأعداد الرسائل الأسبوعية وبطاقة أداء المندوبين في صفحة واحدة.",
+        },
+      ],
+    },
+  },
   {
     id: "2026-12-01-7",
     date: "2026-12-01",
@@ -969,3 +997,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
 ];
 
 export const LATEST_WHATS_NEW = WHATS_NEW[0]?.id ?? null;
+
+/** İzleyenin göreceği notlar: `managers` notları yalnız yönetici ve görüntüleyiciye. */
+export const whatsNewFor = (manager: boolean): readonly WhatsNewRelease[] =>
+  manager ? WHATS_NEW : WHATS_NEW.filter((r) => r.audience !== "managers");
+
+/** İzleyenin en yeni notu; açılış penceresini bu kimlik belirler. */
+export const latestWhatsNewFor = (manager: boolean): string | null => whatsNewFor(manager)[0]?.id ?? null;

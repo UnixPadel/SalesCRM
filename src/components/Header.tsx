@@ -29,8 +29,10 @@ interface Opt {
 export function Header({ route, onNewLead }: { route: Route; onNewLead: () => void }) {
   const { user, isAdmin, isViewer, isMarketing, theme, setTheme, logout } = useCrm();
   const { t } = useLang();
-  // "Neler yeni": yeni güncelleme notu varsa açılışta bir kez; menüden her zaman.
-  const whatsNew = useWhatsNew();
+  // "Neler yeni": yeni güncelleme notu varsa açılışta bir kez; menüden her zaman. Yalnız yöneticilere yazılan notları
+  // yönetici ve görüntüleyici görür; pazarlama Raporlar'ı açamadığı için görmez.
+  const manager = (isAdmin || isViewer) && !isMarketing;
+  const whatsNew = useWhatsNew(manager);
 
   // Faz 6a: "Bugün" rozeti yeni aktivite ucundan (gecikmiş + bugün).
   const dueCount = useTodayCount();
@@ -108,7 +110,7 @@ export function Header({ route, onNewLead }: { route: Route; onNewLead: () => vo
           onWhatsNew={whatsNew.show}
         />
       </div>
-      {whatsNew.open && <WhatsNewDialog onClose={whatsNew.close} />}
+      {whatsNew.open && <WhatsNewDialog manager={manager} onClose={whatsNew.close} />}
     </header>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { localeOf, useLang } from "../i18n";
-import { LATEST_WHATS_NEW, WHATS_NEW } from "../whatsNew";
+import { latestWhatsNewFor, whatsNewFor } from "../whatsNew";
 import { Button, Modal } from "./ui";
 
 /** Bu tarayıcıda en son görülen notun kimliği. */
@@ -13,33 +13,41 @@ const readSeen = (): string | null => {
     return null;
   }
 };
-const markSeen = () => {
+const markSeen = (latest: string | null) => {
   try {
-    if (LATEST_WHATS_NEW) localStorage.setItem(SEEN_KEY, LATEST_WHATS_NEW);
+    if (latest) localStorage.setItem(SEEN_KEY, latest);
   } catch {
     /* yalnız kolaylık: tarayıcı saklamıyorsa pencere bir sonraki açılışta yine çıkar */
   }
 };
 
-/** Program açılışta: görülmemiş yeni not varsa pencere bir kez açılır. Menüden her zaman açılabilir. */
-export function useWhatsNew() {
-  const [open, setOpen] = useState(() => LATEST_WHATS_NEW !== null && readSeen() !== LATEST_WHATS_NEW);
+/**
+ * Program açılışta: görülmemiş yeni not varsa pencere bir kez açılır. Menüden her zaman açılabilir. `manager`
+ * (yönetici ya da görüntüleyici) yalnız yöneticilere yazılan notları da görür; satışçıda o notlar pencereyi açmaz.
+ */
+export function useWhatsNew(manager: boolean) {
+  const latest = latestWhatsNewFor(manager);
+  // Kimlikler sıralıdır: aynı tarayıcıda önce yönetici daha yeni bir notu gördüyse satışçıya eski not yeniden açılmaz.
+  const [open, setOpen] = useState(() => {
+    const seen = readSeen();
+    return latest !== null && (seen === null || seen < latest);
+  });
   return {
     open,
     show: () => setOpen(true),
     close: () => {
-      markSeen();
+      markSeen(latest);
       setOpen(false);
     },
   };
 }
 
 /** "Neler yeni" penceresi: en yeni güncelleme açık, öncekiler altta katlı. */
-export function WhatsNewDialog({ onClose }: { onClose: () => void }) {
+export function WhatsNewDialog({ manager, onClose }: { manager: boolean; onClose: () => void }) {
   const { t, lang } = useLang();
   const day = (d: string) =>
     new Date(`${d}T12:00:00Z`).toLocaleDateString(localeOf(lang), { day: "numeric", month: "long", year: "numeric" });
-  const [latest, ...older] = WHATS_NEW;
+  const [latest, ...older] = whatsNewFor(manager);
   if (!latest) return null;
   return (
     <Modal
