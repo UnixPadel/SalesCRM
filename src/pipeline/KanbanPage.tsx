@@ -78,7 +78,15 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
   const [dragging, setDragging] = useState<LeadListDto | null>(null);
   const [over, setOver] = useState<StageCodeDto | null>(null);
   // Sütun başlığındaki (i): tek cümle "buraya nasıl gelir, buradan nereye gider"; tıklayınca açılır, bir kez daha kapanır.
-  const [info, setInfo] = useState<StageCodeDto | null>(null);
+  // Her sütun kendi başına açılır: birkaçı (hepsi) aynı anda açık kalabilir.
+  const [info, setInfo] = useState<ReadonlySet<StageCodeDto>>(new Set());
+  const toggleInfo = (code: StageCodeDto) =>
+    setInfo((prev) => {
+      const next = new Set(prev);
+      if (next.has(code)) next.delete(code);
+      else next.add(code);
+      return next;
+    });
   // Telefonda pano aşama başına bir ekran: üstteki şerit hangi aşamada olunduğunu gösterir ve oraya kaydırır.
   const boardRef = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(0);
@@ -466,11 +474,11 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
                       <button
                         type="button"
                         className="col-info-btn"
-                        aria-expanded={info === s.code}
+                        aria-expanded={info.has(s.code)}
                         aria-controls={`col-info-${s.code}`}
                         aria-label={t("board.colInfo.label", { stage: name.main })}
                         title={t("board.colInfo.label", { stage: name.main })}
-                        onClick={() => setInfo(info === s.code ? null : s.code)}
+                        onClick={() => toggleInfo(s.code)}
                       >
                         <Icon name="info" size={14} />
                         <span className="col-info-txt no-cap" aria-hidden="true">
@@ -496,7 +504,7 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
                       </span>
                     )}
                   </div>
-                  {info === s.code && (
+                  {info.has(s.code) && (
                     <p className="col-info" id={`col-info-${s.code}`} role="note">
                       {t(`board.colInfo.${s.code}`)}
                     </p>
