@@ -8,7 +8,7 @@ export const ADMIN_DICT = {
   "admin.tab.territories": ["Bölgeler", "Territories"],
   "admin.tab.products": ["Ürün listesi", "Product list"],
   "admin.tab.technical": ["Teknik", "Technical"],
-  "admin.tab.logs": ["Loglar", "Logs"],
+  "admin.tab.logs": ["Loglar (Hareketler)", "Logs (Activity)"],
   "admin.tab.mail": ["Mail Gönderimleri", "Sent mail"],
   "mail.title": ["Mail gönderimleri", "Sent mail"],
   "err.mail_stats.week_invalid": ["Geçersiz hafta.", "Invalid week."],
@@ -121,7 +121,7 @@ export const ADMIN_DICT = {
   "checkpoint.restored": ["Geri yükleme noktasına dönüldü.", "Restore point applied."],
   "err.checkpoint.not_found": ["Geri yükleme noktası bulunamadı.", "Restore point not found."],
   "err.checkpoint.already_restored": ["Bu noktaya zaten geri dönüldü.", "This point has already been restored."],
-  "logs.title": ["Loglar", "Logs"],
+  "logs.title": ["Loglar (Hareketler)", "Logs (Activity)"],
   "logs.help": [
     "Kim, ne zaman, ne yaptı: lead işlemleri, yönetim paneli, aktarımlar, oturumlar ve reddedilen denemeler. En yeni işlem en üstte; lead adına tıklayınca lead açılır. Kayıtlar silinemez ve değiştirilemez.",
     "Who did what, and when: lead actions, the admin panel, imports, sign-ins and refused attempts. Newest first; click a lead name to open the lead. Records cannot be deleted or changed.",

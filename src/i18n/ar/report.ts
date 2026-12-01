@@ -7,6 +7,8 @@ export const AR_REPORT: Record<keyof typeof REPORT_DICT, string> = {
   "reports.tab.summary": "التقرير الملخّص",
   "reports.tab.response": "زمن الاستجابة الأولى",
   "reports.tab.lostCheck": "فحص الخسائر",
+  "reports.tab.logs": "السجلات (الحركات)",
+  "reports.tab.mail": "البريد المرسل",
   "reports.tab.team": "الفريق",
   "reports.team.kpi.received": "العملاء المحتملون الواردون في الفترة",
   "reports.team.kpi.receivedSub": "{n} مُسنَد · {pool} في المجموعة المشتركة",

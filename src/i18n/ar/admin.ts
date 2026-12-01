@@ -11,7 +11,7 @@ export const AR_ADMIN: Record<keyof typeof ADMIN_DICT, string> = {
   "admin.tab.territories": "المناطق",
   "admin.tab.products": "قائمة المنتجات",
   "admin.tab.technical": "تقني",
-  "admin.tab.logs": "السجلات",
+  "admin.tab.logs": "السجلات (الحركات)",
   "admin.tab.mail": "البريد المرسل",
   "mail.title": "البريد المرسل",
   "err.mail_stats.week_invalid": "أسبوع غير صالح.",
@@ -88,7 +88,7 @@ export const AR_ADMIN: Record<keyof typeof ADMIN_DICT, string> = {
   "checkpoint.restored": "تمت الاستعادة إلى النقطة.",
   "err.checkpoint.not_found": "لم يتم العثور على نقطة الاستعادة.",
   "err.checkpoint.already_restored": "تمت الاستعادة إلى هذه النقطة من قبل.",
-  "logs.title": "السجلات",
+  "logs.title": "السجلات (الحركات)",
   "logs.help":
     "من فعل ماذا، ومتى: إجراءات العملاء المحتملين، ولوحة الإدارة، وعمليات الاستيراد، وتسجيلات الدخول، والمحاولات المرفوضة. الأحدث في الأعلى؛ اضغط على اسم العميل المحتمل لفتحه. لا يمكن حذف السجلات أو تعديلها.",
   "logs.filter.user": "المستخدم",

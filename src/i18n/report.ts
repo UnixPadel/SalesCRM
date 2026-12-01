@@ -72,6 +72,8 @@ export const REPORT_DICT = {
     "Warning tag: {never} or more never-reached leads, or {overdue} or more overdue tasks. Contacts are the records logged this week.",
   ],
   "reports.tab.lostCheck": ["Kayıp kontrolü", "Loss check"],
+  "reports.tab.logs": ["Loglar (Hareketler)", "Logs (Activity)"],
+  "reports.tab.mail": ["Mail Gönderimleri", "Sent mail"],
   "reports.response.lede": [
     "Lead'in gelişinden ilk temasın sisteme girildiği ana kadar geçen süre, satışçı bazında.",
     "Time from a lead's arrival until its first contact was entered in the system, per salesperson.",

@@ -33,6 +33,31 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-01-9",
+    date: "2026-12-01",
+    audience: "managers",
+    items: {
+      tr: [
+        {
+          title: "Loglar ve mailler Raporlar'da",
+          text: "Loglar (Hareketler) ve Mail Gönderimleri artık Raporlar'da, Kayıp kontrolü sekmesinin yanında da açılır.",
+        },
+      ],
+      en: [
+        {
+          title: "Logs and sent mail in Reports",
+          text: "Logs (Activity) and Sent mail now also open in Reports, next to the Loss check tab.",
+        },
+      ],
+      ar: [
+        {
+          title: "السجلات والبريد في التقارير",
+          text: "تُفتح السجلات (الحركات) والبريد المرسل الآن أيضًا في التقارير، بجانب تبويب فحص الخسائر.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-01-8",
     date: "2026-12-01",
     audience: "managers",

@@ -10,6 +10,8 @@ import { SummaryReport } from "./report/SummaryReport";
 import { ResponseReport } from "./report/ResponseReport";
 import { LostCheckReport } from "./report/LostCheckReport";
 import { TeamReport } from "./report/TeamReport";
+import { LogsTab } from "./admin/LogsTab";
+import { MailStatsTab } from "./admin/MailStatsTab";
 import { setHashParams } from "../router";
 import { useCrm } from "../state/CrmContext";
 
@@ -17,16 +19,18 @@ const MONTH_OPTIONS = [6, 12, 24] as const;
 const PERIOD_KEY = "unixcrm.v2.reportMonths";
 const TAB_KEY = "unixcrm.v2.reportTab";
 
-type ReportTab = "stage" | "team" | "summary" | "response" | "lostCheck";
+type ReportTab = "stage" | "team" | "summary" | "response" | "lostCheck" | "logs" | "mail";
 
 /**
  * Raporlar (Faz 7g): "Aşama raporu" (Faz 6c), "Özet rapor" (Excel ÖZET RAPOR'un karşılığı), "İlk yanıt süresi" (A5)
  * ve yalnız yöneticiye "Ekip" (lead dağılımı, haftalık mail, karne) ile "Kayıp kontrolü" (A4).
+ * Kayıp kontrolünün yanında (2026-12-01) "Loglar (Hareketler)" ve "Mail Gönderimleri": Yönetim panelindeki aynı
+ * sekmeler; görme izni yine kişi bazında (`seesLogs`, `seesMailStats`), yönetici rolü tek başına yetmez.
  * `#/reports?tab=summary`; son sekme tarayıcıda hatırlanır.
  */
 export function ReportsPage({ params }: { params: URLSearchParams }) {
   const { t } = useLang();
-  const { isAdmin, isViewer } = useCrm();
+  const { isAdmin, isViewer, user } = useCrm();
   const manager = isAdmin || isViewer;
   const tabs: ReportTab[] = [
     "stage",
@@ -34,6 +38,8 @@ export function ReportsPage({ params }: { params: URLSearchParams }) {
     "summary",
     "response",
     ...(manager ? (["lostCheck"] as const) : []),
+    ...(user?.seesLogs === true ? (["logs"] as const) : []),
+    ...(user?.seesMailStats === true ? (["mail"] as const) : []),
   ];
   const remembered = (() => {
     try {
@@ -70,6 +76,11 @@ export function ReportsPage({ params }: { params: URLSearchParams }) {
       </div>
       {tab === "stage" ? (
         <StageReport />
+      ) : tab === "logs" ? (
+        // Başlığı kendi bölüm başlığında (SectionHead); ikinci kez yazılmaz.
+        <LogsTab lead="" />
+      ) : tab === "mail" ? (
+        <MailStatsTab />
       ) : (
         <>
           <h1 className="pl-title">{t(`reports.tab.${tab}`)}</h1>
