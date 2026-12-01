@@ -62,6 +62,38 @@
         "--set=PGLITE_DIR=server/data/pglite-web-pull-smoke"
       ],
       "port": 5173
+    },
+    {
+      "name": "crm-pano-test",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/dev.mjs",
+        "--dev-login=test1234",
+        "--set=DATABASE_URL=",
+        "--set=POSTGRESQL_ADDON_URI=",
+        "--set=API_PORT=8797",
+        "--set=VITE_PORT=5183",
+        "--set=PGLITE_DIR=C:/Users/LENOVO~1/AppData/Local/Temp/claude/6e921daaccfa7f0e/76d71a63-9fdf-488d-b572-cad981d85e1a/scratchpad/pglite-test"
+      ],
+      "port": 5183,
+      "autoPort": false
+    },
+    {
+      "name": "crm-ekip-raporu",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/dev.mjs",
+        "--dev-login=test1234",
+        "--set=DATABASE_URL=",
+        "--set=POSTGRESQL_ADDON_URI=",
+        "--set=API_PORT=8798",
+        "--set=VITE_PORT=5184",
+        "--set=MAIL_STATS_ENABLED=0",
+        "--set=CRM_MAIL_STATS_VIEWERS=elshan",
+        "--set=PGLITE_DIR=C:/Users/LENOVO~1/AppData/Local/Temp/claude/8ea2f36a2274ef19/df738fd7-22ff-4e47-ab95-db0572ace479/scratchpad/pglite-ekip"
+      ],
+      "port": 5184,
+      "autoPort": false
     }
   ]
 }

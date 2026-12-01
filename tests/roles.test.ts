@@ -84,9 +84,9 @@ describe("pazarlama rolü (CRM_MARKETING_USERS)", () => {
 });
 
 describe("kampanya görünürlüğü (2026-11-20)", () => {
-  it("varsayılan liste: admin, eraymarcadm, elshan.rasulov; ad, e-posta ya da kimlikle eşleşir", () => {
+  it("varsayılan liste: admin, eraymarcadm, elshan.rasulov, andrii; ad, e-posta ya da kimlikle eşleşir", () => {
     const v = campaignViewers({});
-    expect([...v].sort()).toEqual(["admin", "elshan.rasulov", "eraymarcadm"]);
+    expect([...v].sort()).toEqual(["admin", "andrii", "elshan.rasulov", "eraymarcadm"]);
     expect(seesCampaign({ login: "ElShan.Rasulov" }, v)).toBe(true);
     expect(seesCampaign({ id: "admin", login: "admin" }, v)).toBe(true);
     expect(seesCampaign({ id: "51", login: "amro", email: "amro@unixpadel.com" }, v)).toBe(false);
@@ -102,9 +102,9 @@ describe("kampanya görünürlüğü (2026-11-20)", () => {
     expect(actorFromSession({ userId: "7", role: "rep" })?.seesCampaign).toBe(false);
   });
 
-  it("işlem günlüğü (Loglar): varsayılan admin ve elshan.rasulov; CRM_LOG_VIEWERS değiştirir; izin aktöre geçer", () => {
+  it("işlem günlüğü (Loglar): varsayılan admin, elshan.rasulov ve andrii; CRM_LOG_VIEWERS değiştirir; izin aktöre geçer", () => {
     const v = logViewers({});
-    expect([...v].sort()).toEqual(["admin", "elshan.rasulov"]);
+    expect([...v].sort()).toEqual(["admin", "andrii", "elshan.rasulov"]);
     expect(seesCampaign({ login: "Elshan.Rasulov" }, v)).toBe(true);
     // Yerel Admin hesabı (kimlik "admin", giriş e-postayla da olabilir) ve tablodaki admin kullanıcısı (giriş adı "admin").
     expect(seesCampaign({ id: "admin", login: "admin@unixpadel.com" }, v)).toBe(true);
@@ -125,9 +125,9 @@ describe("kampanya görünürlüğü (2026-11-20)", () => {
     expect(sessionSees("rep", ids, logViewers({ CRM_LOG_VIEWERS: "mehmet" }))).toBe(true);
   });
 
-  it("mail gönderim raporu: yalnız admin ve elshan.rasulov; yönetici rolü tek başına yetmez (2026-11-27)", () => {
+  it("mail gönderim raporu: yalnız admin, elshan.rasulov ve andrii; yönetici rolü tek başına yetmez (2026-11-27)", () => {
     const v = mailStatsViewers({});
-    expect([...v].sort()).toEqual(["admin", "elshan.rasulov"]);
+    expect([...v].sort()).toEqual(["admin", "andrii", "elshan.rasulov"]);
     expect(seesCampaign({ id: "41", login: "Elshan.Rasulov", email: "elshan@unixpadel.com" }, v)).toBe(true);
     // Yerel Admin hesabı ve tablodaki admin kullanıcısı.
     expect(seesCampaign({ id: "admin", login: "admin@unixpadel.com" }, v)).toBe(true);

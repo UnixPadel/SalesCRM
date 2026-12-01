@@ -44,7 +44,7 @@ export function sessionRole(baseRole, ids, marketing) {
  * @param {Record<string, string | undefined>} env
  */
 export function campaignViewers(env = process.env) {
-  const raw = env.CRM_CAMPAIGN_VIEWERS ?? "admin,eraymarcadm,elshan.rasulov";
+  const raw = env.CRM_CAMPAIGN_VIEWERS ?? "admin,eraymarcadm,elshan.rasulov,andrii";
   return new Set(
     String(raw)
       .split(",")
@@ -75,7 +75,7 @@ export function seesCampaign(ids, viewers) {
  * @param {Record<string, string | undefined>} env
  */
 export function logViewers(env = process.env) {
-  const raw = env.CRM_LOG_VIEWERS ?? "admin,elshan.rasulov";
+  const raw = env.CRM_LOG_VIEWERS ?? "admin,elshan.rasulov,andrii";
   return new Set(
     String(raw)
       .split(",")
@@ -88,11 +88,11 @@ export function logViewers(env = process.env) {
  * Mail gönderim raporunu (Yönetim > Mail Gönderimleri: satis@, export3@… hesaplarından haftada kaç mail kime gitti)
  * görebilenler (2026-11-27). Kişi bazında: CRM_MAIL_STATS_VIEWERS (virgülle: kullanıcı adı, e-posta ya da KullaniciID).
  * Loglar'dan farkı: yönetici rolü tek başına YETMEZ; kontrol yalnız `seesCampaign(ids, mailStatsViewers())` ile yapılır
- * (sessionSees değil). Değişken tanımlı değilse varsayılan: admin (yerel Admin ve tablodaki admin) ve elshan.rasulov.
+ * (sessionSees değil). Değişken tanımlı değilse varsayılan: admin (yerel Admin ve tablodaki admin), elshan.rasulov ve andrii (2026-12-01).
  * @param {Record<string, string | undefined>} env
  */
 export function mailStatsViewers(env = process.env) {
-  const raw = env.CRM_MAIL_STATS_VIEWERS ?? "admin,elshan.rasulov";
+  const raw = env.CRM_MAIL_STATS_VIEWERS ?? "admin,elshan.rasulov,andrii";
   return new Set(
     String(raw)
       .split(",")
