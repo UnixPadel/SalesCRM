@@ -78,7 +78,8 @@ describe("temas kaydı (Postgres)", () => {
       }),
     );
     const detail = unwrap(await sp.queries.get(l.id, REP));
-    expect(detail.lead).toMatchObject({ currentStage: "CONTACTED", customerStatus: "interested" });
+    // İlgili → Üzerinde çalışılıyor (2026-12-01).
+    expect(detail.lead).toMatchObject({ currentStage: "QUALIFIED", customerStatus: "interested" });
     expect(detail.lead.contact).toMatchObject({ state: "contacted", replied: true, lastType: "whatsapp" });
     expect(detail.contactLogs.map((c) => c.id)).toEqual([r.logId]);
     expect(detail.undo.contactLogId).toBe(r.logId);

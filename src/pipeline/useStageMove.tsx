@@ -14,6 +14,7 @@ import { displayCurrency } from "../state/currency";
 import { PipelineError, pipelineApi } from "./api";
 import { uploadAll } from "./attachments/attachmentApi";
 import { FilePicker } from "./attachments/FilePicker";
+import { contactApi } from "./contact/contactApi";
 import { stageEvidenceRule } from "./contact/dialogState";
 import { useErrorText } from "./hooks";
 import {
@@ -168,9 +169,9 @@ export function useStageMove(
         fileBtn.current?.focus();
       }
     };
-    const confirm = async (body: ChangeStageBody) => {
+    const confirm = async (body: ChangeStageBody): Promise<boolean> => {
       tryFile();
-      if (missingFile) return;
+      if (missingFile) return false;
       const full: ChangeStageBody = pending.needContact
         ? {
             ...body,
@@ -178,7 +179,9 @@ export function useStageMove(
           }
         : body;
       // Sunucu temas isterse `submit` pencereyi alanlarla yeniden açar; o zaman kapatılmaz.
-      if (await submit(pending.lead, full, files)) close();
+      const done = await submit(pending.lead, full, files);
+      if (done) close();
+      return done;
     };
     const contactFields = pending.needContact ? (
       <StageContactFields channels={ref.contactChannels} value={contact} disabled={saving} onChange={setContact} />
@@ -215,13 +218,26 @@ export function useStageMove(
     else if (pending.target === "QUALIFIED")
       dialog = (
         <QualifiedDialog
-          questions={ref.qualificationQuestions}
+          statuses={ref.customerStatuses
+            .map((x) => x.code)
+            .filter((c) => ref.contactRules.statusStages[c] === "QUALIFIED")}
+          initialStatus={pending.lead.customerStatus}
           currencies={currencies}
           saving={saving}
           extra={extra}
           onTry={tryFile}
           onCancel={close}
-          onConfirm={confirm}
+          onConfirm={(body, status) => {
+            const lead = pending.lead;
+            // Üzerinde çalışılıyor müşteri durumuyla gelir (2026-12-01): aşama geçince durum da yazılır.
+            void confirm(body).then((ok) => {
+              if (!ok || lead.customerStatus === status) return;
+              contactApi
+                .setStatus(lead.id, status)
+                .then(onChanged)
+                .catch((e) => toast(errText(e), { bad: true }));
+            });
+          }}
         />
       );
     else if (pending.target === "PROPOSAL")

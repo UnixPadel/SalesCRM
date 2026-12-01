@@ -15,6 +15,8 @@ import {
   isHotLead,
   isInstallSite,
   isInstallTimeline,
+  STATUS_STAGE_RULES,
+  stageForStatus,
   timelineHeat,
 } from "./leadProfile";
 import { STAGE_CODES } from "./stage";
@@ -64,6 +66,26 @@ describe("kod listeleri (§3.2 sırası)", () => {
   ] as const)("kod denetçisi listedeki her kodu kabul eder, başkasını etmez (%#)", (guard, list) => {
     for (const c of list) expect(guard(c)).toBe(true);
     for (const bad of ["", "INTERESTED", "x", null, undefined, 1, {}]) expect(guard(bad)).toBe(false);
+  });
+});
+
+describe("müşteri durumu → pano (2026-12-01, ADR-0017)", () => {
+  it("olumlu dört durum Üzerinde çalışılıyor'a taşır; İlgisiz taşımaz", () => {
+    expect(STATUS_STAGE_RULES).toEqual({
+      interested: "QUALIFIED",
+      project_phase: "QUALIFIED",
+      collecting_prices: "QUALIFIED",
+      buyer_ready: "QUALIFIED",
+    });
+  });
+
+  it("yalnız ileri: Yeni lead ve İletişim kuruldu'dan geçer; Üzerinde çalışılıyor ve ilerisinde, kapanmışta ve durum yokken hiçbir şey olmaz", () => {
+    for (const stage of STAGE_CODES) {
+      const expected = stage === "NEW" || stage === "CONTACTED" ? "QUALIFIED" : null;
+      expect(stageForStatus("interested", stage)).toBe(expected);
+      expect(stageForStatus("not_interested", stage)).toBeNull();
+      expect(stageForStatus(null, stage)).toBeNull();
+    }
   });
 });
 

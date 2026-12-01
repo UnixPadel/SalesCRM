@@ -21,7 +21,10 @@ export interface StageChangeRequest {
   lostNote?: string | null;
   /** Arayüzden gelen LOST isteğinde açıklama zorunludur (A4); içe aktarım ve eski kayıt taşıma bunu vermez. */
   requireLostNote?: boolean;
-  /** QUALIFIED için zorunlu; üçü de "evet". */
+  /**
+   * QUALIFIED (Üzerinde çalışılıyor) için isteğe bağlı (2026-12-01, ADR-0017; önce zorunluydu). Verildiyse üçü de
+   * yanıtlanmış ve "evet" olmalı.
+   */
   qualificationAnswers?: Partial<Record<string, boolean>> | null;
   /** QUALIFIED ayrıntıları (bütçe, proje yeri, kurulum zamanı); verildiyse doğrulanır. */
   qualificationDetails?: unknown;
@@ -116,7 +119,9 @@ export function planStageChange(req: StageChangeRequest): Result<StageChangePlan
     target.lostNote = note || null;
   }
 
-  if (to === "QUALIFIED") {
+  const answered =
+    !!req.qualificationAnswers && Object.values(req.qualificationAnswers).some((v) => typeof v === "boolean");
+  if (to === "QUALIFIED" && answered) {
     const check = checkQualification(req.qualificationAnswers);
     if (check.status === "incomplete") {
       return err(
@@ -135,6 +140,8 @@ export function planStageChange(req: StageChangeRequest): Result<StageChangePlan
       );
     }
     target.qualificationAnswers = normalizeAnswers(req.qualificationAnswers ?? {});
+  }
+  if (to === "QUALIFIED") {
     const given = req.qualificationDetails !== null && req.qualificationDetails !== undefined;
     if (given || req.requireQualificationDetails) {
       const details = parseQualificationDetails(req.qualificationDetails);

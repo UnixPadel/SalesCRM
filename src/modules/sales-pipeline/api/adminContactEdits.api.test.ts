@@ -76,7 +76,8 @@ describe("temas kaydı silme", () => {
       reason: "yanlış lead",
     });
     expect(del.status).toBe(200);
-    expect(del.body).toEqual({ deleted: true, stageUndone: false, stageKept: false });
+    // İlk temas lead'i İletişim kuruldu'ya taşımıştı (2026-12-01); pencere içinde silme aşamayı da geri alır.
+    expect(del.body).toEqual({ deleted: true, stageUndone: true, stageKept: false });
     const d = await detail(id);
     expect(d.activities).toHaveLength(0);
     expect(d.contactLogs).toHaveLength(0);

@@ -7,6 +7,7 @@ import { pipelineApi } from "../api";
 import { extraAnswerRows } from "../extraAnswersView";
 import { useErrorText, useNow, useReference } from "../hooks";
 import { contactApi } from "./contactApi";
+import { useStatusChange } from "./useStatusChange";
 import { courtLine, dateText, daysAgo, productNamesOf, warningText } from "./trackingView";
 
 /**
@@ -117,28 +118,21 @@ export function CustomerStatusField({
   lead,
   canSet,
   onSaved,
+  onLost,
 }: {
   lead: LeadDto;
   canSet: boolean;
   onSaved: (l: LeadDto) => void;
+  /** "İlgisiz" seçilince Kaybedildi penceresini açar (2026-12-01). */
+  onLost?: (l: LeadDto) => void;
 }) {
   const { t } = useLang();
   const { ref } = useReference();
-  const { toast, isAdmin } = useCrm();
-  const errText = useErrorText();
-  const [busy, setBusy] = useState(false);
-  const save = async (v: string) => {
-    setBusy(true);
-    try {
-      const l = await contactApi.setStatus(lead.id, v || null);
-      toast(t("customerStatus.saved"));
-      onSaved(l);
-    } catch (e) {
-      toast(errText(e), { bad: true });
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { isAdmin } = useCrm();
+  // Olumlu durum lead'i Üzerinde çalışılıyor'a taşır (2026-12-01); akış liste hücresiyle ortak.
+  const status = useStatusChange(ref, onSaved, onLost);
+  const busy = status.busy;
+  const save = (v: string) => status.change(lead as LeadDto & Partial<Pick<LeadListDto, "contact">>, v || null);
   return (
     <div className="panel" aria-labelledby="st-h">
       <h2 className="sec-h" id="st-h">
@@ -167,6 +161,7 @@ export function CustomerStatusField({
           <p className="field-h">{t("customerStatus.ownerOnly")}</p>
         </>
       )}
+      {status.dialog}
     </div>
   );
 }

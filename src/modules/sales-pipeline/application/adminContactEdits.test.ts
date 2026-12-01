@@ -61,7 +61,8 @@ describe("DeleteContactLog", () => {
     expect(out).toEqual({ deleted: true, stageUndone: false, stageKept: true });
     expect(h.uow.state.contactLogs).toHaveLength(0);
     expect(h.uow.state.activities).toHaveLength(0);
-    expect(h.uow.state.leads[0]).toMatchObject({ customerStatus: null, currentStage: "CONTACTED" });
+    // İlgili lead'i Üzerinde çalışılıyor'a taşımıştı (2026-12-01); süre geçtiği için aşama kalır.
+    expect(h.uow.state.leads[0]).toMatchObject({ customerStatus: null, currentStage: "QUALIFIED" });
     expect(log.rows.at(-1)).toMatchObject({
       action: "contact.deleted",
       actorUserId: "admin",
@@ -144,7 +145,8 @@ describe("UpdateActivity: tamamlanmış temas (yalnız yönetici)", () => {
     });
     expect(h.uow.state.activities.find((a) => a.id === r.activity.id)).toMatchObject({ type: "whatsapp", doneAt: at });
     expect(h.uow.state.activities.find((a) => a.id === r.next!.id)?.doneAt).toBeNull();
-    expect(h.uow.state.leads[0]?.currentStage).toBe("NEW");
+    // İlk temas İletişim kuruldu'ya taşımıştı (2026-12-01); düzeltme aşamaya dokunmaz.
+    expect(h.uow.state.leads[0]?.currentStage).toBe("CONTACTED");
     expect(log.rows.at(-1)).toMatchObject({
       action: "contact.updated",
       details: { type: "whatsapp", outcome: "reply_received", fields: ["type", "outcome", "resultNote", "doneAt"] },

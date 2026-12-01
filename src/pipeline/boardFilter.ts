@@ -17,6 +17,11 @@ export interface BoardFilter {
   hot: boolean;
   /** Faz 7g: kontrol edilmemiş veri uyarısı (yalnız yönetici). */
   warning: boolean;
+  /**
+   * "Eskileri göster" (2026-12-01): eski Kazanıldı / Kaybedildi de gelir, uyuyanlar katlanmaz. Süzgeç değil görünüm
+   * anahtarıdır: "N filtre" sayısına girmez, "Filtreleri temizle" onu kapatmaz; yine de hatırlanır.
+   */
+  old: boolean;
 }
 
 export const SOURCES = ["meta_form", "google_form", "web_form", "manual", "import"] as const;
@@ -28,13 +33,15 @@ export const EMPTY_FILTER: BoardFilter = {
   never: false,
   hot: false,
   warning: false,
+  old: false,
 };
 const STORAGE_KEY = "unixcrm.v2.boardFilter";
 
 /** Etkin filtre sayısı ("3 filtre · Filtreleri temizle"). */
 export const filterCount = (f: BoardFilter) =>
   [f.owner, f.country, f.source, f.rotting, f.never, f.hot, f.warning].filter(Boolean).length;
-export const isEmptyFilter = (f: BoardFilter) => filterCount(f) === 0;
+/** Hatırlanacak bir şey yok: süzgeç yok ve "Eskileri göster" kapalı. */
+export const isEmptyFilter = (f: BoardFilter) => filterCount(f) === 0 && !f.old;
 
 export function filterFromParams(p: URLSearchParams): BoardFilter {
   const country = (p.get("country") ?? "").trim().toUpperCase();
@@ -47,6 +54,7 @@ export function filterFromParams(p: URLSearchParams): BoardFilter {
     never: p.get("contact") === "never",
     hot: p.get("hot") === "1",
     warning: p.get("warning") === "1",
+    old: p.get("old") === "1",
   };
 }
 
@@ -59,12 +67,13 @@ export function filterToParams(f: BoardFilter): URLSearchParams {
   if (f.never) p.set("contact", "never");
   if (f.hot) p.set("hot", "1");
   if (f.warning) p.set("warning", "1");
+  if (f.old) p.set("old", "1");
   return p;
 }
 
 /** URL'de filtre ya da `from` varsa hatırlanan uygulanmaz (görünüm anahtarları sayılmaz) [U-B1a]. */
 export function hasFilterParams(p: URLSearchParams): boolean {
-  return ["owner", "country", "source", "rotting", "contact", "hot", "warning", "from"].some((k) => p.has(k));
+  return ["owner", "country", "source", "rotting", "contact", "hot", "warning", "old", "from"].some((k) => p.has(k));
 }
 
 export function rememberFilter(f: BoardFilter): void {

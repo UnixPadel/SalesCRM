@@ -25,11 +25,13 @@ export function qualificationProblems(d: {
 }
 
 /**
- * Üç soru; her "evet" cevabında ayrıntısı zorunludur (2026-11-19): bütçe tutarı ve para birimi, proje yeri, kurulum
- * için kaç ay içinde ya da hangi ay.
+ * Üzerinde çalışılıyor (2026-12-01, ADR-0017): müşterinin durumu sorulur (olumlu durumlar; lead'in durumu yoksa "İlgili"
+ * önseçili). Üç soru kalktı; bütçe, proje yeri ve kurulum zamanı isteğe bağlıdır, yazılırsa üçü birlikte (sunucu aynı
+ * kuralı uygular).
  */
 export function QualifiedDialog({
-  questions,
+  statuses,
+  initialStatus,
   currencies,
   saving,
   extra,
@@ -37,7 +39,9 @@ export function QualifiedDialog({
   onCancel,
   onConfirm,
 }: {
-  questions: string[];
+  /** Lead'i Üzerinde çalışılıyor yapan durumlar (`contactRules.statusStages`). */
+  statuses: string[];
+  initialStatus: string | null;
   currencies: string[];
   saving: boolean;
   /** Pencerenin altına eklenen bölüm (dosya ekleme). */
@@ -45,30 +49,42 @@ export function QualifiedDialog({
   /** Onaya basılınca pencerenin kendi denetiminden önce çağrılır: dosya hatası alan hatalarıyla birlikte görünür. */
   onTry?: () => void;
   onCancel: () => void;
-  onConfirm: (body: ChangeStageBody) => void;
+  onConfirm: (body: ChangeStageBody, status: string) => void;
 }) {
   const { t } = useLang();
-  const [answers, setAnswers] = useState<Record<string, boolean>>({});
+  const [status, setStatus] = useState(
+    initialStatus && statuses.includes(initialStatus) ? initialStatus : (statuses[0] ?? "interested"),
+  );
   const [tried, setTried] = useState(false);
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState(currencies[0] ?? "EUR");
   const [site, setSite] = useState("");
   const [months, setMonths] = useState("");
   const [month, setMonth] = useState("");
-  const allYes = questions.every((q) => answers[q] === true);
-  const anyNo = questions.some((q) => answers[q] === false);
-  const problems = qualificationProblems({ amount, site, months, month });
+  const anyDetail = !!(amount.trim() || site.trim() || months.trim() || month);
+  const problems = anyDetail ? qualificationProblems({ amount, site, months, month }) : [];
   const bad = (f: "budget" | "site" | "install") => tried && problems.includes(f);
   const now = new Date();
   const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
-  const detail = (q: string) => {
-    if (answers[q] !== true) return null;
-    if (q === "budget_approved")
-      return (
+  return (
+    <Modal title={t("dialog.qualified.title")} onClose={onCancel}>
+      <p className="lede">{t("dialog.qualified.lede")}</p>
+      <Field label={t("customerStatus.label")}>
+        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-required="true">
+          {statuses.map((s) => (
+            <option key={s} value={s}>
+              {t(`customerStatus.${s}`)}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <fieldset className="qa-list">
+        <legend className="field-l">{t("dialog.qualified.details")}</legend>
         <MoneyFields
           currencies={currencies}
           amountLabel={t("qual.budget")}
+          amountBadge={t("form.notRequired")}
           amount={amount}
           currency={currency}
           error={bad("budget") ? t("qual.err.budget") : ""}
@@ -76,112 +92,79 @@ export function QualifiedDialog({
           onAmount={setAmount}
           onCurrency={setCurrency}
         />
-      );
-    if (q === "site_known")
-      return (
-        <Field label={t("qual.site")} error={bad("site") ? t("qual.err.site") : ""} errorId="qual-site-err">
+        <Field
+          label={t("qual.site")}
+          badge={t("form.notRequired")}
+          error={bad("site") ? t("qual.err.site") : ""}
+          errorId="qual-site-err"
+        >
           <input
             value={site}
             maxLength={200}
-            aria-required="true"
             placeholder={t("qual.sitePh")}
             onChange={(e) => setSite(e.target.value)}
           />
         </Field>
-      );
-    if (q === "install_within_12m")
-      return (
-        <>
-          <div className="won-row">
-            <Field label={t("qual.installMonths")}>
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={12}
-                step={1}
-                value={months}
-                onChange={(e) => {
-                  setMonths(e.target.value);
-                  if (e.target.value) setMonth("");
-                }}
-              />
-            </Field>
-            <Field label={t("qual.installMonth")}>
-              <input
-                type="month"
-                min={thisMonth}
-                value={month}
-                onChange={(e) => {
-                  setMonth(e.target.value);
-                  if (e.target.value) setMonths("");
-                }}
-              />
-            </Field>
-          </div>
-          {bad("install") && (
-            <p className="field-err" role="alert" id="qual-install-err">
-              {t("qual.err.install")}
-            </p>
-          )}
-        </>
-      );
-    return null;
-  };
-
-  return (
-    <Modal title={t("dialog.qualified.title")} onClose={onCancel}>
-      <p className="lede">{t("dialog.qualified.lede")}</p>
-      <div className="qa-list">
-        {questions.map((q) => (
-          <div key={q} className="qa-block">
-            <fieldset className="qa">
-              <legend>{t(`q.${q}`)}</legend>
-              <div className="seg" role="radiogroup">
-                {[true, false].map((v) => (
-                  <label key={String(v)} className={"seg-opt" + (answers[q] === v ? " on" : "")}>
-                    <input
-                      type="radio"
-                      name={q}
-                      checked={answers[q] === v}
-                      onChange={() => setAnswers((a) => ({ ...a, [q]: v }))}
-                    />
-                    {v ? t("common.yes") : t("common.no")}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            {detail(q)}
-          </div>
-        ))}
-      </div>
-      {tried && !allYes && (
-        <p className="field-err" role="alert">
-          {t("dialog.qualified.notAll")}
-        </p>
-      )}
+        <div className="won-row">
+          <Field label={t("qual.installMonths")} badge={t("form.notRequired")}>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={12}
+              step={1}
+              value={months}
+              onChange={(e) => {
+                setMonths(e.target.value);
+                if (e.target.value) setMonth("");
+              }}
+            />
+          </Field>
+          <Field label={t("qual.installMonth")} badge={t("form.notRequired")}>
+            <input
+              type="month"
+              min={thisMonth}
+              value={month}
+              onChange={(e) => {
+                setMonth(e.target.value);
+                if (e.target.value) setMonths("");
+              }}
+            />
+          </Field>
+        </div>
+        {bad("install") && (
+          <p className="field-err" role="alert" id="qual-install-err">
+            {t("qual.err.install")}
+          </p>
+        )}
+      </fieldset>
       {extra}
       <div className="modal-actions">
         <Button onClick={onCancel}>{t("common.cancel")}</Button>
         <Button
           variant="pri"
           loading={saving}
-          disabled={anyNo}
           onClick={() => {
             onTry?.();
             setTried(true);
-            if (!allYes || problems.length) return;
-            onConfirm({
-              target: "QUALIFIED",
-              qualificationAnswers: answers,
-              qualificationDetails: {
-                budgetAmount: parseAmount(amount),
-                budgetCurrency: currency,
-                site: site.trim(),
-                installMonths: months.trim() ? Number(months) : null,
-                installMonth: months.trim() ? null : month,
+            if (problems.length) return;
+            onConfirm(
+              {
+                target: "QUALIFIED",
+                ...(anyDetail
+                  ? {
+                      qualificationDetails: {
+                        budgetAmount: parseAmount(amount),
+                        budgetCurrency: currency,
+                        site: site.trim(),
+                        installMonths: months.trim() ? Number(months) : null,
+                        installMonth: months.trim() ? null : month,
+                      },
+                    }
+                  : {}),
               },
-            });
+              status,
+            );
           }}
         >
           {t("dialog.qualified.confirm")}
@@ -197,6 +180,7 @@ export type MoneyValue = { amount: number; currency: string };
 function MoneyFields({
   currencies,
   amountLabel,
+  amountBadge,
   amount,
   currency,
   error,
@@ -207,6 +191,8 @@ function MoneyFields({
   currencies: string[];
   /** Tutar alanının etiketi; verilmezse "Tutar". */
   amountLabel?: string;
+  /** Tutar etiketinin rozeti (ör. "Zorunlu değil"). */
+  amountBadge?: string;
   amount: string;
   currency: string;
   error: string;
@@ -217,7 +203,7 @@ function MoneyFields({
   const { t } = useLang();
   return (
     <div className="won-row">
-      <Field label={amountLabel ?? t("dialog.won.amount")} error={error} errorId={errorId}>
+      <Field label={amountLabel ?? t("dialog.won.amount")} badge={amountBadge} error={error} errorId={errorId}>
         <input
           type="number"
           inputMode="decimal"

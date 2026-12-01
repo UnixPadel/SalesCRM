@@ -218,7 +218,7 @@ export const LIST_DICT = {
   "list.col.products": ["Ürünler", "Products"],
   "list.col.warn": ["Uyarılar", "Warnings"],
   "board.quick.never": ["Hiç ulaşılmamış", "Never reached"],
-  "board.quick.hot": ["Sıcak", "Hot"],
+  "board.quick.hot": ["3 ayda kurulum", "Install in 3 months"],
   "board.quick.warning": ["Uyarılı", "With warnings"],
   "board.lastContact": ["Son temas {d}", "Last contact {d}"],
   "board.nextAt": ["Takip: {d}", "Follow-up: {d}"],

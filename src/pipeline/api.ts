@@ -78,6 +78,8 @@ export const pipelineApi = {
       hot?: boolean | undefined;
       warning?: boolean | undefined;
       includeTest?: boolean | undefined;
+      /** "Eskileri göster" (2026-12-01). */
+      old?: boolean | undefined;
     } = {},
   ) => {
     const qs = new URLSearchParams();
@@ -89,6 +91,7 @@ export const pipelineApi = {
     if (p.hot) qs.set("hot", "1");
     if (p.warning) qs.set("warning", "1");
     if (p.includeTest) qs.set("includeTest", "1");
+    if (p.old) qs.set("old", "1");
     const s = qs.toString();
     return call<BoardDto>("GET", "/board" + (s ? "?" + s : ""));
   },

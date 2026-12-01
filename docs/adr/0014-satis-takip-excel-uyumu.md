@@ -22,6 +22,8 @@ Kararlar iş emrindeki D numaralarıyla:
 1. **D1 — Müşteri durumu ayrı alandır.** `leads.customer_status` (5 kod; NULL = "Durum girilmedi") müşterinin kendi
    sürecidir, aşamayı değiştirmez. Ayrı komutla yazılır (`SetCustomerStatus`; `LeadFields`'ta değildir): yönetici, lead'in
    sahibi satışçı ve havuz lead'inde satışçı (lead ona atanır). Çelişki (ör. "İlgisiz" ve açık aşama) bilgi uyarısıdır.
+   **Ek (2026-12-01, ADR-0017):** arayüzden seçilen olumlu durum (İlgili, Proje aşamasında, Fiyat toplama, Alıcı hazır)
+   lead'i Working on it'e (QUALIFIED) ileri taşır; yalnız ileri, içe aktarma ve Excel eşitlemesi hariç (D10).
 2. **D2 — Tek eylem "Temas kaydet"; temas = tamamlanmış aktivite, kanal = aktivite türü.** Tür listesine `whatsapp` ve
    `other` eklenir (`call` = GSM araması, ekranda "Telefon"). Tamamlanmış satır `outcome` (6 kod), `customer_replied`,
    `result_note`, `done_by_user_id` ve `date_estimated` taşır. Excel'in H–M (mail/WhatsApp atıldı, dönüş + tarih),

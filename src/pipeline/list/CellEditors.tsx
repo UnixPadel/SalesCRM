@@ -15,6 +15,7 @@ import { pipelineApi } from "../api";
 import { ProductPrefsForm, WarningsPanel } from "../contact/LeadSections";
 import type { LogContactOpen } from "../contact/LogContactDialog";
 import { useLogContact } from "../contact/useLogContact";
+import { useStatusChange } from "../contact/useStatusChange";
 import { useErrorText, useReference } from "../hooks";
 import { LeadContactForm } from "../LeadContactForm";
 import { LeadFieldsForm } from "../LeadFieldsForm";
@@ -25,6 +26,8 @@ export interface CellEditorsApi {
   log: (o: LogContactOpen) => void;
   quick: (leadId: string, type: ActivityTypeDto, outcome: ActivityOutcomeDto) => Promise<void>;
   moveStage: (lead: LeadListDto, target: StageCodeDto) => void;
+  /** Müşteri durumu (2026-12-01): olumlu durum Üzerinde çalışılıyor'a taşır; İlgisiz Kaybedildi penceresini açar. */
+  setStatus: (lead: LeadListDto, status: string | null) => void;
   form: (form: CellForm, leadId: string) => void;
 }
 
@@ -55,6 +58,11 @@ export const CellEditors = forwardRef<CellEditorsApi, { onChanged: OnChanged }>(
     // Kazanıldı penceresi son teklif tutarıyla açılır; aşama hücresi her zaman liste satırı verir.
     lastValue: (l) => (l as LeadListDto).value,
   });
+  const status = useStatusChange(
+    ref,
+    (l) => onChanged(l.id, l),
+    (l) => move(l, "LOST"),
+  );
   const [editor, setEditor] = useState<{ form: CellForm; lead: LeadListDto } | null>(null);
   const seq = useRef(0);
 
@@ -88,14 +96,16 @@ export const CellEditors = forwardRef<CellEditorsApi, { onChanged: OnChanged }>(
         }
         move(lead, target);
       },
+      setStatus: status.change,
     }),
-    [openDialog, quick, openForm, move],
+    [openDialog, quick, openForm, move, status.change],
   );
 
   return (
     <>
       {contact.dialog}
       {stageDialog}
+      {status.dialog}
       {editor && (
         <FormEditor
           key={`${editor.form}:${editor.lead.id}`}

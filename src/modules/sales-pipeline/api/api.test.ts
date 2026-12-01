@@ -684,19 +684,20 @@ describe("actorFromSession", () => {
 describe("Nitelikli ayrıntıları", () => {
   const YES = { budget_approved: true, site_known: true, install_within_12m: true };
 
-  it("POST /stage QUALIFIED: bütçe, proje yeri ve kurulum zamanı zorunlu; kaydedilir ve detayda okunur", async () => {
+  it("POST /stage QUALIFIED (Üzerinde çalışılıyor): ayrıntılar isteğe bağlı; verilirse üçü birlikte, kaydedilir", async () => {
     const created = await call<{ lead: LeadDto }>("rep1", "POST", "/api/pipeline/leads", {
       fullName: "Nitelik Deneme",
       email: "nitelik@example.com",
     });
     const path = `/api/pipeline/leads/${created.body.lead.id}/stage`;
 
-    const none = await call<ApiErrorDto>("rep1", "POST", path, { target: "QUALIFIED", qualificationAnswers: YES });
-    expect([none.status, none.body.code]).toEqual([422, "stage.qualification_details"]);
-    expect(none.body.details?.["missing"]).toEqual(["budget", "site", "install"]);
+    // 2026-12-01 (ADR-0017): üç soru ve ayrıntılar zorunlu değil; temas kaydı yoksa aşama kapısı yine sorar.
+    const none = await call<ApiErrorDto>("rep1", "POST", path, { target: "QUALIFIED" });
+    expect([none.status, none.body.code]).toEqual([422, "stage.contact_required"]);
 
     const partial = await call<ApiErrorDto>("rep1", "POST", path, {
       target: "QUALIFIED",
+      contact: { type: "call" },
       qualificationAnswers: YES,
       qualificationDetails: { budgetAmount: 120000, budgetCurrency: "EUR", site: "", installMonths: null },
     });
@@ -730,6 +731,17 @@ describe("Nitelikli ayrıntıları", () => {
         installMonth: "2027-04",
       },
     });
+
+    // Ayrıntısız ve sorusuz da geçer (yalnız temas).
+    const plain = await call<{ lead: LeadDto }>("rep1", "POST", "/api/pipeline/leads", {
+      fullName: "Sade Potansiyel",
+      email: "sade@example.com",
+    });
+    const moved = await call<{ lead: LeadDto }>("rep1", "POST", `/api/pipeline/leads/${plain.body.lead.id}/stage`, {
+      target: "QUALIFIED",
+      contact: { type: "whatsapp" },
+    });
+    expect([moved.status, moved.body.lead.currentStage]).toEqual([200, "QUALIFIED"]);
   });
 });
 

@@ -149,7 +149,7 @@ export const AR_LIST: Record<keyof typeof LIST_DICT, string> = {
   "list.col.products": "المنتجات",
   "list.col.warn": "التحذيرات",
   "board.quick.never": "لم يتم التواصل",
-  "board.quick.hot": "ساخن",
+  "board.quick.hot": "تركيب خلال 3 أشهر",
   "board.quick.warning": "بها تحذيرات",
   "board.lastContact": "آخر تواصل {d}",
   "board.nextAt": "المتابعة: {d}",

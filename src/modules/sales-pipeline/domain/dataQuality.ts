@@ -2,6 +2,7 @@ import { PhoneNumber } from "../../shared/normalization";
 import { calendarDay } from "./activity";
 import type { ContactSummary } from "./contact";
 import type { Lead } from "./lead";
+import { stageForStatus } from "./leadProfile";
 import { isTerminal } from "./stage";
 
 /**
@@ -129,11 +130,14 @@ export function dataWarnings(lead: Lead, contact: ContactSummary, timeZone: stri
     found.push({ code: "dial_code_assumed", params: { dialCode: phone ? `+${phone.callingCode}` : dialCode } });
   }
   const status = lead.customerStatus;
+  // 2026-12-01 (ADR-0017): olumlu durum ama lead hâlâ geride (kural öncesi ya da içe aktarılmış). Geriye dönük taşıma
+  // yapılmaz; yönetici uyarıdan görür ve lead'i tek tek taşır ya da "Kontrol edildi" der.
   if (
     (status === "not_interested" && !isTerminal(lead.currentStage)) ||
-    (status === "buyer_ready" && lead.currentStage === "LOST")
+    (status === "buyer_ready" && lead.currentStage === "LOST") ||
+    stageForStatus(status, lead.currentStage) !== null
   ) {
-    found.push({ code: "status_stage_conflict", params: { status, stage: lead.currentStage } });
+    found.push({ code: "status_stage_conflict", params: { status: status ?? "", stage: lead.currentStage } });
   }
 
   const checked = new Set(lead.checkedWarnings);

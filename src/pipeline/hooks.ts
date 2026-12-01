@@ -107,6 +107,7 @@ export function useBoard(filter: {
   never?: boolean | undefined;
   hot?: boolean | undefined;
   warning?: boolean | undefined;
+  old?: boolean | undefined;
 }) {
   const [board, setBoard] = useState<BoardDto | null>(null);
   const [error, setError] = useState<unknown>(null);

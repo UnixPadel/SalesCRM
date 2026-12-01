@@ -30,6 +30,102 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-01-6",
+    date: "2026-12-01",
+    items: {
+      tr: [
+        {
+          title: "Panoda yeni aşama adları",
+          text: "Sütunlar artık Yeni lead, İletişim kuruldu, Üzerinde çalışılıyor, Sıcak lead, Kazanıldı ve Kaybedildi.",
+        },
+        {
+          title: "İlk temas İletişim kuruldu'ya taşır",
+          text: "Yeni lead'e kaydettiğiniz her temas, müşteri cevap vermese de, lead'i İletişim kuruldu sütununa taşır.",
+        },
+        {
+          title: "İlgili müşteri Üzerinde çalışılıyor'a geçer",
+          text: "Müşteri durumunu İlgili, Proje aşamasında, Fiyat toplama ya da Alıcı hazır yapınca lead Üzerinde çalışılıyor sütununa geçer.",
+        },
+        {
+          title: "Sıcak lead teklif gönderilince",
+          text: "Lead Sıcak lead sütununa teklif gönderilince geçer; Alıcı hazır lead'ler Üzerinde çalışılıyor sütununun en üstünde durur.",
+        },
+        {
+          title: "Eski lead'ler panoda katlanır",
+          text: "30 günden eski kapananlar ve 60 gündür dokunulmayan lead'ler katlanır; hepsini görmek için Eskileri göster'e basın.",
+        },
+        {
+          title: "Sıcak etiketinin yeni adı",
+          text: "Kurulumu 3 ay içinde olan lead'in etiketi ve süzgeci artık 3 ayda kurulum; Sıcak lead teklif aşamasının adıdır.",
+        },
+        {
+          title: "Zorunlu olmayan alanlar işaretli",
+          text: "Üzerinde çalışılıyor penceresinde ve dosya kutusunda zorunlu olmayan alanların yanında Zorunlu değil yazar.",
+        },
+      ],
+      en: [
+        {
+          title: "New stage names on the board",
+          text: "The columns are now New lead, Contacted, Working on it, Hot lead, Won and Lost.",
+        },
+        {
+          title: "First contact moves to Contacted",
+          text: "Any contact you log on a New lead moves it to Contacted, even if the customer has not replied.",
+        },
+        {
+          title: "Interested means Working on it",
+          text: "Setting the customer status to Interested, In project phase, Collecting prices or Buyer ready moves the lead to Working on it.",
+        },
+        {
+          title: "Hot lead means proposal sent",
+          text: "A lead moves to Hot lead when a proposal is sent; Buyer ready leads stay on top of Working on it.",
+        },
+        {
+          title: "Older leads fold away",
+          text: "Won and Lost older than 30 days and leads untouched for 60 days are folded; press Show older to see them all.",
+        },
+        {
+          title: "New name for the Hot tag",
+          text: "Leads installing within 3 months are now tagged and filtered as Install in 3 months; Hot lead is the proposal stage.",
+        },
+        {
+          title: "Optional fields are marked",
+          text: "In the Working on it window and the file box, fields you can skip are marked Not required.",
+        },
+      ],
+      ar: [
+        {
+          title: "أسماء مراحل جديدة في اللوحة",
+          text: "أصبحت الأعمدة: عميل محتمل جديد، تم التواصل، قيد العمل، عميل محتمل ساخن، تم الفوز، تمت الخسارة.",
+        },
+        {
+          title: "أول تواصل ينقل إلى «تم التواصل»",
+          text: "أي تواصل تسجّله مع عميل محتمل جديد ينقله إلى «تم التواصل» حتى لو لم يردّ العميل.",
+        },
+        {
+          title: "العميل المهتم ينتقل إلى «قيد العمل»",
+          text: "عند جعل حالة العميل «مهتم» أو «في مرحلة المشروع» أو «يجمع عروض الأسعار» أو «مشترٍ جاهز» ينتقل إلى «قيد العمل».",
+        },
+        {
+          title: "«ساخن» يعني أن العرض أُرسل",
+          text: "ينتقل العميل إلى «عميل محتمل ساخن» عند إرسال العرض؛ ويبقى «مشترٍ جاهز» في أعلى «قيد العمل».",
+        },
+        {
+          title: "العملاء القدامى يُطوَون في اللوحة",
+          text: "تُطوى الصفقات المغلقة الأقدم من 30 يومًا والعملاء غير المتابَعين منذ 60 يومًا؛ اضغط «إظهار القديمة» لرؤيتها كلها.",
+        },
+        {
+          title: "اسم جديد لوسم «ساخن»",
+          text: "العملاء الذين يركّبون خلال 3 أشهر يحملون الآن وسم «تركيب خلال 3 أشهر»؛ و«عميل محتمل ساخن» هو مرحلة العرض.",
+        },
+        {
+          title: "الحقول الاختيارية موسومة",
+          text: "في نافذة «قيد العمل» وفي مربع الملفات تظهر عبارة «غير إلزامي» بجانب الحقول التي يمكن تركها.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-01-5",
     date: "2026-12-01",
     items: {

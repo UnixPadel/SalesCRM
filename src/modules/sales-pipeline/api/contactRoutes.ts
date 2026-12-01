@@ -111,6 +111,17 @@ export function registerContactRoutes(r: Router, deps: ContactRouteDeps): void {
         leadId: String(req.params["id"]),
         status: b.status ?? null,
         actor: a,
+        applyStageRule: b.applyStage === true,
+        contact:
+          b.contact && typeof b.contact === "object"
+            ? {
+                type: b.contact.type,
+                occurredAt:
+                  typeof b.contact.occurredAt === "string" && b.contact.occurredAt
+                    ? new Date(b.contact.occurredAt)
+                    : null,
+              }
+            : null,
       }),
     );
   });

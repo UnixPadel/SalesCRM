@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 describe("LogContact", () => {
-  it("yeni kayıt: tamamlanmış satır + sonraki takip; aşama ve durum dokunulmaz", async () => {
+  it("yeni kayıt: tamamlanmış satır + sonraki takip; ilk temas (cevapsız da) İletişim kuruldu'ya taşır, durum dokunulmaz", async () => {
     const lead = await newLead();
     const r = unwrap(
       await sp.logContact.execute({
@@ -55,10 +55,36 @@ describe("LogContact", () => {
     });
     expect(r.activity.doneAt).toEqual(h.clock.now());
     expect(r.next).toMatchObject({ type: "whatsapp", doneAt: null, nextOfLogId: r.logId });
-    expect(r.stage).toBeNull();
+    // Selam verdik → İletişim kuruldu (2026-12-01): istemci aşama göndermese de.
+    expect(r.stage).not.toBeNull();
     expect(r.undoUntil.getTime() - h.clock.now().getTime()).toBe(10 * MINUTE);
-    expect(h.uow.state.leads[0]?.currentStage).toBe("NEW");
+    expect(h.uow.state.leads[0]).toMatchObject({ currentStage: "CONTACTED", customerStatus: null });
     expect(h.uow.state.contactLogs).toHaveLength(1);
+    // Geri al temasla birlikte aşamayı da geri çevirir.
+    expect(unwrap(await sp.undoLogContact.execute({ logId: r.logId, actor: REP }))).toEqual({
+      undone: true,
+      stageUndone: true,
+    });
+    expect(h.uow.state.leads[0]?.currentStage).toBe("NEW");
+  });
+
+  it("hızlı kayıt da ilk temasta İletişim kuruldu'ya taşır; İletişim kuruldu'daki ikinci temas aşamaya dokunmaz", async () => {
+    const lead = await newLead();
+    const quick = unwrap(
+      await sp.logContact.execute({
+        leadId: lead.id,
+        actor: REP,
+        type: "call",
+        outcome: "awaiting_reply",
+        quick: true,
+      }),
+    );
+    expect(quick.stage).not.toBeNull();
+    expect(h.uow.state.leads[0]?.currentStage).toBe("CONTACTED");
+    const second = unwrap(
+      await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "call", outcome: "awaiting_reply" }),
+    );
+    expect(second.stage).toBeNull();
   });
 
   it("plan tamamlama: tür değişir, konu kalır; geri almada tür ve konu geri yazılır, plan yeniden açılır", async () => {
@@ -137,6 +163,8 @@ describe("LogContact", () => {
   it("havuz lead'i: satışçı kaydedince ona atanır ve LeadAssigned yayınlanır", async () => {
     const lead = await newLead(ADMIN, { assignedUserId: null });
     expect(lead.assignedUserId).toBeNull();
+    // İletişim kuruldu'daki havuz lead'i: temas aşamaya dokunmaz, atamayı kaydın kendisi yapar.
+    unwrap(await sp.changeLeadStage.execute({ leadId: lead.id, target: "CONTACTED", actor: ADMIN }));
     h.events.published = [];
     const r = unwrap(
       await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "call", outcome: "awaiting_reply" }),
@@ -257,7 +285,7 @@ describe("LogContact", () => {
     expect(h.uow.state.contactLogs).toHaveLength(0);
   });
 
-  it("Dönüş alındı + İlgili + İletişim kuruldu tek istekte; geri almada durum ve aşama döner", async () => {
+  it("Dönüş alındı + İlgili tek istekte Üzerinde çalışılıyor; geri almada durum ve aşama döner", async () => {
     const lead = await newLead();
     const r = unwrap(
       await sp.logContact.execute({
@@ -269,7 +297,13 @@ describe("LogContact", () => {
         stage: { target: "CONTACTED" },
       }),
     );
-    expect(h.uow.state.leads[0]).toMatchObject({ currentStage: "CONTACTED", customerStatus: "interested" });
+    // Müşteri durumu → pano (2026-12-01): İlgili, İletişim kuruldu önerisinin önüne geçer; İletişim kuruldu otomatik doldurulur.
+    expect(h.uow.state.leads[0]).toMatchObject({ currentStage: "QUALIFIED", customerStatus: "interested" });
+    expect(h.uow.state.events.map((e) => [e.stageCode, e.origin])).toEqual([
+      ["NEW", "system"],
+      ["CONTACTED", "auto_fill"],
+      ["QUALIFIED", "manual"],
+    ]);
     const u = unwrap(await sp.undoLogContact.execute({ logId: r.logId, actor: REP }));
     expect(u).toEqual({ undone: true, stageUndone: true });
     expect(h.uow.state.leads[0]).toMatchObject({ currentStage: "NEW", customerStatus: null });
@@ -448,6 +482,77 @@ describe("Aktivite kuralları, durum ve uyarılar", () => {
     ).toBeNull();
   });
 
+  it("SetCustomerStatus + pano kuralı: İlgili Üzerinde çalışılıyor'a taşır; temas yoksa kanal ister; geri al", async () => {
+    const lead = await newLead();
+    // Temas kaydı yok: aşama kapısı kanal ister, durum da yazılmaz.
+    const noContact = await sp.setCustomerStatus.execute({
+      leadId: lead.id,
+      status: "interested",
+      actor: REP,
+      applyStageRule: true,
+    });
+    expect(errCode(noContact)).toBe("stage.contact_required");
+    expect(h.uow.state.leads[0]).toMatchObject({ currentStage: "NEW", customerStatus: null });
+
+    const moved = unwrap(
+      await sp.setCustomerStatus.execute({
+        leadId: lead.id,
+        status: "interested",
+        actor: REP,
+        applyStageRule: true,
+        contact: { type: "call" },
+      }),
+    );
+    expect(moved).toMatchObject({ customerStatus: "interested", currentStage: "QUALIFIED" });
+    expect(moved.stageChange).toMatchObject({ from: "NEW", to: "QUALIFIED" });
+    expect(h.uow.state.events.map((e) => [e.stageCode, e.origin])).toEqual([
+      ["NEW", "system"],
+      ["CONTACTED", "auto_fill"],
+      ["QUALIFIED", "manual"],
+    ]);
+    // Aşama kapısının teması aynı değişiklikle yazıldı.
+    expect(h.uow.state.activities.filter((a) => a.doneAt !== null)).toHaveLength(1);
+
+    // Durum değişse de aşama geri gitmez; aynı durum yeniden seçilince bir şey olmaz.
+    const again = unwrap(
+      await sp.setCustomerStatus.execute({ leadId: lead.id, status: "buyer_ready", actor: REP, applyStageRule: true }),
+    );
+    expect(again).toMatchObject({ currentStage: "QUALIFIED", stageChange: null });
+    const lost = unwrap(
+      await sp.setCustomerStatus.execute({
+        leadId: lead.id,
+        status: "not_interested",
+        actor: REP,
+        applyStageRule: true,
+      }),
+    );
+    expect(lost).toMatchObject({ currentStage: "QUALIFIED", customerStatus: "not_interested", stageChange: null });
+  });
+
+  it("SetCustomerStatus kuralsız (içe aktarma, Excel eşitlemesi): durum aşama üretmez (D10)", async () => {
+    const lead = await newLead();
+    const r = unwrap(await sp.setCustomerStatus.execute({ leadId: lead.id, status: "buyer_ready", actor: REP }));
+    expect(r).toMatchObject({ customerStatus: "buyer_ready", currentStage: "NEW", stageChange: null });
+    expect(h.uow.state.events).toHaveLength(1);
+  });
+
+  it("SetCustomerStatus + pano kuralı: İletişim kuruldu'dan geçer, geri alınca aşama İletişim kuruldu'ya döner", async () => {
+    const lead = await newLead();
+    unwrap(await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "whatsapp", outcome: "awaiting_reply" }));
+    h.clock.advance(11 * MINUTE);
+    const r = unwrap(
+      await sp.setCustomerStatus.execute({
+        leadId: lead.id,
+        status: "collecting_prices",
+        actor: REP,
+        applyStageRule: true,
+      }),
+    );
+    expect(r.stageChange).toMatchObject({ from: "CONTACTED", to: "QUALIFIED" });
+    unwrap(await sp.undoStageChange.execute({ leadId: lead.id, actor: REP, changeId: r.stageChange!.changeId }));
+    expect(h.uow.state.leads[0]?.currentStage).toBe("CONTACTED");
+  });
+
   it("CheckWarning yalnız admin, bilinmeyen kod reddi, idempotent", async () => {
     const lead = await newLead();
     expect(
@@ -478,7 +583,8 @@ describe("Aktivite kuralları, durum ve uyarılar", () => {
     expect(f.defaultType).toBe("email");
     expect(f.assignsOnSave).toBe(true);
     expect(f.channels).toEqual(["call", "whatsapp", "email", "meeting", "other"]);
-    expect(f.defaults.call?.reply_received.stage).toEqual({ target: "CONTACTED", mode: "checked" });
+    expect(f.defaults.call?.reply_received.stage).toEqual({ target: "CONTACTED", mode: "fixed" });
+    expect(f.defaults.call?.awaiting_reply.stage).toEqual({ target: "CONTACTED", mode: "fixed" });
     expect(f.defaults.email?.proposal_sent).toEqual({ stage: { target: "PROPOSAL", mode: "fixed" }, next: null });
     // 2026-12-01: hiçbir sonuçta takip önerilmez.
     expect(f.defaults.whatsapp?.awaiting_reply.next).toBeNull();

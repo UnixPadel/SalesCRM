@@ -351,12 +351,8 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
       toast(errText(e), { bad: true });
     }
   };
-  const setStatus = (l: LeadListDto, v: string) =>
-    saveLead(
-      l,
-      () => contactApi.setStatus(l.id, v || null),
-      t("customerStatus.saved") + (v === "not_interested" ? ` · ${t("customerStatus.lostHint")}` : ""),
-    );
+  // Olumlu durum Üzerinde çalışılıyor'a taşır, İlgisiz Kaybedildi penceresini açar (2026-12-01): akış CellEditors'ta.
+  const setStatus = (l: LeadListDto, v: string) => editors.current?.setStatus(l, v || null);
   const take = (l: LeadListDto) => saveLead(l, () => pipelineApi.assign(l.id, { toUserId: user!.id }), t("lead.taken"));
   const runAction = (a: Exclude<CellAction, { kind: "pick" }>, l: LeadListDto) =>
     a.kind === "log"

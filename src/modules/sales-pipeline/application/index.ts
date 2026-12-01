@@ -80,7 +80,14 @@ export {
   type LogContactResult,
   type UndoLogContactInput,
 } from "./contacts";
-export { CheckWarning, SetCustomerStatus, type CheckWarningInput, type SetCustomerStatusInput } from "./leadStatus";
+export {
+  CheckWarning,
+  SetCustomerStatus,
+  type CheckWarningInput,
+  type SetCustomerStatusInput,
+  type SetCustomerStatusResult,
+  type StatusStageChange,
+} from "./leadStatus";
 export {
   AddAttachment,
   AttachmentQueries,
@@ -304,7 +311,7 @@ export function createSalesPipeline(deps: UseCaseDeps): SalesPipeline {
     undoLogContact: new UndoLogContact(deps, undoStageChange),
     deleteContactLog: new DeleteContactLog(deps, undoStageChange),
     contactForm: new ContactFormQuery(deps),
-    setCustomerStatus: new SetCustomerStatus(deps),
+    setCustomerStatus: new SetCustomerStatus(deps, { change: changeLeadStage, undo: undoStageChange }),
     checkWarning: new CheckWarning(deps),
     history: new ContactQueries(deps),
     territories: new TerritoryAdmin(deps),

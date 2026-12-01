@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Empty, Icon, Skeleton, StatusTag, eur, leadMoney, relDays } from "../components/ui";
 import { countryOptions } from "../domain/constants";
 import { refName, useLang } from "../i18n";
-import type { ColumnStatsDto, LeadListDto, StageCodeDto } from "../modules/sales-pipeline/api/dto";
+import type { ColumnStatsDto, LeadListDto, ReferenceDto, StageCodeDto } from "../modules/sales-pipeline/api/dto";
 import { navigate, setHashParams } from "../router";
 import { useCrm } from "../state/CrmContext";
 import { useDisplayCurrency } from "../state/currency";
 import { ACTIVITY_ICON, dueState } from "./activityBits";
 import { STAGE_TONE } from "./bits";
 import { pipelineApi } from "./api";
+import { CustomerStatusTag } from "./contact/LeadSections";
 import { courtLine, daysAgo, openWarnings, productLine, productNamesOf } from "./contact/trackingView";
 import { useLogContact } from "./contact/useLogContact";
 import {
@@ -25,7 +26,12 @@ import {
 } from "./boardFilter";
 import { useBoard, useErrorText, useNow, useReference, useTeamNames } from "./hooks";
 import { forwardStages } from "./list/cellEdit";
+import { splitStageName } from "./stageName";
 import { useStageMove } from "./useStageMove";
+
+type StageDto = ReferenceDto["stages"][number];
+
+const isBuyerReady = (l: LeadListDto) => l.customerStatus === "buyer_ready";
 
 /**
  * Kanban: sütunlar aşamalardır. Sürükle-bırak aynı komutu çağırır ve aynı pencereleri açar;
@@ -67,6 +73,7 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
     never: filter.never,
     hot: filter.hot,
     warning: filter.warning && isAdmin,
+    old: filter.old,
   });
   const [dragging, setDragging] = useState<LeadListDto | null>(null);
   const [over, setOver] = useState<StageCodeDto | null>(null);
@@ -144,15 +151,156 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
   };
 
   const statsOf = (code: StageCodeDto): ColumnStatsDto | undefined => board?.columns.find((c) => c.stage === code);
-  const active = !isEmptyFilter(filter);
   const nActive = filterCount(filter);
+  const active = nActive > 0;
+  // Eskileri katlama (2026-12-01): uyuyanlar sütunun altında katlı; eski kapanmışlar sunucudan hiç gelmez.
+  const fold = board?.fold ?? null;
+  const dormant = new Set(fold?.dormantIds ?? []);
+  // "Alıcı – proje hazır" (2026-12-01, ADR-0017 K1): Hot lead'e taşımaz ama Üzerinde çalışılıyor sütununda en üstte
+  // ve vurgulu durur; sıralama yalnız bunu öne alır, gerisi sunucunun sırasında kalır.
+  const awake = (code: StageCodeDto) => {
+    const cards = (board?.leads ?? []).filter((l) => l.currentStage === code && !dormant.has(l.id));
+    return code === "QUALIFIED" ? [...cards.filter(isBuyerReady), ...cards.filter((l) => !isBuyerReady(l))] : cards;
+  };
+  const awakeCount = (board?.leads.length ?? 0) - dormant.size;
+
+  /** Pano kartı: açık sütunda da katlı "Uyuyan" grubunda da aynı. */
+  const cardFor = (l: LeadListDto, s: StageDto) => (
+    <article
+      key={l.id}
+      className={
+        "card kb-card" +
+        (dragging?.id === l.id ? " dragging" : "") +
+        (s.code === "QUALIFIED" && isBuyerReady(l) ? " kb-card-ready" : "")
+      }
+      draggable={!isViewer && (!s.isTerminal || isAdmin)}
+      tabIndex={0}
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", l.id);
+        setDragging(l);
+      }}
+      onDragEnd={() => {
+        setDragging(null);
+        setOver(null);
+      }}
+      onClick={() => navigate("lead", undefined, l.id)}
+      onKeyDown={(e) => e.key === "Enter" && navigate("lead", undefined, l.id)}
+      aria-label={`${l.fullName}, ${t("board.open")}`}
+    >
+      {/* Kart 4 satır (Faz 7g, §5.1): ad · ürün · tek durum çipi · sorumlu ve son temas. */}
+      <div className="card-name">{l.fullName}</div>
+      {(() => {
+        const sub =
+          productLine(l.products, productNamesOf(ref?.products), 2) ||
+          [courtLine(l, t), l.productInterest].filter(Boolean).join(" · ") ||
+          l.courtModel;
+        return sub ? <div className="card-sub">{sub}</div> : null;
+      })()}
+      <div className="kb-foot kb-state">
+        {!s.isTerminal && l.contact.state === "never" ? (
+          <StatusTag tone="bad" icon="warn">
+            {t("summary.never")}
+          </StatusTag>
+        ) : l.rotting ? (
+          <StatusTag tone="bad" icon="clock" title={t("activity.rottingHint")}>
+            {t("activity.rotting")}
+          </StatusTag>
+        ) : l.nextActivity ? (
+          <span
+            className={"kb-next is-" + dueState(l.nextActivity.dueAt, now)}
+            title={`${l.nextActivity.subject} · ${l.nextActivity.dueAt.slice(0, 16).replace("T", " ")}`}
+          >
+            <Icon name={ACTIVITY_ICON[l.nextActivity.type]} size={13} />
+            {t("board.nextAt", { d: relDays(l.nextActivity.dueAt) })}
+          </span>
+        ) : null}
+        {l.hot && (
+          <StatusTag tone="warn" icon="flame">
+            {t("hot.label")}
+          </StatusTag>
+        )}
+        {/* Müşteri durumu (2026-12-01): ilk üç sütunda; olumlu durum lead'i Üzerinde çalışılıyor'a taşır. */}
+        {(s.code === "NEW" || s.code === "CONTACTED" || s.code === "QUALIFIED") && l.customerStatus && (
+          <CustomerStatusTag status={l.customerStatus} />
+        )}
+        {(s.code === "PROPOSAL" || s.code === "WON") && l.value && (
+          <span
+            className="kb-chip kb-chip-money"
+            title={leadMoney(l.value.amount, l.value.currency, l.currency).original ?? t("lead.value")}
+          >
+            <Icon name="money" size={13} /> {leadMoney(l.value.amount, l.value.currency, l.currency, true).text}
+          </span>
+        )}
+      </div>
+      <div className="kb-foot">
+        <span className="kb-owner">
+          {l.assignedUserId ? (
+            nameOf(l.assignedUserId)
+          ) : (
+            <>
+              {t("common.pool")}
+              {!isViewer && !isAdmin && (
+                <Button
+                  size="sm"
+                  className="hit"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    take(l);
+                  }}
+                >
+                  {t("lead.take")}
+                </Button>
+              )}
+            </>
+          )}
+        </span>
+        <span className="muted">
+          {l.contact.lastAt
+            ? t("board.lastContact", { d: daysAgo(l.contact.lastAt, now, lang) })
+            : l.contact.state === "legacy"
+              ? t("summary.legacyShort")
+              : ""}
+        </span>
+        {isAdmin && openWarnings(l.warnings).length > 0 && (
+          <span className="inline-warn" aria-label={t("warning.count", { n: openWarnings(l.warnings).length })}>
+            <Icon name="warn" size={13} /> {openWarnings(l.warnings).length}
+          </span>
+        )}
+        {!isViewer && (!s.isTerminal || isAdmin) && (
+          <label
+            className="kb-move"
+            title={t("board.moveTo")}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            <Icon name="move" size={16} />
+            <select
+              aria-label={t("board.moveFor", { name: l.fullName })}
+              value=""
+              onChange={(e) => e.target.value && moveTo(l, e.target.value as StageCodeDto)}
+            >
+              <option value="">{t("board.moveTo")}</option>
+              {(ref?.stages ?? [])
+                .filter((x) => droppable(s.code, x.code))
+                .map((x) => (
+                  <option key={x.code} value={x.code}>
+                    {refName(lang, "stage", x)}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
+      </div>
+    </article>
+  );
 
   return (
     <section className="kanban-wrap" aria-label={t("board.title")}>
       <div className="toolbar board-bar">
         <h1 className="pl-title">
           {t("board.title")}
-          {board && <span className="muted"> · {t("board.count", { n: board.leads.length })}</span>}
+          {board && <span className="muted"> · {t("board.count", { n: awakeCount })}</span>}
         </h1>
         <div className="filters" role="group" aria-label={t("board.filters")}>
           <select
@@ -228,10 +376,23 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
               <Icon name="warn" size={14} /> {t("board.quick.warning")}
             </button>
           )}
+          <button
+            type="button"
+            className="chip hit"
+            aria-pressed={filter.old}
+            onClick={() => setFilter({ old: !filter.old })}
+            title={fold ? t("board.old.hint", { closed: fold.closedDays, dormant: fold.dormantDays }) : undefined}
+          >
+            <Icon name="clock" size={14} /> {t("board.old.show")}
+          </button>
           {active && (
             <span className="ll-active">
               {t("board.filtersActive", { n: nActive })} ·{" "}
-              <button type="button" className="link-btn" onClick={() => setFilter(EMPTY_FILTER)}>
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => setFilter({ ...EMPTY_FILTER, old: filter.old })}
+              >
                 {t("board.filter.clear")}
               </button>
             </span>
@@ -260,14 +421,18 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
                     [i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" })
                 }
               >
-                {refName(lang, "stage", s)}
-                <span className="count">{board.leads.filter((l) => l.currentStage === s.code).length}</span>
+                {splitStageName(refName(lang, "stage", s)).main}
+                <span className="count">{awake(s.code).length}</span>
               </button>
             ))}
           </nav>
           <div className="kanban" ref={boardRef} onScroll={onBoardScroll}>
             {ref.stages.map((s, stageIdx) => {
-              const cards = board.leads.filter((l) => l.currentStage === s.code);
+              const cards = awake(s.code);
+              const sleeping = board.leads.filter((l) => l.currentStage === s.code && dormant.has(l.id));
+              const older = fold?.applied ? (fold.hiddenClosed[s.code] ?? 0) : 0;
+              const total = cards.length + sleeping.length + older;
+              const name = splitStageName(refName(lang, "stage", s));
               const st = statsOf(s.code);
               const canDrop = dragging ? droppable(dragging.currentStage, s.code) : false;
               const blocked = dragging ? !canDrop && dragging.currentStage !== s.code : false;
@@ -295,9 +460,16 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
                   <div className="col-head">
                     <span className="col-no">{stageIdx + 1}</span>
                     <span>
-                      <b className="col-name">{refName(lang, "stage", s)}</b>
+                      <b className="col-name">{name.main}</b>
+                      {name.sub && <span className="col-sub">{name.sub}</span>}
                     </span>
-                    <span className="col-count">{cards.length}</span>
+                    <span
+                      className="col-count"
+                      title={total > cards.length ? t("board.totalIn", { n: total }) : undefined}
+                    >
+                      {cards.length}
+                      {total > cards.length && <small> / {total}</small>}
+                    </span>
                     {st && cards.length > 0 && (
                       <span className="col-stats" title={t("board.stats.hint")}>
                         {st.totalEur > 0 && <b>{eur(st.totalEur, true)}</b>}
@@ -309,136 +481,29 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
                     )}
                   </div>
                   <div className="col-body">
-                    {cards.length === 0 && (
+                    {/* Yalnız uyuyanı ya da eskisi olan sütunda "Boş" yazılmaz; sürüklerken bırakma yeri yine görünür. */}
+                    {cards.length === 0 && ((dragging && canDrop) || (sleeping.length === 0 && older === 0)) && (
                       <div className="col-empty">{dragging && canDrop ? t("board.dropHere") : t("board.empty")}</div>
                     )}
-                    {cards.map((l) => (
-                      <article
-                        key={l.id}
-                        className={"card kb-card" + (dragging?.id === l.id ? " dragging" : "")}
-                        draggable={!isViewer && (!s.isTerminal || isAdmin)}
-                        tabIndex={0}
-                        onDragStart={(e) => {
-                          e.dataTransfer.effectAllowed = "move";
-                          e.dataTransfer.setData("text/plain", l.id);
-                          setDragging(l);
-                        }}
-                        onDragEnd={() => {
-                          setDragging(null);
-                          setOver(null);
-                        }}
-                        onClick={() => navigate("lead", undefined, l.id)}
-                        onKeyDown={(e) => e.key === "Enter" && navigate("lead", undefined, l.id)}
-                        aria-label={`${l.fullName}, ${t("board.open")}`}
+                    {cards.map((l) => cardFor(l, s))}
+                    {sleeping.length > 0 && (
+                      <details className="kb-dormant">
+                        <summary title={t("board.dormantHint", { days: fold?.dormantDays ?? 0 })}>
+                          <Icon name="clock" size={13} /> {t("board.dormant", { n: sleeping.length })}
+                        </summary>
+                        <div className="kb-dormant-body">{sleeping.map((l) => cardFor(l, s))}</div>
+                      </details>
+                    )}
+                    {older > 0 && (
+                      <button
+                        type="button"
+                        className="link-btn kb-older no-cap"
+                        title={t("board.olderClosedHint", { days: fold?.closedDays ?? 0 })}
+                        onClick={() => setHashParams("list", new URLSearchParams({ stage: s.code }))}
                       >
-                        {/* Kart 4 satır (Faz 7g, §5.1): ad · ürün · tek durum çipi · sorumlu ve son temas. */}
-                        <div className="card-name">{l.fullName}</div>
-                        {(() => {
-                          const sub =
-                            productLine(l.products, productNamesOf(ref?.products), 2) ||
-                            [courtLine(l, t), l.productInterest].filter(Boolean).join(" · ") ||
-                            l.courtModel;
-                          return sub ? <div className="card-sub">{sub}</div> : null;
-                        })()}
-                        <div className="kb-foot kb-state">
-                          {!s.isTerminal && l.contact.state === "never" ? (
-                            <StatusTag tone="bad" icon="warn">
-                              {t("summary.never")}
-                            </StatusTag>
-                          ) : l.rotting ? (
-                            <StatusTag tone="bad" icon="clock" title={t("activity.rottingHint")}>
-                              {t("activity.rotting")}
-                            </StatusTag>
-                          ) : l.nextActivity ? (
-                            <span
-                              className={"kb-next is-" + dueState(l.nextActivity.dueAt, now)}
-                              title={`${l.nextActivity.subject} · ${l.nextActivity.dueAt.slice(0, 16).replace("T", " ")}`}
-                            >
-                              <Icon name={ACTIVITY_ICON[l.nextActivity.type]} size={13} />
-                              {t("board.nextAt", { d: relDays(l.nextActivity.dueAt) })}
-                            </span>
-                          ) : null}
-                          {l.hot && (
-                            <StatusTag tone="warn" icon="flame">
-                              {t("hot.label")}
-                            </StatusTag>
-                          )}
-                          {(s.code === "PROPOSAL" || s.code === "WON") && l.value && (
-                            <span
-                              className="kb-chip kb-chip-money"
-                              title={
-                                leadMoney(l.value.amount, l.value.currency, l.currency).original ?? t("lead.value")
-                              }
-                            >
-                              <Icon name="money" size={13} />{" "}
-                              {leadMoney(l.value.amount, l.value.currency, l.currency, true).text}
-                            </span>
-                          )}
-                        </div>
-                        <div className="kb-foot">
-                          <span className="kb-owner">
-                            {l.assignedUserId ? (
-                              nameOf(l.assignedUserId)
-                            ) : (
-                              <>
-                                {t("common.pool")}
-                                {!isViewer && !isAdmin && (
-                                  <Button
-                                    size="sm"
-                                    className="hit"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      take(l);
-                                    }}
-                                  >
-                                    {t("lead.take")}
-                                  </Button>
-                                )}
-                              </>
-                            )}
-                          </span>
-                          <span className="muted">
-                            {l.contact.lastAt
-                              ? t("board.lastContact", { d: daysAgo(l.contact.lastAt, now, lang) })
-                              : l.contact.state === "legacy"
-                                ? t("summary.legacyShort")
-                                : ""}
-                          </span>
-                          {isAdmin && openWarnings(l.warnings).length > 0 && (
-                            <span
-                              className="inline-warn"
-                              aria-label={t("warning.count", { n: openWarnings(l.warnings).length })}
-                            >
-                              <Icon name="warn" size={13} /> {openWarnings(l.warnings).length}
-                            </span>
-                          )}
-                          {!isViewer && (!s.isTerminal || isAdmin) && (
-                            <label
-                              className="kb-move"
-                              title={t("board.moveTo")}
-                              onClick={(e) => e.stopPropagation()}
-                              onKeyDown={(e) => e.stopPropagation()}
-                            >
-                              <Icon name="move" size={16} />
-                              <select
-                                aria-label={t("board.moveFor", { name: l.fullName })}
-                                value=""
-                                onChange={(e) => e.target.value && moveTo(l, e.target.value as StageCodeDto)}
-                              >
-                                <option value="">{t("board.moveTo")}</option>
-                                {ref.stages
-                                  .filter((x) => droppable(s.code, x.code))
-                                  .map((x) => (
-                                    <option key={x.code} value={x.code}>
-                                      {refName(lang, "stage", x)}
-                                    </option>
-                                  ))}
-                              </select>
-                            </label>
-                          )}
-                        </div>
-                      </article>
-                    ))}
+                        {t("board.olderClosed", { n: older })}
+                      </button>
+                    )}
                   </div>
                 </div>
               );

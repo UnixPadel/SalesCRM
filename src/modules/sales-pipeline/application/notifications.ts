@@ -243,14 +243,17 @@ export class LeadNotifier implements DomainEventPublisher {
   }
 }
 
-/** Düz metin başlık öneki (TR; yedek görünüm). `lead_assigned` lead'e göre "Yeni lead" / "Sıcak lead" alır. */
+/**
+ * Düz metin başlık öneki (TR; yedek görünüm). `lead_assigned` lead'e göre "Yeni lead" / "Yeni lead · 3 ayda kurulum"
+ * alır (2026-12-01: "Sıcak lead" artık Teklif aşamasının adı).
+ */
 const TITLE: Partial<Record<NotificationType, string>> = {
   lead_transferred: "Lead size devredildi",
   form_resubmitted: "Formu tekrar doldurdu",
 };
 
-/** Faz 7g (§4.8): kurulumu "3 ay içinde" olan açık lead "Sıcak lead:" ile başlar; başka değişiklik yok. */
-export const titlePrefix = (lead: Lead): string => (isHotLead(lead) ? "Sıcak lead" : "Yeni lead");
+/** Faz 7g (§4.8): kurulumu "3 ay içinde" olan açık lead bunu başlıkta söyler; başka değişiklik yok. */
+export const titlePrefix = (lead: Lead): string => (isHotLead(lead) ? "Yeni lead · 3 ayda kurulum" : "Yeni lead");
 
 export const bodyOf = (lead: Lead) => ({
   leadName: lead.fullName,

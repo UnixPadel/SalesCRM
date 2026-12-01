@@ -177,7 +177,7 @@ export function FilePicker({
         <span className="fp-req-title" id={hintId + "-t"}>
           {done ? t("attach.required.done") : t("attach.required.title")}
         </span>
-        {!done && required && <span className="fp-req-badge">{t("attach.required.badge")}</span>}
+        {!done && <span className="fp-req-badge">{required ? t("attach.required.badge") : t("form.notRequired")}</span>}
       </div>
       {!done && purpose && (
         <p className="fp-req-purpose" id={hintId + "-p"}>

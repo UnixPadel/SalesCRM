@@ -1,69 +1,146 @@
 import { NotFoundError, RuleError, err, ok, type Result } from "../../shared/kernel";
-import { isCustomerStatus, isWarningCode, type DomainEvent, type Lead } from "../domain";
+import {
+  isCustomerStatus,
+  isWarningCode,
+  stageForStatus,
+  type DomainEvent,
+  type Lead,
+  type StageCode,
+  type StageContactInput,
+} from "../domain";
+import type { ChangeLeadStage } from "./changeLeadStage";
 import { requireAdmin } from "./permissions";
 import type { Actor, UseCaseDeps } from "./types";
+import type { UndoStageChange } from "./undoStageChange";
 import { loadActionableLead } from "./visibility";
 
 /**
- * Müşteri durumu (Faz 7g, D1): aşamadan bağımsız, Excel "Müşteri Durumu" sütunu. Yönetici, lead'in sahibi ya da
- * havuz lead'inde satışçı değiştirir (satışçıya atanır). Görüntüleyici api katmanında 403 alır.
+ * Müşteri durumu (Faz 7g, D1): Excel "Müşteri Durumu" sütunu. Yönetici, lead'in sahibi ya da havuz lead'inde satışçı
+ * değiştirir (satışçıya atanır). Görüntüleyici api katmanında 403 alır.
+ *
+ * Pano kuralı (2026-12-01, ADR-0017): `applyStageRule` verilirse (arayüz isteği) olumlu durum lead'i
+ * `stageForStatus` hedefine ileri taşır; aşama `ChangeLeadStage` ile değişir (platform olayları, 10 dakikalık "Geri al",
+ * aşama kapısı). İçe aktarma ve Excel eşitlemesi bayrağı vermez: durum orada aşama üretmez (D10).
  */
 export interface SetCustomerStatusInput {
   leadId: string;
   status: unknown;
   actor: Actor;
+  applyStageRule?: boolean;
+  /** Aşama kapısı: lead'in hiç temas kaydı yoksa geçiş için kanal ve zaman. */
+  contact?: StageContactInput | null;
 }
 
-export class SetCustomerStatus {
-  constructor(private readonly deps: UseCaseDeps) {}
+/** Durumla birlikte yapılan aşama değişikliği; "Geri al" bu `changeId` ile çağrılır. */
+export interface StatusStageChange {
+  changeId: string;
+  from: StageCode;
+  to: StageCode;
+}
 
-  async execute(input: SetCustomerStatusInput): Promise<Result<Lead, RuleError>> {
+export type SetCustomerStatusResult = Lead & { stageChange: StatusStageChange | null };
+
+export class SetCustomerStatus {
+  constructor(
+    private readonly deps: UseCaseDeps,
+    private readonly stages?: { change: ChangeLeadStage; undo: UndoStageChange },
+  ) {}
+
+  async execute(input: SetCustomerStatusInput): Promise<Result<SetCustomerStatusResult, RuleError>> {
     const status = input.status === "" || input.status === undefined ? null : input.status;
     if (status !== null && !isCustomerStatus(status)) {
       return err(new RuleError("lead.customer_status", "Müşteri durumu listede yok.", { customerStatus: status }));
     }
     const { uow, clock } = this.deps;
-    let changed = false;
-    const out = await uow.run(async (repos): Promise<Result<{ lead: Lead; events: DomainEvent[] }, RuleError>> => {
-      const loaded = await loadActionableLead(repos, input.leadId, input.actor);
-      if (!loaded.ok) return loaded;
-      const lead = loaded.value;
-      const now = clock.now();
-      const events: DomainEvent[] = [];
-      if (lead.customerStatus !== status) await repos.leads.setCustomerStatus(lead.id, status, now);
-      let assignedUserId = lead.assignedUserId;
-      if (assignedUserId === null && !input.actor.isAdmin) {
-        assignedUserId = input.actor.userId;
-        await repos.leads.updateAssignee(lead.id, assignedUserId, now);
-        events.push({
-          type: "LeadAssigned",
-          leadId: lead.id,
-          from: null,
-          to: assignedUserId,
-          actorUserId: input.actor.userId,
-          occurredAt: now,
+
+    // 1. Aşama: kendi işlemiyle ve bütün kurallarıyla; durum yazılamazsa telafi edilir (Temas kaydet ile aynı yol).
+    let stageChange: StatusStageChange | null = null;
+    if (input.applyStageRule && this.stages && status !== null) {
+      const before = await uow.run((repos) => loadActionableLead(repos, input.leadId, input.actor));
+      if (!before.ok) return before;
+      const target = before.value.customerStatus === status ? null : stageForStatus(status, before.value.currentStage);
+      if (target) {
+        const changed = await this.stages.change.execute({
+          leadId: input.leadId,
+          target,
+          actor: input.actor,
+          requireContact: true,
+          contact: input.contact ?? null,
+        });
+        if (!changed.ok) return changed;
+        stageChange = { changeId: changed.value.changeId, from: before.value.currentStage, to: target };
+      }
+    }
+    const compensate = async () => {
+      if (!stageChange || !this.stages) return;
+      const undone = await this.stages.undo.execute({
+        leadId: input.leadId,
+        actor: input.actor,
+        changeId: stageChange.changeId,
+      });
+      if (!undone.ok) {
+        this.deps.logger.warn("durum telafisi: aşama geri alınamadı", {
+          leadId: input.leadId,
+          code: undone.error.code,
         });
       }
-      changed = lead.customerStatus !== status;
-      if (changed) {
-        await this.deps.actions?.record(
-          { actor: input.actor, action: "lead.status_changed", lead, details: { status } },
-          repos,
-        );
-      }
-      return ok({ lead: { ...lead, customerStatus: status, assignedUserId, updatedAt: now }, events });
-    });
-    if (!out.ok) return out;
+    };
+
+    // 2. Durum ve atama tek işlemde.
+    let out: Result<{ lead: Lead; events: DomainEvent[] }, RuleError>;
+    try {
+      out = await uow.run(async (repos): Promise<Result<{ lead: Lead; events: DomainEvent[] }, RuleError>> => {
+        const loaded = await loadActionableLead(repos, input.leadId, input.actor);
+        if (!loaded.ok) return loaded;
+        const lead = loaded.value;
+        const now = clock.now();
+        const events: DomainEvent[] = [];
+        const changed = lead.customerStatus !== status;
+        if (changed) await repos.leads.setCustomerStatus(lead.id, status, now);
+        let assignedUserId = lead.assignedUserId;
+        if (assignedUserId === null && !input.actor.isAdmin) {
+          assignedUserId = input.actor.userId;
+          await repos.leads.updateAssignee(lead.id, assignedUserId, now);
+          events.push({
+            type: "LeadAssigned",
+            leadId: lead.id,
+            from: null,
+            to: assignedUserId,
+            actorUserId: input.actor.userId,
+            occurredAt: now,
+          });
+        }
+        if (changed) {
+          await this.deps.actions?.record(
+            {
+              actor: input.actor,
+              action: "lead.status_changed",
+              lead,
+              details: stageChange ? { status, stage: stageChange.to } : { status },
+            },
+            repos,
+          );
+        }
+        return ok({ lead: { ...lead, customerStatus: status, assignedUserId, updatedAt: now }, events });
+      });
+    } catch (e) {
+      await compensate();
+      throw e;
+    }
+    if (!out.ok) {
+      await compensate();
+      return out;
+    }
     if (out.value.events.length) await this.deps.events.publish(out.value.events);
     this.deps.logger.info("müşteri durumu değişti", {
       leadId: out.value.lead.id,
       customerStatus: status,
+      stageChangeId: stageChange?.changeId ?? null,
       actorUserId: input.actor.userId,
     });
-    return ok(out.value.lead);
+    return ok({ ...out.value.lead, stageChange });
   }
 }
-
 export interface CheckWarningInput {
   leadId: string;
   code: unknown;

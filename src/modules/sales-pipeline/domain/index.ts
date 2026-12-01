@@ -21,4 +21,5 @@ export * from "./events";
 export * from "./filter";
 export * from "./adminRules";
 export * from "./attachment";
+export * from "./boardFold";
 export * from "./ports";

@@ -22,6 +22,7 @@ Durumlar: **Bekliyor** (karar verilmedi, seçenekler listeli) · **Kabul edildi*
 | [0014](0014-satis-takip-excel-uyumu.md) | Satış takip (Excel) uyumu: temas kaydı, müşteri durumu, ürün tercihleri, türetilen rapor | Kabul edildi |
 | [0015](0015-web-formu-cekme-modu.md) | Web sitesi formu: çekme modu (site saklar, CRM worker'ı çeker) | Kabul edildi |
 | [0016](0016-dagitim-ve-gizli-bilgiler.md) | Masaüstü dağıtımı ve gizli bilgiler: kalın .exe + worker mı, merkezi sunucu + ince .exe mi | Kabul edildi (merkezi sunucu) |
+| [0017](0017-pano-revizyonu.md) | Pano revizyonu: New lead → Contacted → Working on it → Hot lead → Won → Lost; müşteri durumu → pano, eskileri katlama | Kabul edildi |
 
 Şablon:
 

@@ -1662,7 +1662,7 @@
     background-color var(--dur) var(--ease-out),
     border-color var(--dur) var(--ease-out);
 }
-/* İsteğe bağlı (arama dışı kanallar): aynı kutu, daha sakin; rozet yok. */
+/* İsteğe bağlı (arama dışı kanallar): aynı kutu, daha sakin; rozet "Zorunlu değil" (2026-12-01). */
 .fp-req.is-optional {
   border-color: var(--border-strong);
   background: var(--surface-2);
@@ -1702,6 +1702,11 @@
   font-weight: 700;
   font-size: var(--t-md);
   line-height: var(--lh-tight);
+}
+/* "Zorunlu değil": aynı rozet, sakin renk (kutu da sakin). */
+.fp-req.is-optional .fp-req-badge {
+  color: var(--text-2);
+  font-weight: 600;
 }
 .fp-req-badge {
   margin-inline-start: auto;

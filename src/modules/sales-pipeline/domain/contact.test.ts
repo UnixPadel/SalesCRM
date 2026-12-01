@@ -256,7 +256,7 @@ describe("summarizeContacts: eşit zaman sıralaması [K-I7]", () => {
 
 describe("stageLine", () => {
   const OUTCOMES = ACTIVITY_OUTCOMES;
-  const expected = (outcome: ActivityOutcome, current: StageCode, outbound: boolean): ReturnType<typeof stageLine> => {
+  const expected = (outcome: ActivityOutcome, current: StageCode): ReturnType<typeof stageLine> => {
     if (current === "WON" || current === "LOST") return null;
     if (outcome === "proposal_sent" && ["NEW", "CONTACTED", "QUALIFIED"].includes(current)) {
       return { target: "PROPOSAL", mode: "fixed" };
@@ -264,30 +264,22 @@ describe("stageLine", () => {
     if (outcome === "agreed") return { target: "WON", mode: "unchecked" };
     if (outcome === "negative") return { target: "LOST", mode: "unchecked" };
     if (current !== "NEW") return null;
-    if (outcome === "reply_received") return { target: "CONTACTED", mode: "checked" };
-    if (outcome === "follow_up") return { target: "CONTACTED", mode: "checked_if_replied" };
-    if (outcome === "awaiting_reply") return { target: "CONTACTED", mode: outbound ? "checked" : "unchecked" };
+    // Selam verdik → İletişim kuruldu (2026-12-01): ilk temas, cevap gelmese de, aşamayı sabit olarak taşır.
+    if (["reply_received", "follow_up", "awaiting_reply"].includes(outcome))
+      return { target: "CONTACTED", mode: "fixed" };
     return null;
   };
 
-  for (const outbound of [false, true]) {
-    for (const current of STAGE_CODES) {
-      for (const outcome of OUTCOMES) {
-        it(`${outcome} @ ${current} (contactedOnOutbound=${outbound})`, () => {
-          expect(stageLine({ outcome, current }, { contactedOnOutbound: outbound })).toEqual(
-            expected(outcome, current, outbound),
-          );
-        });
-      }
+  for (const current of STAGE_CODES) {
+    for (const outcome of OUTCOMES) {
+      it(`${outcome} @ ${current}`, () => {
+        expect(stageLine({ outcome, current })).toEqual(expected(outcome, current));
+      });
     }
   }
 
-  it("varsayılan kural CONTACT_RULES.contactedOnOutbound (kapalı)", () => {
-    expect(CONTACT_RULES.contactedOnOutbound).toBe(false);
-    expect(stageLine({ outcome: "awaiting_reply", current: "NEW" })).toEqual({
-      target: "CONTACTED",
-      mode: "unchecked",
-    });
+  it("cevapsız ilk temas (aradık açmadı) da İletişim kuruldu'ya taşır", () => {
+    expect(stageLine({ outcome: "awaiting_reply", current: "NEW" })).toEqual({ target: "CONTACTED", mode: "fixed" });
   });
 
   it("QUALIFIED hiçbir birleşimde önerilmez", () => {

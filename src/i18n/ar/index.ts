@@ -14,8 +14,8 @@ export const AR = { ...AR_CORE, ...AR_CONTACT, ...AR_LIST, ...AR_REPORT, ...AR_A
 export const AR_REF: Readonly<Record<string, string>> = {
   "stage.NEW": "عميل محتمل جديد",
   "stage.CONTACTED": "تم التواصل",
-  "stage.QUALIFIED": "مؤهَّل",
-  "stage.PROPOSAL": "تم إرسال عرض السعر",
+  "stage.QUALIFIED": "قيد العمل",
+  "stage.PROPOSAL": "عميل محتمل ساخن",
   "stage.WON": "تم الفوز",
   "stage.LOST": "تمت الخسارة",
   "reason.price_too_high": "السعر مرتفع",

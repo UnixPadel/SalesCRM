@@ -32,8 +32,8 @@ export const CONTACT_DICT = {
     "No separate follow-up is planned for this stage.",
   ],
   "err.contact.proposal_stage_required": [
-    "Teklif gönderildiyse aşama 'Teklif gönderildi' olmalı.",
-    "If a proposal was sent, the stage must be 'Proposal sent'.",
+    "Teklif gönderildiyse aşama 'Sıcak lead' olmalı.",
+    "If a proposal was sent, the stage must be 'Hot lead'.",
   ],
   "err.contact.stage_not_allowed": [
     "Bu sonuçla bu aşamaya geçilemez.",
@@ -99,8 +99,8 @@ export const CONTACT_DICT = {
     "You talked; you will contact them again later.",
   ],
   "contact.help.proposal_sent": [
-    "Teklif iletildi; aşama 'Teklif gönderildi' olur.",
-    "Proposal delivered; stage becomes 'Proposal sent'.",
+    "Teklif iletildi; aşama 'Sıcak lead' olur.",
+    "Proposal delivered; stage becomes 'Hot lead'.",
   ],
   "contact.help.negative": ["Müşteri ilgilenmiyor.", "The customer is not interested."],
   "contact.help.agreed": ["Müşteri kabul etti.", "The customer accepted."],
@@ -116,9 +116,11 @@ export const CONTACT_DICT = {
   "customerStatus.none": ["Durum girilmedi", "No status"],
   "customerStatus.label": ["Müşteri durumu", "Customer status"],
   "customerStatus.help": [
-    "Müşterinin kendi süreci; satış aşamasını değiştirmez.",
-    "The customer's own process; it does not change the sales stage.",
+    "İlgili, Proje aşamasında, Fiyat toplama ve Alıcı hazır, lead'i Üzerinde çalışılıyor sütununa taşır; aşama geri gitmez.",
+    "Interested, In project phase, Collecting prices and Buyer ready move the lead to Working on it; the stage never moves back.",
   ],
+  "customerStatus.saveMove": ["Durumu kaydet ve taşı", "Save status and move"],
+  "customerStatus.stageMoved": ["Müşteri durumu kaydedildi · aşama: {stage}", "Customer status saved · stage: {stage}"],
   "customerStatus.ownerOnly": ["Durumu lead'in sorumlusu değiştirir.", "The lead's owner changes the status."],
   "customerStatus.poolAssigns": ["Değiştirince lead size atanır.", "Changing it assigns the lead to you."],
   "customerStatus.lostHint": [
@@ -159,8 +161,8 @@ export const CONTACT_DICT = {
   "surface.fb": ["Facebook", "Facebook"],
   "surface.web": ["Web sitesi", "Website"],
   "surface.whatsapp": ["WhatsApp", "WhatsApp"],
-  "hot.label": ["Sıcak · 3 ay", "Hot · 3 months"],
-  "hot.short": ["Sıcak", "Hot"],
+  "hot.label": ["Kurulum · 3 ay", "Install · 3 months"],
+  "hot.short": ["3 ayda kurulum", "Install in 3 months"],
 
   // ---- Ürünler (yönetimdeki ürün listesinden; hepsi adetle).
   "product.title": ["Ürünler", "Products"],
@@ -451,6 +453,7 @@ export const CONTACT_DICT = {
   // ---- Zorunlu ekran görüntüsü (2026-11-24): temas ve aşama pencereleri.
   "attach.required.title": ["Ekran görüntüsü veya dosya ekleyin", "Add a screenshot or file"],
   "attach.required.badge": ["Zorunlu", "Required"],
+  "form.notRequired": ["Zorunlu değil", "Not required"],
   "attach.required.done": ["Dosya eklendi", "File added"],
   "attach.required.pick": ["Dosya seç", "Choose file"],
   "attach.required.paste": ["ya da Ctrl+V ile yapıştırın, buraya sürükleyin", "or paste with Ctrl+V, or drop it here"],

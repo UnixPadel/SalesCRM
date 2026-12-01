@@ -1,0 +1,78 @@
+# ADR-0017: Pano revizyonu — aşama adları, müşteri durumu → pano, ilk temas, eskileri katlama
+
+- Durum: Kabul edildi
+- Tarih: 2026-12-01
+- Karar verenler: Yönetim (Elshan), 2026-12-01 (plan v2 onayı K1–K9; son adlar ve Hot lead kuralı plan v3 onayı)
+- İlgili: ADR-0006 (aşama modeli), ADR-0013 (satış panosu), ADR-0014 D1 ve D10 (müşteri durumu, içe aktarma)
+
+## Bağlam
+
+Satış ekibi panoyu adım adım görmek istiyor: New lead (gelen), Contacted (selam verildi), Working on it (müşteri ilgi
+gösterdi), Hot lead (teklif verildi), Won, Lost. Bugüne kadar:
+
+- müşteri durumu aşamadan bilinçli olarak bağımsızdı (ADR-0014 D1); "İlgili" bir lead "Yeni lead"de bekleyebiliyordu;
+- Yeni lead'e kaydedilen cevapsız temas ("mesaj attık, dönüş bekleniyor") aşamayı değiştirmiyordu, satışçı "Dönüş
+  alındı mı?" sorusuna "Evet" demeliydi;
+- "Nitelikli" için üç soru ("evet") ve bütçe / yer / kurulum ayrıntıları zorunluydu; buna karşın Teklif'e atlayan
+  lead'lerde Nitelikli soru sorulmadan otomatik dolduruluyordu (yerel kopyada 4 Nitelikli kaydının 3'ü);
+- pano bütün lead'leri sınırsız yüklüyordu: aylar önce kapanan ve içe aktarılan eski lead'ler sütunları dolduruyordu.
+
+## Karar
+
+1. **Aşama kodları ve kuralları aynı, adlar değişir** (migration 0030, son adlar 0031; `AR_REF`). Altı sütun:
+
+   | Kod | İngilizce | Türkçe | Arapça |
+   |---|---|---|---|
+   | NEW | New lead | Yeni lead | عميل محتمل جديد |
+   | CONTACTED | Contacted | İletişim kuruldu | تم التواصل |
+   | QUALIFIED | Working on it | Üzerinde çalışılıyor | قيد العمل |
+   | PROPOSAL | Hot lead | Sıcak lead | عميل محتمل ساخن |
+   | WON | Won | Kazanıldı | تم الفوز |
+   | LOST | Lost | Kaybedildi | تمت الخسارة |
+
+   Reklam platformlarındaki olay adları ("Nitelikli Lead") ve temas sonucu "Teklif gönderildi" değişmez.
+2. **Selam verdik → Contacted** (K4). Yeni lead'e kaydedilen her temas (Dönüş bekleniyor, Dönüş alındı, Takip
+   edilecek; "aradık açmadı" dahil) aşamayı sabit olarak CONTACTED yapar (`stageLine`, `FIRST_TOUCH_OUTCOMES`).
+   `LogContact` istemci aşama göndermese de (hızlı kayıt dahil) uygular. `contactedOnOutbound` anahtarı kalktı.
+3. **Müşteri durumu → pano; ADR-0014 D1'e ek** (K3). `STATUS_STAGE_RULES`: İlgili, Proje aşamasında, Fiyat toplama,
+   Alıcı – proje hazır → QUALIFIED (Working on it). **Hot lead'e yalnız teklif taşır** (plan v3 K1): "Alıcı – proje hazır"
+   Working on it'te kalır, sütunun en üstünde ve vurgulu durur. Alıcı hazır da Hot lead'e taşısaydı, teklif bilgisi
+   (`proposalFacts`: PROPOSAL olayı ya da teklif teması) teklifsiz lead'leri de sayardı ve Meta'ya "Teklif Gönderildi"
+   teklif gitmeden giderdi. `stageForStatus` yalnız ileri gider; lead o aşamada, ilerisinde ya da kapanmışsa
+   hiçbir şey olmaz; durum sonradan değişse de aşama geri gitmez. "İlgisiz" otomatik kayıp yapmaz: arayüz Kaybedildi
+   penceresini açar (neden ve açıklama zorunlu). Uygulayan yollar: `SetCustomerStatus` (`applyStageRule`, yalnız arayüz
+   isteğinde), `LogContact` (pencerede değişen durum; sonuç daha ileri bir aşama istiyorsa o kalır), yeni lead penceresi
+   (açılıştan sonra `ChangeLeadStage`). Hepsi `ChangeLeadStage` ile: platform olayları, 10 dakikalık "Geri al", aşama
+   kapısı (temas kaydı yoksa kanal ve zaman) aynen geçerli.
+4. **İçe aktarma ve Excel eşitlemesi muaf (D10 korunur; K7).** Bayrak vermezler; durum orada aşama üretmez. Geriye
+   dönük toplu taşıma yapılmaz. Olumlu durumlu ama geride kalan lead `status_stage_conflict` uyarısı verir; yönetici
+   tek tek taşır ya da "Kontrol edildi" der.
+5. **Working on it için üç soru ve ayrıntılar isteğe bağlı** (K5). Verilirse eski kurallarla doğrulanır (üçü
+   "evet"; ayrıntılar üçü birlikte). Aşama penceresi müşteri durumunu sorar (lead'in durumu yoksa "İlgili").
+6. **Pano eskileri katlar** (K2, `BOARD_FOLD`). Kazanıldı / Kaybedildi'de son 30 günde kapananlar gelir, daha eskilerin
+   yalnız sayısı ("Daha eski N lead · listede aç"). Açık sütunlarda 60 gündür dokunulmayan (aşama, temas, planlı iş)
+   lead "Uyuyan" grubunda katlı durur. "Eskileri göster" (`old=1`) hepsini açar. Sütun istatistikleri açıktaki
+   kartlardan hesaplanır. Lead listesi, raporlar ve Excel etkilenmez.
+7. **"Sıcak" tek anlamda** (K8). Kurulumu 3 ay içinde olan lead'in etiketi "Kurulum · 3 ay", süzgeci ve bildirimleri
+   "3 ayda kurulum"; "Sıcak lead / Hot lead" yalnız Teklif aşamasının adıdır. Kartta ilk üç sütunda müşteri durumu görünür (K9).
+
+## Seçenekler ve neden seçilmediği
+
+- **Yeni lead ile İletişim kuruldu'yu tek koda indirmek:** eski olayların taşınması, Meta eşlemesi, raporlar ve içe
+  aktarma kuralları değişirdi; geri dönüşü zor. Ekip de iki adımı ayrı görmek istedi.
+- **Alıcı – proje hazır ile Hot lead'e taşımak:** teklif bilgisi aşamadan ayrılmalı, Excel ile birebir tutan Özet
+  rapor ve Meta'nın "Teklif Gönderildi" olayı teklifsiz lead'leri de sayardı.
+- **Durumla geriye de taşımak (İlgili → İlgisiz olunca Contacted'a dönmek):** aşama geçmişi ve platform olayları ileri
+  yönlüdür (ADR-0006); geri çekme yöneticinin işidir.
+- **Eski lead'leri toplu taşımak:** Meta'ya toplu "Nitelikli Lead" sinyali ve UnixPadelST'ye geri alınamaz yazım.
+- **Eski lead'leri panodan tamamen gizlemek:** açık işi olan lead kaybolurdu; uyuyanlar bu yüzden gönderilir, katlanır.
+
+## Sonuçlar
+
+- Meta'nın optimizasyon hedefi "Nitelikli Lead" artık "ilgi gösterdi" anlamına gelir; sinyal hacmi artar (K6). Canlıya
+  almadan önce reklam ajansına haber verilmeli. UnixPadelST'ye yazılan müşteri sayısı da artar (Working on it ve üstü).
+- `status_stage_conflict` uyarısı canlıda kural öncesi "İlgili" lead'lerde çıkar; yönetici listesi büyüyebilir.
+- Dosya kanıtı kuralı (aşama penceresi, 2026-11-24) elle Working on it'e taşımada sürer; durumla otomatik
+  taşımada dosya istenmez (durum değişikliği kayıt altındadır).
+- Geri alma: migration 0031 ve 0030'un başındaki UPDATE'ler; kod kuralları tek sabitlerde (`STATUS_STAGE_RULES`,
+  `FIRST_TOUCH_OUTCOMES`, `BOARD_FOLD`).

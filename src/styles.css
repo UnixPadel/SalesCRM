@@ -4265,3 +4265,17 @@ select.bare {
 .wn-older section {
   margin-block-start: var(--s-3);
 }
+
+/* Form etiketi rozeti (2026-12-01): zorunlu olmayan alan "Zorunlu değil" der; dosya kutusundaki rozetle aynı biçim. */
+.field-badge {
+  display: inline-block;
+  margin-inline-start: var(--s-2);
+  padding: 0 var(--s-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface-1);
+  color: var(--text-2);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  vertical-align: middle;
+}

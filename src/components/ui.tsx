@@ -322,16 +322,22 @@ export function Field({
   hint,
   error,
   errorId,
+  badge,
 }: {
   label: string;
   children: ReactNode;
   hint?: string;
   error?: string;
   errorId?: string;
+  /** Etiketin yanındaki küçük rozet (ör. "Zorunlu değil"); etiketin parçası olarak okunur. */
+  badge?: string;
 }) {
   return (
     <label className={"field" + (error ? " has-error" : "")}>
-      <span className="field-l">{label}</span>
+      <span className="field-l">
+        {label}
+        {badge && <span className="field-badge no-cap">{badge}</span>}
+      </span>
       {children}
       {error ? (
         <span className="field-err" id={errorId} role="alert">

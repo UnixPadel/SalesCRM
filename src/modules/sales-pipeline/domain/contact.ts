@@ -221,8 +221,6 @@ export const CONTACT_RULES = {
   statusOutcomes: ["reply_received", "negative", "agreed", "proposal_sent"],
   /** Seçilince "Aşamayı 'Kaybedildi' yap" satırını öneren durumlar. */
   statusSuggestsLost: ["not_interested"],
-  /** §8 soru 5: cevapsız gönderimde "İletişim kuruldu" önseçilsin mi. */
-  contactedOnOutbound: false,
   /**
    * Sonuca göre sonraki takip kaç gün sonra; null = takip önerilmez. 2026-12-01'den beri hiçbir sonuçta önerilmez:
    * hatırlatmayı dönüş zinciri bildirimleri yapar; satışçı isterse takibi elle planlar.
@@ -246,7 +244,6 @@ export const CONTACT_RULES = {
   repliedDefaultTypes: readonly ActivityType[];
   statusOutcomes: readonly ActivityOutcome[];
   statusSuggestsLost: readonly CustomerStatus[];
-  contactedOnOutbound: boolean;
   nextAfterDays: Record<ActivityOutcome, number | null>;
   nextHour: number;
   futureToleranceMinutes: number;
@@ -265,27 +262,27 @@ export const repliedFlagApplies = (o: ActivityOutcome): boolean =>
 export type StageLineMode = "fixed" | "checked" | "unchecked" | "checked_if_replied";
 export const STAGE_LINE_MODES: readonly StageLineMode[] = ["fixed", "checked", "unchecked", "checked_if_replied"];
 
+/** "Selam verdik" sayılan sonuçlar: Yeni lead'de bunlardan biri kaydedilince lead İletişim kuruldu'ya geçer. */
+export const FIRST_TOUCH_OUTCOMES: readonly ActivityOutcome[] = ["awaiting_reply", "reply_received", "follow_up"];
+
 /**
- * Sonuç ve mevcut aşamaya göre önerilen aşama satırı (iş emri §3.3.2). QUALIFIED hiç önerilmez (3 soru diyalogu
- * gerekir). `rules` yalnız §8 soru 5 anahtarını test etmek için verilir.
+ * Sonuç ve mevcut aşamaya göre önerilen aşama satırı (iş emri §3.3.2). Üzerinde çalışılıyor sonuçtan önerilmez; onu
+ * müşteri durumu taşır (`stageForStatus`).
+ *
+ * Pano revizyonu (2026-12-01, ADR-0017): Yeni lead'e kaydedilen ilk temas, cevap gelsin gelmesin ("aradık açmadı"
+ * dahil), lead'i doğrudan "İletişim kuruldu"ya taşır: satır sabittir, "Dönüş alındı mı?" sorusu yok.
  */
-export function stageLine(
-  i: { outcome: ActivityOutcome; current: StageCode },
-  rules: { contactedOnOutbound: boolean } = CONTACT_RULES,
-): { target: StageCode; mode: StageLineMode } | null {
+export function stageLine(i: {
+  outcome: ActivityOutcome;
+  current: StageCode;
+}): { target: StageCode; mode: StageLineMode } | null {
   if (isTerminal(i.current)) return null;
   if (i.outcome === "proposal_sent" && stageIndex(i.current) < stageIndex("PROPOSAL")) {
     return { target: "PROPOSAL", mode: "fixed" };
   }
   if (i.outcome === "agreed") return { target: "WON", mode: "unchecked" };
   if (i.outcome === "negative") return { target: "LOST", mode: "unchecked" };
-  if (i.current === "NEW") {
-    if (i.outcome === "reply_received") return { target: "CONTACTED", mode: "checked" };
-    if (i.outcome === "follow_up") return { target: "CONTACTED", mode: "checked_if_replied" };
-    if (i.outcome === "awaiting_reply") {
-      return { target: "CONTACTED", mode: rules.contactedOnOutbound ? "checked" : "unchecked" };
-    }
-  }
+  if (i.current === "NEW" && FIRST_TOUCH_OUTCOMES.includes(i.outcome)) return { target: "CONTACTED", mode: "fixed" };
   return null;
 }
 

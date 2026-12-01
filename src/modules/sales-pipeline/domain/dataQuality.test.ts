@@ -158,6 +158,10 @@ describe("dataWarnings", () => {
     expect(codes(lead({ customerStatus: "not_interested", currentStage: "LOST" }))).toEqual([]);
     expect(codes(lead({ customerStatus: "not_interested", currentStage: "WON" }))).toEqual([]);
     expect(codes(lead({ customerStatus: "buyer_ready", currentStage: "LOST" }))).toEqual(["status_stage_conflict"]);
+    // Olumlu durum ama lead geride (2026-12-01): kural öncesi ya da içe aktarılmış; taşınmaz, uyarı çıkar.
+    expect(codes(lead({ customerStatus: "interested", currentStage: "CONTACTED" }))).toEqual(["status_stage_conflict"]);
+    expect(codes(lead({ customerStatus: "interested", currentStage: "QUALIFIED" }))).toEqual([]);
+    expect(codes(lead({ customerStatus: "collecting_prices", currentStage: "PROPOSAL" }))).toEqual([]);
     expect(codes(lead({ customerStatus: "buyer_ready", currentStage: "PROPOSAL" }))).toEqual([]);
     expect(codes(lead({ customerStatus: "interested", currentStage: "LOST" }))).toEqual([]);
   });

@@ -1,4 +1,4 @@
-import { isTerminal, type StageCode } from "./stage";
+import { isTerminal, stageIndex, type StageCode } from "./stage";
 
 /**
  * Lead profili (Faz 7g, ADR-0014): müşteri durumu (D1) ve formdan gelen cevaplar (D5) kod listeleri.
@@ -27,6 +27,27 @@ export const CUSTOMER_STATUS_STYLE: Readonly<Record<CustomerStatus, { tone: Stat
   collecting_prices: { tone: "warn", icon: "tag" },
   buyer_ready: { tone: "ok", icon: "star" },
 };
+
+/**
+ * Müşteri durumu → pano (2026-12-01, ADR-0017; ADR-0014 D1'e ek): olumlu durum lead'i "Üzerinde çalışılıyor"a taşır.
+ * Yalnız ileri gider: lead o aşamada ya da ilerisindeyse (kapanmışsa da) hiçbir şey olmaz; durum sonradan değişse de
+ * aşama geri gitmez. "İlgisiz" burada yok: Kaybedildi neden ve açıklama ister, arayüz pencereyi açar. İçe aktarma ve
+ * Excel eşitlemesi bu kuralı uygulamaz (D10).
+ */
+export const STATUS_STAGE_RULES: Readonly<Partial<Record<CustomerStatus, StageCode>>> = {
+  interested: "QUALIFIED",
+  project_phase: "QUALIFIED",
+  collecting_prices: "QUALIFIED",
+  buyer_ready: "QUALIFIED",
+};
+
+/** Bu durum seçilince lead'in geçeceği aşama; geçiş yoksa null. */
+export function stageForStatus(status: CustomerStatus | null, current: StageCode): StageCode | null {
+  if (status === null) return null;
+  const target = STATUS_STAGE_RULES[status];
+  if (!target || isTerminal(current) || stageIndex(current) >= stageIndex(target)) return null;
+  return target;
+}
 
 /** Kurulum yeri (Excel AD). */
 export const INSTALL_SITES = [

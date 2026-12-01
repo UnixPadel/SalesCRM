@@ -6,6 +6,7 @@ import { navigate } from "../router";
 import { useCrm } from "../state/CrmContext";
 import { PipelineError, pipelineApi } from "./api";
 import type {
+  ActivityTypeDto,
   CourtCountBandDto,
   CustomerProfileDto,
   CustomerStatusDto,
@@ -15,6 +16,8 @@ import type {
   ProductPrefsDto,
 } from "../modules/sales-pipeline/api/dto";
 import { ProductPrefsForm } from "./contact/LeadSections";
+import { statusStage } from "./contact/dialogState";
+import { StageContactFields } from "./StageDialogs";
 import { useErrorText, useReference, useTeamNames } from "./hooks";
 
 /** Sunucunun mükerrer lead cevabı: açık lead (ret) ya da yalnız kapanmış lead (onayla açılır). */
@@ -58,6 +61,9 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
   }, [dup]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ field: string; text: string } | null>(null);
+  // Olumlu durumla açılan lead doğrudan Üzerinde çalışılıyor'da açılır (2026-12-01); temas kanal ve zamanla yazılır.
+  const [touch, setTouch] = useState<{ type: ActivityTypeDto; at: string | null }>({ type: "call", at: null });
+  const stageTarget = ref ? statusStage(ref.contactRules, f.customerStatus || null, "NEW") : null;
   const set =
     (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
       // Kimlik değişince eski mükerrer uyarısı geçersiz (test kutusu da eşleşmeyi değiştirir).
@@ -112,6 +118,18 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
           : {}),
       });
       toast(r.personMatched ? `${t("new.created")} · ${t("new.personMatched")}` : t("new.created"));
+      if (stageTarget) {
+        try {
+          await pipelineApi.changeStage(r.lead.id, {
+            target: stageTarget,
+            contact: { type: touch.type, occurredAt: touch.at ? new Date(touch.at).toISOString() : null },
+          });
+          toast(t("stage.changed", { stage: stageName(stageTarget) }));
+        } catch (ex) {
+          // Lead açıldı; aşama taşınamadıysa nedeni söylenir, lead Yeni lead'de kalır.
+          toast(errText(ex), { bad: true });
+        }
+      }
       onClose();
       navigate("lead", undefined, r.lead.id);
     } catch (ex) {
@@ -192,6 +210,12 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
             ))}
           </select>
         </Field>
+        {stageTarget && ref && (
+          <>
+            <p className="field-h">{t("contact.stageFixed", { stage: stageName(stageTarget) })}</p>
+            <StageContactFields channels={ref.contactChannels} value={touch} disabled={busy} onChange={setTouch} />
+          </>
+        )}
         {isAdmin && (
           <details className="new-more">
             <summary>{t("new.more")}</summary>

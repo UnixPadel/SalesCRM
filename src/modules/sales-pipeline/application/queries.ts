@@ -1,11 +1,13 @@
 import { NotFoundError, RuleError, err, ok, type Result } from "../../shared/kernel";
 import {
+  BOARD_FOLD,
   DEFAULT_TIME_ZONE,
   aggregateContacts,
   allowedTransitions,
   rollbackTargets,
   columnStats,
   feedbackIdentity,
+  foldBoard,
   leadTracking,
   planUndo,
   stageSummary,
@@ -115,10 +117,28 @@ export function matchesTracking(item: LeadListItem, f: TrackingFilter, isAdmin: 
   }
 }
 
-/** Pano: filtrelenmiş lead'ler ve aynı kümeden hesaplanan kolon istatistikleri (kural 4). */
+/**
+ * Eskileri katlama (2026-12-01, ADR-0017): `BOARD_FOLD` kuralının sonucu. "Eskileri göster" açıkken `applied: false`:
+ * hepsi gönderilir, hiçbiri katlanmaz (süreler yine gelir, düğmenin ipucu onları yazar).
+ */
+export interface BoardFoldInfo {
+  applied: boolean;
+  closedDays: number;
+  dormantDays: number;
+  /** Gönderilmeyen eski Kazanıldı / Kaybedildi sayısı. */
+  hiddenClosed: Partial<Record<StageCode, number>>;
+  /** Açık sütunlarda katlı gösterilecek uyuyan lead'ler (gönderilir). */
+  dormantIds: string[];
+}
+
+/**
+ * Pano: filtrelenmiş lead'ler ve kolon istatistikleri (kural 4). İstatistikler sütunun açıkta duran kartlarından
+ * hesaplanır: uyuyanlar ve gönderilmeyen eski kapanmışlar sayılmaz.
+ */
 export interface Board {
   leads: LeadListItem[];
   columns: ColumnStats[];
+  fold: BoardFoldInfo;
 }
 
 /**
@@ -139,6 +159,8 @@ export interface LeadFilterInput extends TrackingFilter {
 
 export interface BoardInput extends LeadFilterInput {
   actor: Actor;
+  /** "Eskileri göster": eski kapanmışlar da gelir, uyuyanlar katlanmaz. */
+  showOld?: boolean | undefined;
 }
 
 export interface ContactLogRef {
@@ -312,7 +334,25 @@ export class LeadQueries {
         { isAdmin: input.actor.isAdmin, timeZone: this.deps.timeZone },
       );
       const filtered = leads.filter((l) => matchesTracking(l, input, input.actor.isAdmin));
-      return { leads: filtered, columns: columnStats(filtered, this.deps.clock.now(), rates) };
+      const now = this.deps.clock.now();
+      if (input.showOld) {
+        return {
+          leads: filtered,
+          columns: columnStats(filtered, now, rates),
+          fold: { applied: false, ...BOARD_FOLD, hiddenClosed: {}, dormantIds: [] },
+        };
+      }
+      const folded = foldBoard(filtered, now);
+      const dormant = new Set(folded.dormantIds);
+      return {
+        leads: folded.visible,
+        columns: columnStats(
+          folded.visible.filter((l) => !dormant.has(l.id)),
+          now,
+          rates,
+        ),
+        fold: { applied: true, ...BOARD_FOLD, hiddenClosed: folded.hiddenClosed, dormantIds: folded.dormantIds },
+      };
     });
   }
 

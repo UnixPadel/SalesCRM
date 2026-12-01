@@ -44,6 +44,26 @@ export interface DialogState {
 
 export const isTerminalStage = (s: StageCodeDto) => s === "WON" || s === "LOST";
 
+/** Aşama sırası; yalnız "ileri mi" karşılaştırması için (sunucudaki `stageIndex` ile aynı sıra). */
+const STAGE_ORDER: readonly StageCodeDto[] = ["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "WON", "LOST"];
+const behind = (a: StageCodeDto, b: StageCodeDto) => STAGE_ORDER.indexOf(a) < STAGE_ORDER.indexOf(b);
+
+/**
+ * Müşteri durumu → pano (2026-12-01): bu durum seçilince lead'in ileri taşınacağı aşama, yoksa null. Kural
+ * `/reference.contactRules.statusStages`'tan gelir; sunucu `stageForStatus` ile aynısını uygular (yalnız ileri,
+ * kapanmış lead'e dokunmaz).
+ */
+export function statusStage(
+  rules: Pick<ContactRules, "statusStages">,
+  status: string | null | undefined,
+  current: StageCodeDto,
+): StageCodeDto | null {
+  if (!status) return null;
+  const target = rules.statusStages[status];
+  if (!target || isTerminalStage(current) || !behind(current, target)) return null;
+  return target;
+}
+
 export function defaultsFor(form: ContactFormDto, type: ActivityTypeDto, outcome: ActivityOutcomeDto) {
   return form.defaults[type]?.[outcome] ?? { next: null, stage: null };
 }
@@ -186,9 +206,22 @@ export interface StageLineView {
   mode: StageLineModeDto;
 }
 
-/** Görünen aşama satırı: sonuçtan önerilen; yoksa "İlgisiz" seçiliyse Kaybedildi önerisi. */
+/** Pencerede değiştirilen müşteri durumunun taşıyacağı aşama (sunucu aynı koşulla uygular); yoksa null. */
+export function statusDrivenTarget(s: DialogState, form: ContactFormDto, rules: ContactRules): StageCodeDto | null {
+  if (s.status === undefined || s.status === form.lead.customerStatus || !showsStatus(form, s, rules)) return null;
+  return statusStage(rules, s.status, form.lead.currentStage);
+}
+
+/**
+ * Görünen aşama satırı: sonuçtan önerilen; olumlu durum daha ileri bir açık aşama istiyorsa o (sabit); yoksa
+ * "İlgisiz" seçiliyse Kaybedildi önerisi.
+ */
 export function stageLineView(s: DialogState, form: ContactFormDto, rules: ContactRules): StageLineView | null {
   const d = defaultsFor(form, s.type, s.outcome).stage;
+  const byStatus = statusDrivenTarget(s, form, rules);
+  if (byStatus && (!d || (!isTerminalStage(d.target) && behind(d.target, byStatus)))) {
+    return { target: byStatus, mode: "fixed" };
+  }
   if (d) return d;
   if (
     !isTerminalStage(form.lead.currentStage) &&
@@ -200,14 +233,18 @@ export function stageLineView(s: DialogState, form: ContactFormDto, rules: Conta
   return null;
 }
 
-/** Kaydedince istenecek aşama (yoksa null). */
+/**
+ * Kaydedince istenecek aşama (yoksa null). Kazanıldı / Kaybedildi satırı işaretlenmediyse olumlu durumun aşaması
+ * (Üzerinde çalışılıyor) geçerlidir.
+ */
 export function effectiveTarget(s: DialogState, form: ContactFormDto, rules: ContactRules): StageCodeDto | null {
   const line = stageLineView(s, form, rules);
-  if (!line) return null;
+  const fallback = statusDrivenTarget(s, form, rules);
+  if (!line) return fallback;
   if (line.mode === "fixed") return line.target;
   const checked =
     line.target === "LOST" && !defaultsFor(form, s.type, s.outcome).stage ? s.lostChecked : s.stageChecked;
-  return checked ? line.target : null;
+  return checked ? line.target : fallback;
 }
 
 /** Sonraki takip alanı gösterilir mi: lead kapalıysa ya da hedef aşama kapatıyorsa hayır. */

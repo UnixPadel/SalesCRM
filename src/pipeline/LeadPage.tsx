@@ -354,7 +354,12 @@ export function LeadPage({ id }: { id: string }) {
             )}
           </div>
           <ContactSummaryPanel lead={lead} isAdmin={isAdmin} />
-          <CustomerStatusField lead={lead} canSet={canSetStatus} onSaved={onChanged} />
+          <CustomerStatusField
+            lead={lead}
+            canSet={canSetStatus}
+            onSaved={onChanged}
+            onLost={(l) => move({ ...lead, ...l }, "LOST")}
+          />
           <ProductsPanel
             lead={lead}
             canEdit={isAdmin || (!isViewer && !!ref.permissions?.repsEditProducts && lead.assignedUserId === user?.id)}

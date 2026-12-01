@@ -152,7 +152,7 @@ describe("Web Push", () => {
   it("metin: süre ve iş konusu yerine oturur; bilinmeyen tür düz başlığa düşer", () => {
     const body = JSON.stringify({ leadName: "Omar", hours: 26, subject: "Teklif araması", company: "", country: "AE" });
     expect(pushText({ type: "hot_untouched", title: "x", body }, "tr")).toEqual({
-      title: "Sıcak lead bekliyor: Omar · 26 saattir işlem yok",
+      title: "3 ayda kurulacak lead bekliyor: Omar · 26 saattir işlem yok",
       body: "Teklif araması · AE",
     });
     expect(pushText({ type: "eski" as never, title: "Düz başlık", body: "bozuk" }, "ar").title).toBe("Düz başlık");

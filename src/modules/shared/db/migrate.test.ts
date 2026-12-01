@@ -14,7 +14,7 @@ describe("migration koşucusu + Faz 1–2 şeması (PGlite)", () => {
   it("dosyaları sırayla uygular, ikinci çalıştırmada atlar", async () => {
     const files = readMigrations(MIGRATIONS_DIR);
     expect(files.map((f) => f.version)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
     ]);
     const first = await migrate(db, files);
     expect(first.applied).toEqual([
@@ -47,10 +47,12 @@ describe("migration koşucusu + Faz 1–2 şeması (PGlite)", () => {
       "0027_action_log_immutable",
       "0028_lost_note_recorded_at",
       "0029_ntfy_channels",
+      "0030_stage_names",
+      "0031_stage_names_v2",
     ]);
     const second = await migrate(db, files);
     expect(second.applied).toEqual([]);
-    expect(second.skipped).toHaveLength(29);
+    expect(second.skipped).toHaveLength(31);
   });
 
   it("yirmi dokuz tablo ve seed verisi var", async () => {
@@ -90,10 +92,20 @@ describe("migration koşucusu + Faz 1–2 şeması (PGlite)", () => {
       "user_action_logs",
       "user_notifications",
     ]);
-    const stages = await db.query<{ code: string; is_terminal: boolean }>(
-      "SELECT code, is_terminal FROM stage_definitions ORDER BY sort_order",
+    const stages = await db.query<{ code: string; is_terminal: boolean; name_tr: string; name_en: string }>(
+      "SELECT code, is_terminal, name_tr, name_en FROM stage_definitions ORDER BY sort_order",
     );
     expect(stages.map((s) => s.code)).toEqual(["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "WON", "LOST"]);
+    // Pano revizyonu (0030, son adlar 0031): kodlar aynı, adlar satış ekibinin dili.
+    expect(stages.map((s) => s.name_tr)).toEqual([
+      "Yeni lead",
+      "İletişim kuruldu",
+      "Üzerinde çalışılıyor",
+      "Sıcak lead",
+      "Kazanıldı",
+      "Kaybedildi",
+    ]);
+    expect(stages.map((s) => s.name_en)).toEqual(["New lead", "Contacted", "Working on it", "Hot lead", "Won", "Lost"]);
     expect(stages.filter((s) => s.is_terminal).map((s) => s.code)).toEqual(["WON", "LOST"]);
     expect(await db.query("SELECT code FROM lost_reasons")).toHaveLength(7);
     expect(await db.query("SELECT * FROM territory_rules")).toHaveLength(0);

@@ -14,6 +14,7 @@ import {
   stageEvidenceRule,
   showsStatus,
   stageLineView,
+  statusStage,
   type ContactRules,
 } from "./dialogState";
 
@@ -31,6 +32,12 @@ const RULES: ContactRules = {
   repliedDefaultTypes: ["call", "meeting", "site_visit"],
   statusOutcomes: ["reply_received", "negative", "agreed", "proposal_sent"],
   statusSuggestsLost: ["not_interested"],
+  statusStages: {
+    interested: "QUALIFIED",
+    project_phase: "QUALIFIED",
+    collecting_prices: "QUALIFIED",
+    buyer_ready: "QUALIFIED",
+  },
   noNextTargets: ["WON", "LOST"],
   noteMax: 4000,
   minContactDate: "2024-01-01",
@@ -284,6 +291,40 @@ describe("dialogState", () => {
       expect(saveBlockers({ ...s, amount: "12.500,00" }, FORM, RULES, at)).toEqual(["contact.badAmount"]);
       expect(saveBlockers({ ...s, amount: "" }, FORM, RULES, at)).toEqual([]);
       expect(saveBlockers({ ...s, amount: "12500,50" }, FORM, RULES, at)).toEqual([]);
+    });
+  });
+
+  describe("müşteri durumu → pano (2026-12-01)", () => {
+    it("statusStage: yalnız ileri; kapanmış lead'e ve İlgisiz'e dokunmaz", () => {
+      expect(statusStage(RULES, "interested", "NEW")).toBe("QUALIFIED");
+      expect(statusStage(RULES, "buyer_ready", "CONTACTED")).toBe("QUALIFIED");
+      expect(statusStage(RULES, "interested", "QUALIFIED")).toBeNull();
+      expect(statusStage(RULES, "interested", "PROPOSAL")).toBeNull();
+      expect(statusStage(RULES, "interested", "LOST")).toBeNull();
+      expect(statusStage(RULES, "not_interested", "NEW")).toBeNull();
+      expect(statusStage(RULES, null, "NEW")).toBeNull();
+    });
+
+    it("Dönüş alındı + İlgili: aşama satırı Üzerinde çalışılıyor (sabit); gövdede durum ve aşama", () => {
+      const s = { ...initialState(FORM, RULES, { type: "call", outcome: "reply_received" }), status: "interested" };
+      expect(stageLineView(s, FORM, RULES)).toEqual({ target: "QUALIFIED", mode: "fixed" });
+      expect(effectiveTarget(s, FORM, RULES)).toBe("QUALIFIED");
+      expect(buildBody(s, FORM, RULES)).toMatchObject({ customerStatus: "interested", stage: { target: "QUALIFIED" } });
+    });
+
+    it("teklif sonucu daha ileri: Teklif kalır; Anlaşma işaretlenmezse Üzerinde çalışılıyor", () => {
+      const p = { ...initialState(FORM, RULES, { type: "call", outcome: "proposal_sent" }), status: "interested" };
+      expect(effectiveTarget(p, FORM, RULES)).toBe("PROPOSAL");
+      const a = { ...initialState(FORM, RULES, { type: "call", outcome: "agreed" }), status: "buyer_ready" };
+      expect(stageLineView(a, FORM, RULES)).toEqual({ target: "WON", mode: "unchecked" });
+      expect(effectiveTarget(a, FORM, RULES)).toBe("QUALIFIED");
+      expect(effectiveTarget({ ...a, stageChecked: true }, FORM, RULES)).toBe("WON");
+    });
+
+    it("durum değişmediyse aşamaya dokunmaz", () => {
+      const same = { ...FORM, lead: { ...FORM.lead, customerStatus: "interested" } };
+      const s = { ...initialState(same, RULES, { type: "call", outcome: "reply_received" }), status: "interested" };
+      expect(stageLineView(s, same, RULES)).toEqual({ target: "CONTACTED", mode: "checked" });
     });
   });
 });

@@ -48,7 +48,10 @@ export const REPORT_DICT = {
   ],
   "lostCheck.rule.no_contact": ["Hiç temas yok", "No contact at all"],
   "lostCheck.rule.price_without_proposal": ['Teklif verilmeden "Fiyat yüksek"', '"Price too high" without a proposal'],
-  "lostCheck.rule.unqualified_after_qualified": ['Nitelikliden sonra "Niteliksiz"', '"Unqualified" after Qualified'],
+  "lostCheck.rule.unqualified_after_qualified": [
+    '"Üzerinde çalışılıyor"dan sonra "Niteliksiz"',
+    '"Unqualified" after Working on it',
+  ],
   "lostCheck.rule.no_response_but_replied": ['Yanıt alınmışken "Yanıt vermiyor"', '"No response" after a reply'],
   "reports.summary.na": ["hesaplanamaz", "n/a"],
   "reports.summary.loadError": ["Rapor yüklenemedi.", "The report could not be loaded."],
@@ -76,8 +79,8 @@ export const REPORT_DICT = {
   "reports.summary.s3": ["Müşteri durumu — sorumlu bazında", "Customer status by owner"],
   "reports.summary.s4": ["Ürün tercihleri", "Product preferences"],
   "reports.summary.s5": [
-    "Kurulum zamanına göre takip (sıcak lead'ler bekletiliyor mu?)",
-    "Follow-up by install timeline (are hot leads waiting?)",
+    "Kurulum zamanına göre takip (3 ayda kurulacak lead'ler bekletiliyor mu?)",
+    "Follow-up by install timeline (are leads installing within 3 months waiting?)",
   ],
   "reports.summary.total": ["Toplam lead", "Total leads"],
   "reports.summary.mailSent": ["Mail atılan", "Emailed"],

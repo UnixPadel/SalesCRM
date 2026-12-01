@@ -12,6 +12,8 @@ import {
   isOpenActivity,
   isTerminal,
   pickCompletable,
+  stageForStatus,
+  stageIndex,
   stageLine,
   suggestNext,
   contactRecordMissing,
@@ -101,10 +103,15 @@ export interface ContactForm {
 
 const NEXT_PAST_TOLERANCE_MS = CONTACT_RULES.futureToleranceMinutes * 60_000;
 
-/** Lead için izinli aşama hedefleri: sonuçtan önerilen satır, ayrıca durum "İlgisiz" ise Kaybedildi. */
+/**
+ * Lead için izinli aşama hedefleri: sonuçtan önerilen satır, olumlu durumun hedefi (Üzerinde çalışılıyor, 2026-12-01),
+ * ayrıca durum "İlgisiz" ise Kaybedildi.
+ */
 function allowedTargets(outcome: ActivityOutcome, current: StageCode, status: CustomerStatus | null): StageCode[] {
   const line = stageLine({ outcome, current });
   const out: StageCode[] = line ? [line.target] : [];
+  const byStatus = stageForStatus(status, current);
+  if (byStatus && !out.includes(byStatus)) out.push(byStatus);
   if (
     status !== null &&
     (CONTACT_RULES.statusSuggestsLost as readonly string[]).includes(status) &&
@@ -173,8 +180,21 @@ export class LogContact {
       statusAfter = input.customerStatus;
     }
 
-    const stage = quick ? null : (input.stage ?? null);
+    let stage = quick ? null : (input.stage ?? null);
     const line = stageLine({ outcome: c.outcome, current: lead.currentStage });
+    // Selam verdik → İletişim kuruldu (2026-12-01): Yeni lead'e kaydedilen her temas aşamayı taşır; istemci aşama
+    // göndermese de (hızlı kayıt dahil).
+    if (!stage && line?.mode === "fixed" && line.target === "CONTACTED") stage = { target: "CONTACTED" };
+    // Müşteri durumu → pano (2026-12-01): pencerede seçilen olumlu durum lead'i Üzerinde çalışılıyor'a taşır; sonuç
+    // daha ileri bir aşama istiyorsa (Teklif, Kazanıldı, Kaybedildi) o kalır.
+    const byStatus = statusAfter !== lead.customerStatus ? stageForStatus(statusAfter, lead.currentStage) : null;
+    if (
+      byStatus &&
+      !quick &&
+      (!stage || (!isTerminal(stage.target) && stageIndex(stage.target) < stageIndex(byStatus)))
+    ) {
+      stage = { target: byStatus };
+    }
     if (stage) {
       if (!allowedTargets(c.outcome, lead.currentStage, statusAfter).includes(stage.target)) {
         return err(

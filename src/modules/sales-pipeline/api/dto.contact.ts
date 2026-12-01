@@ -94,7 +94,19 @@ export interface DeleteContactLogResultDto {
 /** PUT /leads/:id/customer-status */
 export interface CustomerStatusBody {
   status: string | null;
+  /**
+   * Pano kuralı (2026-12-01): olumlu durum lead'i "Üzerinde çalışılıyor"a taşır. Yalnız arayüz gönderir; Excel içe
+   * aktarma göndermez (durum orada aşama üretmez, D10).
+   */
+  applyStage?: boolean;
+  /** Aşama kapısı: lead'in temas kaydı yoksa kanal ve ISO zaman (`stage.contact_required`). */
+  contact?: { type: ActivityTypeDto; occurredAt?: string | null } | null;
 }
+
+/** PUT /leads/:id/customer-status yanıtı: lead ve durumla birlikte yapılan aşama değişikliği ("Geri al" için). */
+export type CustomerStatusResultDto = LeadDto & {
+  stageChange: { changeId: string; from: StageCodeDto; to: StageCodeDto } | null;
+};
 
 /** GET /activities/history */
 export interface ContactHistoryItemDto {

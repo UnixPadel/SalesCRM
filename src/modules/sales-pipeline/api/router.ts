@@ -163,7 +163,9 @@ export function createSalesPipelineRouter(deps: RouterDeps): Router {
     if (!a) return;
     // Aşama süzgeci panoda yok (kolonlar aşamadır).
     const { stage: _stage, ...filter } = parseLeadFilter(req.query, a);
-    const board = await pipeline.queries.board({ actor: a, ...filter });
+    // "Eskileri göster" (2026-12-01): eski kapanmışlar da gelir, uyuyanlar katlanmaz.
+    const showOld = req.query["old"] === "1";
+    const board = await pipeline.queries.board({ actor: a, ...filter, showOld });
     res.json(board as unknown as BoardDto);
   });
 
@@ -319,8 +321,8 @@ export function createSalesPipelineRouter(deps: RouterDeps): Router {
         requireLostNote: true,
         qualificationAnswers: b.qualificationAnswers ?? null,
         qualificationDetails: b.qualificationDetails ?? null,
-        // Arayüzden gelen Nitelikli geçişinde bütçe, proje yeri ve kurulum zamanı zorunludur.
-        requireQualificationDetails: true,
+        // Üzerinde çalışılıyor (2026-12-01, ADR-0017): üç soru ve bütçe / yer / kurulum ayrıntıları isteğe bağlıdır;
+        // verildiyse doğrulanır.
         // Aşama kapısı: temas kaydı olmayan lead temas gerektiren aşamaya kanal ve tarihle geçer.
         requireContact: true,
         contact: stageContact(b.contact),

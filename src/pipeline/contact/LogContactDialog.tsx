@@ -16,6 +16,7 @@ import {
   evidenceRule,
   initialState,
   isReplyQuestion,
+  statusDrivenTarget,
   nextBlocked,
   pickPlan,
   retarget,
@@ -473,6 +474,12 @@ export function LogContactDialog({
               </label>
             )}
           </div>
+        )}
+        {target && line?.target !== target && target === statusDrivenTarget(s, form, rules) && (
+          <p className="cd-line">
+            <Icon name="arrow" size={16} />
+            <span>{t("contact.stageFixed", { stage: stageName(target) })}</span>
+          </p>
         )}
         {statusVisible && s.status === "not_interested" && !line && (
           <p className="field-h">{t("customerStatus.lostHint")}</p>

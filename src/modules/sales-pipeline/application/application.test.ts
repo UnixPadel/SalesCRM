@@ -852,6 +852,38 @@ describe("Fırsat alanları ve pano (Faz 6b)", () => {
     expect(!bad.ok && bad.error.code).toBe("lead.court_count_invalid");
   });
 
+  it("board eskileri katlar (2026-12-01): eski kapanmışlar gelmez, uyuyanlar işaretli; istatistik açıktakilerden", async () => {
+    const won = unwrap(await manual()).lead;
+    unwrap(
+      await sp.changeLeadStage.execute({
+        leadId: won.id,
+        target: "WON",
+        actor: REP,
+        value: { amount: 1000, currency: "EUR" },
+      }),
+    );
+    const sleepy = unwrap(await manual({ email: "s@s.co", phone: "" })).lead;
+    h.clock.advance(61 * 24 * 60 * MINUTE);
+    const fresh = unwrap(await manual({ email: "f@f.co", phone: "" })).lead;
+
+    const board = await sp.queries.board({ actor: ADMIN });
+    expect(board.leads.map((l) => l.id).sort()).toEqual([sleepy.id, fresh.id].sort());
+    expect(board.fold).toMatchObject({
+      applied: true,
+      closedDays: 30,
+      dormantDays: 60,
+      hiddenClosed: { WON: 1 },
+      dormantIds: [sleepy.id],
+    });
+    expect(board.columns.find((c) => c.stage === "NEW")?.count).toBe(1);
+    expect(board.columns.find((c) => c.stage === "WON")?.count).toBe(0);
+
+    const all = await sp.queries.board({ actor: ADMIN, showOld: true });
+    expect(all.leads.map((l) => l.id).sort()).toEqual([won.id, sleepy.id, fresh.id].sort());
+    expect(all.fold).toMatchObject({ applied: false, hiddenClosed: {}, dormantIds: [] });
+    expect(all.columns.find((c) => c.stage === "NEW")?.count).toBe(2);
+  });
+
   it("board: liste özeti (aşamaya giriş, son tutar), sorumlu · ülke · takipsiz filtreleri ve kolon istatistikleri aynı kümeden", async () => {
     const a = unwrap(await manual()).lead; // rep-1, TR
     const b = unwrap(await manual({ email: "b@b.co", phone: "", assignedUserId: null, country: "DE" })).lead; // havuz, DE
