@@ -77,6 +77,8 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
   });
   const [dragging, setDragging] = useState<LeadListDto | null>(null);
   const [over, setOver] = useState<StageCodeDto | null>(null);
+  // Sütun başlığındaki (i): tek cümle "buraya nasıl gelir, buradan nereye gider"; tıklayınca açılır, bir kez daha kapanır.
+  const [info, setInfo] = useState<StageCodeDto | null>(null);
   // Telefonda pano aşama başına bir ekran: üstteki şerit hangi aşamada olunduğunu gösterir ve oraya kaydırır.
   const boardRef = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(0);
@@ -461,6 +463,20 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
                     <span className="col-no">{stageIdx + 1}</span>
                     <span>
                       <b className="col-name">{name.main}</b>
+                      <button
+                        type="button"
+                        className="col-info-btn"
+                        aria-expanded={info === s.code}
+                        aria-controls={`col-info-${s.code}`}
+                        aria-label={t("board.colInfo.label", { stage: name.main })}
+                        title={t("board.colInfo.label", { stage: name.main })}
+                        onClick={() => setInfo(info === s.code ? null : s.code)}
+                      >
+                        <Icon name="info" size={14} />
+                        <span className="col-info-txt no-cap" aria-hidden="true">
+                          {t("board.colInfo.short")}
+                        </span>
+                      </button>
                       {name.sub && <span className="col-sub">{name.sub}</span>}
                     </span>
                     <span
@@ -480,10 +496,18 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
                       </span>
                     )}
                   </div>
+                  {info === s.code && (
+                    <p className="col-info" id={`col-info-${s.code}`} role="note">
+                      {t(`board.colInfo.${s.code}`)}
+                    </p>
+                  )}
                   <div className="col-body">
                     {/* Yalnız uyuyanı ya da eskisi olan sütunda "Boş" yazılmaz; sürüklerken bırakma yeri yine görünür. */}
                     {cards.length === 0 && ((dragging && canDrop) || (sleeping.length === 0 && older === 0)) && (
-                      <div className="col-empty">{dragging && canDrop ? t("board.dropHere") : t("board.empty")}</div>
+                      <div className="col-empty">
+                        {/* Boş sütun nasıl dolduğunu söyler (2026-12-01); sürüklerken bırakma yeri. */}
+                        {dragging && canDrop ? t("board.dropHere") : t(`board.emptyHint.${s.code}`)}
+                      </div>
                     )}
                     {cards.map((l) => cardFor(l, s))}
                     {sleeping.length > 0 && (

@@ -30,6 +30,30 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-01-7",
+    date: "2026-12-01",
+    items: {
+      tr: [
+        {
+          title: "Sütunlar ne demek?",
+          text: "Sütun adının yanındaki (i) düğmesine basınca lead'in oraya nasıl geldiği ve nereye gideceği yazar.",
+        },
+      ],
+      en: [
+        {
+          title: "What do the columns mean?",
+          text: "Press the (i) next to a column name to see how a lead gets there and where it goes next.",
+        },
+      ],
+      ar: [
+        {
+          title: "ماذا تعني الأعمدة؟",
+          text: "اضغط (i) بجانب اسم العمود لترى كيف يصل العميل المحتمل إليه وإلى أين ينتقل بعده.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-01-6",
     date: "2026-12-01",
     items: {

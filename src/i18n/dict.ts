@@ -503,6 +503,48 @@ export const DICT = {
   "board.title": ["Pano", "Board"],
   "board.dropHere": ["Buraya bırak", "Drop here"],
   "board.empty": ["Boş", "Empty"],
+  // Pano mini bilgileri (2026-12-01): boş sütun nasıl dolar, (i) sütun ne demek. Tek cümle; ekrandaki adlar aynen.
+  "board.emptyHint.NEW": [
+    "Formdan, reklamdan ya da Yeni lead düğmesinden gelen lead'ler burada durur.",
+    "Leads from forms, ads or the New lead button land here.",
+  ],
+  "board.emptyHint.CONTACTED": [
+    "İlk temas kaydedilince lead buraya gelir.",
+    "A lead comes here when you log the first contact.",
+  ],
+  "board.emptyHint.QUALIFIED": [
+    "Müşteri durumu İlgili olunca lead buraya gelir.",
+    "A lead comes here when its customer status is set to Interested.",
+  ],
+  "board.emptyHint.PROPOSAL": ["Teklif gönderilince lead buraya gelir.", "A lead comes here when a proposal is sent."],
+  "board.emptyHint.WON": ["Kazanıldı olarak işaretlenen lead'ler burada durur.", "Leads marked as won appear here."],
+  "board.emptyHint.LOST": ["Kaybedildi olarak işaretlenen lead'ler burada durur.", "Leads marked as lost appear here."],
+  "board.colInfo.short": ["Bilgi", "Info"],
+  "board.colInfo.label": ["{stage}: bu sütun ne demek?", "{stage}: what does this column mean?"],
+  "board.colInfo.NEW": [
+    "Form, reklam ya da elle açılan lead; ilk temas kaydedilince İletişim kuruldu'ya geçer.",
+    "A lead from a form, an ad or added by hand; it moves to Contacted when you log the first contact.",
+  ],
+  "board.colInfo.CONTACTED": [
+    "İlk temas kaydedildi; müşteri durumu İlgili, Proje aşamasında, Fiyat toplama ya da Alıcı hazır olunca Üzerinde çalışılıyor'a geçer.",
+    "The first contact is logged; it moves to Working on it when the customer status is Interested, In project phase, Collecting prices or Buyer ready.",
+  ],
+  "board.colInfo.QUALIFIED": [
+    "Müşteri ilgi gösterdi; teklif gönderilince Sıcak lead'e geçer, Alıcı hazır olanlar en üstte durur.",
+    "The customer is interested; it moves to Hot lead when a proposal is sent, and Buyer ready leads stay on top.",
+  ],
+  "board.colInfo.PROPOSAL": [
+    "Teklif gönderildi; anlaşma olunca Kazanıldı, müşteri vazgeçerse Kaybedildi yapın.",
+    "A proposal was sent; mark it Won when you agree, or Lost if the customer drops out.",
+  ],
+  "board.colInfo.WON": [
+    "Tutarıyla kazanılan lead'ler; son 30 gün burada, eskileri lead listesinde.",
+    "Leads won with an amount; the last 30 days are here, older ones are in the lead list.",
+  ],
+  "board.colInfo.LOST": [
+    "Nedeniyle kaybedilen lead'ler; son 30 gün burada, eskileri lead listesinde.",
+    "Leads lost with a reason; the last 30 days are here, older ones are in the lead list.",
+  ],
   "board.open": ["Aç", "Open"],
   "board.count": ["{n} lead", "{n, plural, one {# lead} other {# leads}}"],
   "board.filters": ["Filtreler", "Filters"],

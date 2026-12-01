@@ -445,6 +445,51 @@ a.pl-row:focus-visible {
   min-block-size: 36px;
   font-size: var(--t-sm);
 }
+/* Sütun bilgisi (2026-12-01): başlıktaki (i) ve tıklayınca açılan tek cümle; boş sütun metni de açıklayıcı. */
+.col-info-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  block-size: 24px;
+  margin-inline-start: 2px;
+  padding: 0 6px 0 4px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--text-3);
+  vertical-align: middle;
+  cursor: pointer;
+  position: relative;
+}
+/* "Bilgi" yazısı ikonla aynı boy (14 px) ve aynı renk (currentColor). */
+.col-info-txt {
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 500;
+}
+/* Görünen düğme küçük, dokunma alanı 44 px: başlık yüksekliği değişmez. */
+.col-info-btn::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+.col-info-btn:hover,
+.col-info-btn[aria-expanded="true"] {
+  color: var(--text-1);
+  background: var(--surface-2);
+}
+.col-info {
+  margin: 0 var(--s-3) var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-2);
+  background: var(--surface-1);
+  font-size: var(--t-xs);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.col-empty {
+  padding-inline: var(--s-3);
+}
 /* "Alıcı – proje hazır" kartı (2026-12-01): Üzerinde çalışılıyor sütununda en üstte; kenar çizgisi ve etiket birlikte. */
 .kb-card-ready {
   box-shadow: inset 3px 0 0 var(--ok);
