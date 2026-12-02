@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 import { Empty, Icon, Skeleton } from "../../components/ui";
+import { usePhone } from "../../components/useMediaQuery";
 import { useLang } from "../../i18n";
 import type { ResponseRowDto } from "../../modules/sales-pipeline/api/dto";
 import { contactApi } from "../contact/contactApi";
@@ -11,6 +12,10 @@ import { useReportParams } from "./reportParams";
 import { NAME_SORT, NumLink, SortTh, useOwnerSort } from "./tableTools";
 import { FilterRow, ReportGate, useReportData } from "./reportData";
 
+const COLS = ["leads", "responded", "waiting", "rate24", "avg", "median"] as const;
+/** Telefonda ekrana ilk sığan sütunlar sayfanın asıl cevabıdır: oran, süre, bekleyen. */
+const PHONE_COLS = ["rate24", "median", "waiting", "leads", "responded", "avg"] as const;
+type ColId = (typeof COLS)[number];
 const SOURCES = ["meta_form", "google_form", "web_form", "manual", "import"] as const;
 
 /**
@@ -23,6 +28,7 @@ export function ResponseReport() {
   const { hours } = useReportFormat();
   const { ref } = useReference();
   const { nameOf } = useTeamNames();
+  const cols: readonly ColId[] = usePhone() ? PHONE_COLS : COLS;
   const p = usePeriod(ref?.timeZone ?? "Europe/Istanbul");
   const { params, patch, query: fromQuery } = useReportParams();
   const source = params.get("source") ?? "";
@@ -88,18 +94,19 @@ export function ResponseReport() {
       const label = t(`reports.response.col.${rsp}`);
       return <NumLink href={listHref(ownerId, rsp, label)} n={n} label={`${who}, ${label}`} />;
     };
-    return (
-      <>
-        <td className="num">{link("leads", r.leads)}</td>
-        <td className="num">{link("responded", r.responded)}</td>
-        <td className="num">{link("waiting", r.waiting)}</td>
-        <td className="num">
-          <Rate rate={r.rate24} n={r.within24} of={r.eligible24} />
-        </td>
-        <td className="num">{hours(r.avgHours)}</td>
-        <td className="num">{hours(r.medianHours)}</td>
-      </>
-    );
+    const cell: Record<ColId, ReactNode> = {
+      leads: link("leads", r.leads),
+      responded: link("responded", r.responded),
+      waiting: link("waiting", r.waiting),
+      rate24: <Rate rate={r.rate24} n={r.within24} of={r.eligible24} />,
+      avg: hours(r.avgHours),
+      median: hours(r.medianHours),
+    };
+    return cols.map((id) => (
+      <td key={id} className="num">
+        {cell[id]}
+      </td>
+    ));
   };
   const exportCsv = () => {
     // CSV'de sayılar biçimsiz: saat 2 ondalık, oran 0–1 arası (Excel'de hesaplanabilsin).
@@ -155,7 +162,7 @@ export function ResponseReport() {
               <thead>
                 <tr>
                   <SortTh id={NAME_SORT} label={t("list.col.owner")} sort={sort} onSort={toggle} />
-                  {(["leads", "responded", "waiting", "rate24", "avg", "median"] as const).map((id) => (
+                  {cols.map((id) => (
                     <SortTh key={id} id={id} label={t(`reports.response.col.${id}`)} sort={sort} onSort={toggle} />
                   ))}
                 </tr>

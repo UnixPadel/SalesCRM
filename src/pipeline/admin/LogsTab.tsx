@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, Empty, Skeleton, fmtDate } from "../../components/ui";
+import { Button, Empty, Icon, Skeleton, fmtDate } from "../../components/ui";
 import { useLang } from "../../i18n";
 import type {
   ActionLogDto,
@@ -142,8 +142,11 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
     [actor, group, leadId, q, result, from, to],
   );
 
+  // Bitiş başlangıçtan önceyse istek atılmaz: boş liste "hiçbir şey olmadı" sanılmasın, nedeni yazılır.
+  const badRange = !!from && !!to && from > to;
   const reload = useCallback(() => {
     const n = ++seq.current;
+    if (badRange) return Promise.resolve();
     return query()
       .then((p) => {
         if (n !== seq.current) return;
@@ -153,7 +156,7 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
       .catch((e: unknown) => {
         if (n === seq.current) setError(e);
       });
-  }, [query]);
+  }, [query, badRange]);
   useEffect(() => {
     void reload();
   }, [reload]);
@@ -344,7 +347,12 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
   return (
     <div className="adm-stack">
       <SectionHead title={t("logs.title")} help={t("logs.help")} level={level}>
-        <Button icon="download" onClick={() => void download()} disabled={!page?.items.length} loading={downloading}>
+        <Button
+          icon="download"
+          onClick={() => void download()}
+          disabled={badRange || !page?.items.length}
+          loading={downloading}
+        >
           {t("logs.download")}
         </Button>
         <Button icon="refresh" onClick={() => void reload()}>
@@ -408,11 +416,23 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
         </label>
         <label className="field">
           <span className="field-l">{t("logs.filter.from")}</span>
-          <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+          <input
+            type="date"
+            value={from}
+            max={to || undefined}
+            aria-invalid={badRange || undefined}
+            onChange={(e) => setFrom(e.target.value)}
+          />
         </label>
         <label className="field">
           <span className="field-l">{t("logs.filter.to")}</span>
-          <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+          <input
+            type="date"
+            value={to}
+            min={from || undefined}
+            aria-invalid={badRange || undefined}
+            onChange={(e) => setTo(e.target.value)}
+          />
         </label>
         {filtered && (
           <Button
@@ -432,7 +452,11 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
           </Button>
         )}
       </div>
-      {error ? (
+      {badRange ? (
+        <p className="sr-invalid" role="alert">
+          <Icon name="warn" size={16} /> {t("reports.period.invalid")}
+        </p>
+      ) : error ? (
         <LoadError message={errText(error)} onRetry={() => void reload()} />
       ) : !page ? (
         <div aria-busy="true">

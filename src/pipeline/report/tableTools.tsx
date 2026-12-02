@@ -1,7 +1,7 @@
-import { useState } from "react";
 import { Icon } from "../../components/ui";
 import { localeOf, useLang } from "../../i18n";
 import { useReportFormat } from "./format";
+import { useReportParams } from "./reportParams";
 
 /**
  * Lead listesini açan sayı. Sıfır düz yazıdır. Ekran okuyucu sayının ne olduğunu da okur: "Salah, gecikmiş işi olan
@@ -27,15 +27,20 @@ export const NAME_SORT = "name";
 
 /**
  * Tablo sıralaması: açılışta ada göre (bütün raporlarda aynı kişi sırası), başlığa basınca o sütuna göre büyükten
- * küçüğe, bir daha basınca tersi. Ortak havuz (`null`) her zaman sondadır.
+ * küçüğe, bir daha basınca tersi. Ortak havuz (`null`) her zaman sondadır. Sıra adrestedir (`key`): listeden rapora
+ * dönünce aynı kalır.
  */
 export function useOwnerSort<R extends { ownerId: string | null }>(
   rows: readonly R[],
   nameOf: (id: string | null) => string,
   values: Record<string, (r: R) => number | null>,
+  key = "sort",
 ) {
   const { lang } = useLang();
-  const [sort, setSort] = useState<SortState>({ id: NAME_SORT, desc: false });
+  const { params, patch } = useReportParams();
+  const [rawId = "", dir] = (params.get(key) ?? "").split(".");
+  const sort: SortState =
+    rawId === NAME_SORT || values[rawId] ? { id: rawId, desc: dir === "desc" } : { id: NAME_SORT, desc: false };
   const locale = localeOf(lang);
   const byName = (a: R, b: R) => nameOf(a.ownerId).localeCompare(nameOf(b.ownerId), locale);
   const value = values[sort.id];
@@ -48,7 +53,10 @@ export function useOwnerSort<R extends { ownerId: string | null }>(
     if (x === null || y === null) return x === y ? byName(a, b) : x === null ? 1 : -1;
     return (sort.desc ? y - x : x - y) || byName(a, b);
   });
-  const toggle = (id: string) => setSort((s) => (s.id === id ? { id, desc: !s.desc } : { id, desc: id !== NAME_SORT }));
+  const toggle = (id: string) => {
+    const desc = sort.id === id ? !sort.desc : id !== NAME_SORT;
+    patch({ [key]: id === NAME_SORT && !desc ? null : `${id}.${desc ? "desc" : "asc"}` });
+  };
   return { sorted, sort, toggle };
 }
 

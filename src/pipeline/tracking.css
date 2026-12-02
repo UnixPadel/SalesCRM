@@ -1284,13 +1284,20 @@
 [dir="rtl"] :is(.sr-tbl, .mail-tbl, .mail-rcpt) td.num {
   text-align: left;
 }
+/* Simgeli hücrede simge sayının önünde (sağda) durur, sayı sütun kenarında biter. */
+[dir="rtl"] .sr-tbl td.num:has(> .ic) {
+  unicode-bidi: isolate;
+}
 /* Dokunma alanı sayı değil, bütün hücre, kutu ya da çubuk satırıdır. */
 .sr-tile,
 .kpi,
 .team-bars .hbar {
   position: relative;
 }
-:is(.sr-tbl td.num, .sr-tile, .kpi, .team-bars .hbar) .drill::after {
+.sr-wrap + .field-h {
+  margin-block-start: var(--s-2);
+}
+:is(.sr-tbl td.num, .sr-tile, .kpi, .team-bars .hbar, .lc-tbl tbody th) .drill::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1519,8 +1526,13 @@
   .sr-tbl :is(tbody th, tbody td) {
     block-size: 44px;
   }
-  .sr-tbl .sort-btn {
+  .sr-tbl .sort-btn,
+  .reports-panel :is(.link-btn, .chip) {
     min-block-size: 44px;
+  }
+  /* Uzun etiket kırpılmaz, satır kaydırır. */
+  .sr-tbl tbody th .status > span {
+    white-space: normal;
   }
   .sr-tbl :is(th, td) {
     padding-inline: var(--s-2);
@@ -2065,6 +2077,7 @@
 }
 /* Dağılım: değer sütunu sapma etiketine yer açar; ortalama, çubuğun üstünde tek dikey çizgidir. */
 .team-bars .hbar {
+  min-block-size: 36px;
   grid-template-columns: 148px minmax(0, 1fr) minmax(112px, 216px);
 }
 .team-bars .hbar-track {

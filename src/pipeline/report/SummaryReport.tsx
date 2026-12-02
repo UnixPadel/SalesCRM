@@ -111,10 +111,15 @@ export function SummaryReport() {
   const statusCodes = [...(ref?.customerStatuses.map((s) => s.code) ?? []), "none"];
   type StatusRow = NonNullable<typeof report>["statusByOwner"][number];
   const statusCount = (r: StatusRow, c: string) => r.counts[c as keyof StatusRow["counts"]] ?? 0;
-  const byStatus = useOwnerSort<StatusRow>(report?.statusByOwner ?? [], ownerName, {
-    ...Object.fromEntries(statusCodes.map((c) => [c, (r: StatusRow) => statusCount(r, c)])),
-    total: (r) => r.total,
-  });
+  const byStatus = useOwnerSort<StatusRow>(
+    report?.statusByOwner ?? [],
+    ownerName,
+    {
+      ...Object.fromEntries(statusCodes.map((c) => [c, (r: StatusRow) => statusCount(r, c)])),
+      total: (r) => r.total,
+    },
+    "sort2",
+  );
 
   const filtersRow = (
     <FilterRow loading={data.loading}>
@@ -222,7 +227,8 @@ export function SummaryReport() {
         ...visibleCols.filter((c) => !PHONE_FIRST.includes(c.id)),
       ]
     : visibleCols;
-  const ownerCells = (r: TrackingCountsDto, sel: CellSelector, label: string) =>
+  // Çubuk ve uyarı kişi satırları içindir; toplam satırı ikisini de almaz.
+  const ownerCells = (r: TrackingCountsDto, sel: CellSelector, label: string, total = false) =>
     ownerCols.map((c) => {
       if (c.rate)
         return (
@@ -237,10 +243,10 @@ export function SummaryReport() {
       const value = c.value(r) ?? 0;
       return (
         <td key={c.id} className="num">
-          {c.id === "lead" && (
+          {c.id === "lead" && !total && (
             <span className="bar" style={{ inlineSize: `${(r.lead / maxLead) * 100}%` }} aria-hidden="true" />
           )}
-          {c.id === "neverReached" && value > 0 && <Icon name="warn" size={12} />}
+          {c.id === "neverReached" && value > 0 && !total && <Icon name="warn" size={12} />}
           {n(value, { ...sel, metric: c.metric }, `${label} · ${t(c.label)}`)}
         </td>
       );
@@ -371,7 +377,7 @@ export function SummaryReport() {
                   ))}
                   <tr className="total">
                     <th scope="row">{t("reports.summary.totalRow")}</th>
-                    {ownerCells(report.byOwnerTotal, {}, t("reports.summary.totalRow"))}
+                    {ownerCells(report.byOwnerTotal, {}, t("reports.summary.totalRow"), true)}
                   </tr>
                 </tbody>
               </table>
@@ -517,7 +523,7 @@ export function SummaryReport() {
                     return (
                       <tr key={x.timeline ?? "none"}>
                         <th scope="row">
-                          {x.timeline === "m0_3" ? (
+                          {x.timeline === "m0_3" && x.lead > 0 ? (
                             <StatusTag tone="warn" icon="flame">
                               {label} · {t("hot.short")}
                             </StatusTag>
