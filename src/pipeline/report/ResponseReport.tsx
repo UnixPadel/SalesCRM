@@ -144,7 +144,7 @@ export function ResponseReport() {
         </button>
       </p>
       {report.total.leads === 0 ? (
-        <Empty title={t("reports.response.empty")} />
+        <Empty title={t("reports.response.empty")} level={2} />
       ) : (
         <section aria-labelledby="rr-1">
           <h2 id="rr-1" className="sr-only">

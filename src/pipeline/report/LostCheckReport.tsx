@@ -109,7 +109,7 @@ export function LostCheckReport() {
         ))}
       </div>
       {report.rows.length === 0 ? (
-        <Empty title={t("reports.lostCheck.empty")} />
+        <Empty title={t("reports.lostCheck.empty")} level={2} />
       ) : (
         <section aria-labelledby="lc-1">
           <h2 id="lc-1" className="sr-only">

@@ -33,6 +33,79 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-02-2",
+    date: "2026-12-02",
+    items: {
+      tr: [
+        {
+          title: "Raporlar son 30 günle açılır",
+          text: "Seçtiğiniz dönem rapor değişince de kalır; bütün zamanları görmek için Tümü'nü seçin.",
+        },
+        {
+          title: "Oranların yanında lead sayısı",
+          text: "Aşama raporu ve İlk yanıt süresi, oranın yanında kaç lead'e baktığını yazar; 5'ten azsa az veri notu çıkar.",
+        },
+        {
+          title: "Sayıya basın, liste açılsın",
+          text: "İlk yanıt süresi'ndeki sayılar da lead listesini açar; sütun adına basınca tablo sıralanır.",
+        },
+      ],
+      en: [
+        {
+          title: "Reports open on 30 days",
+          text: "Your chosen period stays when you switch reports; pick All to see all time.",
+        },
+        {
+          title: "Lead counts next to rates",
+          text: "Stage report and First response time show how many leads a rate covers; under 5 is marked little data.",
+        },
+        {
+          title: "Click a number, see leads",
+          text: "Numbers in First response time now open the lead list too; click a column name to sort.",
+        },
+      ],
+      ar: [
+        {
+          title: "التقارير تفتح على 30 يومًا",
+          text: "تبقى الفترة التي تختارها عند تبديل التقرير؛ اختر الكل لعرض كل الأوقات.",
+        },
+        {
+          title: "عدد العملاء بجانب النسب",
+          text: "يعرض تقرير المراحل وزمن الاستجابة الأولى عدد العملاء بجانب النسبة؛ وأقل من 5 يظهر معها بيانات قليلة.",
+        },
+        {
+          title: "اضغط الرقم لفتح القائمة",
+          text: "أرقام زمن الاستجابة الأولى تفتح قائمة العملاء أيضًا؛ واضغط اسم العمود لترتيب الجدول.",
+        },
+      ],
+    },
+  },
+  {
+    id: "2026-12-02",
+    date: "2026-12-02",
+    audience: "managers",
+    items: {
+      tr: [
+        {
+          title: "Gecikmiş işi olan lead",
+          text: "Ekip karnesi artık gecikmiş işleri değil, gecikmiş işi olan lead'leri sayar; sayıya basınca o liste açılır.",
+        },
+      ],
+      en: [
+        {
+          title: "Leads with overdue tasks",
+          text: "The Team scorecard now counts leads with overdue tasks, not the tasks; click the number to open that list.",
+        },
+      ],
+      ar: [
+        {
+          title: "عملاء لديهم مهام متأخرة",
+          text: "تعدّ بطاقة الفريق الآن العملاء الذين لديهم مهام متأخرة لا المهام نفسها؛ اضغط الرقم لفتح قائمتهم.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-01-9",
     date: "2026-12-01",
     audience: "managers",

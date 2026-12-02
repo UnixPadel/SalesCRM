@@ -439,7 +439,7 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
           <Skeleton h={240} />
         </div>
       ) : page.items.length === 0 ? (
-        <Empty title={t(filtered ? "logs.emptyFiltered" : "logs.empty")}>
+        <Empty title={t(filtered ? "logs.emptyFiltered" : "logs.empty")} level={level === 1 ? 2 : 3}>
           {t(filtered ? "logs.emptyFilteredHint" : "logs.emptyHint")}
         </Empty>
       ) : (

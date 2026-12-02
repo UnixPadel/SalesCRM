@@ -1280,6 +1280,10 @@
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
+/* Sağdan sola dilde sayı hücresi yönünü içeriğinden alır (`plaintext`): "end" orada sağ demektir, başlıktan kopar. */
+[dir="rtl"] :is(.sr-tbl, .mail-tbl, .mail-rcpt) td.num {
+  text-align: left;
+}
 /* Dokunma alanı sayı değil, bütün hücre, kutu ya da çubuk satırıdır. */
 .sr-tile,
 .kpi,
@@ -2027,6 +2031,12 @@
 /* Kayıp kontrolü (A4): metin sütunları başa hizalı; açıklama satır kaydırır, kural etiketleri alt alta. */
 .sr-tbl.lc-tbl thead th {
   text-align: start;
+}
+.sr-tbl.lc-tbl td.num {
+  text-align: start;
+}
+[dir="rtl"] .sr-tbl.lc-tbl td.num {
+  text-align: right;
 }
 .sr-tbl.lc-tbl td.lc-note {
   white-space: normal;

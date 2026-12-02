@@ -294,7 +294,7 @@ export function SummaryReport() {
       </p>
 
       {b.total === 0 ? (
-        <Empty title={t("reports.summary.empty")} />
+        <Empty title={t("reports.summary.empty")} level={2} />
       ) : (
         <>
           <section aria-labelledby="sr-1">
