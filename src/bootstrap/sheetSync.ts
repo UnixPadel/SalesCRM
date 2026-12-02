@@ -434,6 +434,12 @@ export async function syncSheet(
         bump(r, "mailContacts");
         if (!createdNow) report.mailOnExisting++;
         report.changes++;
+        // İlk temas Yeni lead'i İletişim kuruldu'ya taşır (ADR-0017); kaynağı `import` olduğu için reklama gitmez.
+        const cur = dryRun ? undefined : await uow.run((repos) => repos.leads.findById(l.id));
+        if (cur?.currentStage === "NEW") {
+          const moved = await sp.changeLeadStage.execute({ leadId: l.id, target: "CONTACTED", actor: SHEET_ACTOR });
+          if (!moved.ok) report.failed.push({ tab: r.tab, rowNo: r.rowNo, code: moved.error.code });
+        }
       }
     }
   }

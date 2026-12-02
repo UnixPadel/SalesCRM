@@ -269,21 +269,18 @@ export interface ColumnStatsDto {
 }
 
 /**
- * Eskileri katlama (2026-12-01): kapanmış sütunlarda son `closedDays` gün, açık sütunlarda `dormantDays` gündür
- * dokunulmayanlar katlı. `old=1` ("Eskileri göster") ile `applied: false`, listeler boş.
+ * Eskileri katlama (2026-12-01): kapanmış sütunlarda son `closedDays` gün. `old=1` ("Eskileri göster") ile `applied: false`, listeler boş.
  */
 export interface BoardFoldDto {
   applied: boolean;
   closedDays: number;
-  dormantDays: number;
   hiddenClosed: Partial<Record<StageCodeDto, number>>;
-  dormantIds: string[];
 }
 
 /** GET /board?owner=me|pool|<id>&country=TR&rotting=1&includeTest=1&old=1 */
 export interface BoardDto {
   leads: LeadListDto[];
-  /** Sütunun açıkta duran kartlarından (uyuyanlar ve gönderilmeyen eskiler hariç). */
+  /** Sütunun açıkta duran kartlarından (gönderilmeyen eskiler hariç). */
   columns: ColumnStatsDto[];
   fold: BoardFoldDto;
 }

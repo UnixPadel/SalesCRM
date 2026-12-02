@@ -18,7 +18,7 @@ export interface BoardFilter {
   /** Faz 7g: kontrol edilmemiş veri uyarısı (yalnız yönetici). */
   warning: boolean;
   /**
-   * "Eskileri göster" (2026-12-01): eski Kazanıldı / Kaybedildi de gelir, uyuyanlar katlanmaz. Süzgeç değil görünüm
+   * "Eskileri göster" (2026-12-01): eski Kazanıldı / Kaybedildi de gelir. Süzgeç değil görünüm
    * anahtarıdır: "N filtre" sayısına girmez, "Filtreleri temizle" onu kapatmaz; yine de hatırlanır.
    */
   old: boolean;

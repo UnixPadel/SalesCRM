@@ -205,6 +205,8 @@ export function contactsFromRow(
   issues: string[];
   hints: string[];
   firstReplyAt: Date | null;
+  /** İlk temas (cevapsız da): Yeni lead'i İletişim kuruldu'ya taşır (ADR-0017). */
+  firstContactAt: Date | null;
   proposalAt: Date | null;
 } {
   const issues: string[] = [];
@@ -322,6 +324,7 @@ export function contactsFromRow(
     issues,
     hints,
     firstReplyAt: replies.length ? new Date(Math.min(...replies)) : null,
+    firstContactAt: contacts.length ? new Date(Math.min(...contacts.map((c) => c.at.getTime()))) : null,
     proposalAt: proposals.length ? new Date(Math.min(...proposals)) : r.proposal ? at(base, 9) : null,
   };
 }
@@ -678,9 +681,9 @@ export async function importExcel(db: Db, snap: ExcelSnapshot, opts: ImportExcel
       }
     }
 
-    // ---- Aşama (§6.5): teklif → PROPOSAL; dönüş → CONTACTED; yalnız ileri. Otomatik LOST/WON yok.
-    const target: StageCode | null = derived.proposalAt ? "PROPOSAL" : derived.firstReplyAt ? "CONTACTED" : null;
-    const when = derived.proposalAt ?? derived.firstReplyAt;
+    // ---- Aşama (§6.5; ADR-0017): teklif → PROPOSAL; ilk temas (cevapsız da) → CONTACTED; yalnız ileri. Otomatik LOST/WON yok.
+    const target: StageCode | null = derived.proposalAt ? "PROPOSAL" : derived.firstContactAt ? "CONTACTED" : null;
+    const when = derived.proposalAt ?? derived.firstContactAt;
     if (target && when && !isTerminal(l.currentStage) && stageIndex(l.currentStage) < stageIndex(target)) {
       clock.set(when.getTime() <= now.getTime() ? when : now);
       const moved = await sp.changeLeadStage.execute({

@@ -409,7 +409,7 @@ a.pl-row:focus-visible {
 .col-name {
   font-size: var(--t-sm);
 }
-/* Pano revizyonu (2026-12-01): uzun aşama adının parantez içi alt satırı, katlı uyuyanlar ve eski kapanmışlar. */
+/* Pano revizyonu (2026-12-01): uzun aşama adının parantez içi alt satırı ve eski kapanmışlar. */
 .col-sub {
   display: block;
   font-size: var(--t-xs);
@@ -419,26 +419,6 @@ a.pl-row:focus-visible {
 .col-count small {
   font-weight: 500;
   color: var(--text-3);
-}
-.kb-dormant {
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--r-2);
-}
-.kb-dormant > summary {
-  display: flex;
-  align-items: center;
-  gap: var(--s-1);
-  min-block-size: 36px;
-  padding-inline: var(--s-3);
-  font-size: var(--t-sm);
-  color: var(--text-2);
-  cursor: pointer;
-}
-.kb-dormant-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  padding: 0 var(--s-2) var(--s-2);
 }
 .kb-older {
   align-self: center;

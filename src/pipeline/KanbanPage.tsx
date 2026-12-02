@@ -163,18 +163,16 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
   const statsOf = (code: StageCodeDto): ColumnStatsDto | undefined => board?.columns.find((c) => c.stage === code);
   const nActive = filterCount(filter);
   const active = nActive > 0;
-  // Eskileri katlama (2026-12-01): uyuyanlar sütunun altında katlı; eski kapanmışlar sunucudan hiç gelmez.
+  // Eskileri katlama (2026-12-01): eski kapanmışlar sunucudan hiç gelmez.
   const fold = board?.fold ?? null;
-  const dormant = new Set(fold?.dormantIds ?? []);
   // "Alıcı – proje hazır" (2026-12-01, ADR-0017 K1): Hot lead'e taşımaz ama Üzerinde çalışılıyor sütununda en üstte
   // ve vurgulu durur; sıralama yalnız bunu öne alır, gerisi sunucunun sırasında kalır.
-  const awake = (code: StageCodeDto) => {
-    const cards = (board?.leads ?? []).filter((l) => l.currentStage === code && !dormant.has(l.id));
+  const cardsOf = (code: StageCodeDto) => {
+    const cards = (board?.leads ?? []).filter((l) => l.currentStage === code);
     return code === "QUALIFIED" ? [...cards.filter(isBuyerReady), ...cards.filter((l) => !isBuyerReady(l))] : cards;
   };
-  const awakeCount = (board?.leads.length ?? 0) - dormant.size;
 
-  /** Pano kartı: açık sütunda da katlı "Uyuyan" grubunda da aynı. */
+  /** Pano kartı. */
   const cardFor = (l: LeadListDto, s: StageDto) => (
     <article
       key={l.id}
@@ -310,7 +308,7 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
       <div className="toolbar board-bar">
         <h1 className="pl-title">
           {t("board.title")}
-          {board && <span className="muted"> · {t("board.count", { n: awakeCount })}</span>}
+          {board && <span className="muted"> · {t("board.count", { n: board.leads.length })}</span>}
         </h1>
         <div className="filters" role="group" aria-label={t("board.filters")}>
           <select
@@ -391,7 +389,7 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
             className="chip hit"
             aria-pressed={filter.old}
             onClick={() => setFilter({ old: !filter.old })}
-            title={fold ? t("board.old.hint", { closed: fold.closedDays, dormant: fold.dormantDays }) : undefined}
+            title={fold ? t("board.old.hint", { closed: fold.closedDays }) : undefined}
           >
             <Icon name="clock" size={14} /> {t("board.old.show")}
           </button>
@@ -432,16 +430,15 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
                 }
               >
                 {splitStageName(refName(lang, "stage", s)).main}
-                <span className="count">{awake(s.code).length}</span>
+                <span className="count">{cardsOf(s.code).length}</span>
               </button>
             ))}
           </nav>
           <div className="kanban" ref={boardRef} onScroll={onBoardScroll}>
             {ref.stages.map((s, stageIdx) => {
-              const cards = awake(s.code);
-              const sleeping = board.leads.filter((l) => l.currentStage === s.code && dormant.has(l.id));
+              const cards = cardsOf(s.code);
               const older = fold?.applied ? (fold.hiddenClosed[s.code] ?? 0) : 0;
-              const total = cards.length + sleeping.length + older;
+              const total = cards.length + older;
               const name = splitStageName(refName(lang, "stage", s));
               const st = statsOf(s.code);
               const canDrop = dragging ? droppable(dragging.currentStage, s.code) : false;
@@ -510,22 +507,14 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
                     </p>
                   )}
                   <div className="col-body">
-                    {/* Yalnız uyuyanı ya da eskisi olan sütunda "Boş" yazılmaz; sürüklerken bırakma yeri yine görünür. */}
-                    {cards.length === 0 && ((dragging && canDrop) || (sleeping.length === 0 && older === 0)) && (
+                    {/* Yalnız eskisi olan sütunda "Boş" yazılmaz; sürüklerken bırakma yeri yine görünür. */}
+                    {cards.length === 0 && ((dragging && canDrop) || older === 0) && (
                       <div className="col-empty">
                         {/* Boş sütun nasıl dolduğunu söyler (2026-12-01); sürüklerken bırakma yeri. */}
                         {dragging && canDrop ? t("board.dropHere") : t(`board.emptyHint.${s.code}`)}
                       </div>
                     )}
                     {cards.map((l) => cardFor(l, s))}
-                    {sleeping.length > 0 && (
-                      <details className="kb-dormant">
-                        <summary title={t("board.dormantHint", { days: fold?.dormantDays ?? 0 })}>
-                          <Icon name="clock" size={13} /> {t("board.dormant", { n: sleeping.length })}
-                        </summary>
-                        <div className="kb-dormant-body">{sleeping.map((l) => cardFor(l, s))}</div>
-                      </details>
-                    )}
                     {older > 0 && (
                       <button
                         type="button"

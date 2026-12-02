@@ -107,8 +107,8 @@ describe("pano revizyonu", () => {
 
   it("GET /board: katlama bilgisi; old=1 ile uygulanmaz", async () => {
     const folded = (await call<BoardDto>("admin", "GET", "/board")).body.fold;
-    expect(folded).toMatchObject({ applied: true, closedDays: 30, dormantDays: 60 });
+    expect(folded).toMatchObject({ applied: true, closedDays: 30 });
     const all = (await call<BoardDto>("admin", "GET", "/board?old=1")).body.fold;
-    expect(all).toMatchObject({ applied: false, hiddenClosed: {}, dormantIds: [] });
+    expect(all).toMatchObject({ applied: false, hiddenClosed: {} });
   });
 });

@@ -44,14 +44,17 @@ gösterdi), Hot lead (teklif verildi), Won, Lost. Bugüne kadar:
    isteğinde), `LogContact` (pencerede değişen durum; sonuç daha ileri bir aşama istiyorsa o kalır), yeni lead penceresi
    (açılıştan sonra `ChangeLeadStage`). Hepsi `ChangeLeadStage` ile: platform olayları, 10 dakikalık "Geri al", aşama
    kapısı (temas kaydı yoksa kanal ve zaman) aynen geçerli.
-4. **İçe aktarma ve Excel eşitlemesi muaf (D10 korunur; K7).** Bayrak vermezler; durum orada aşama üretmez. Geriye
+   *Ek (2026-12-02):* form tablosu ("mail atıldı"), Excel aktarımı/eşitlemesi ve tamamlanan iş de ilk temas sayılır.
+   Kural öncesi lead'leri `scripts/fix-board-stages.ts` bir kez taşır (durumu boş olanlar; sinyalsiz, geri alınabilir).
+4. **İçe aktarma ve Excel eşitlemesi müşteri durumunda muaf (D10 korunur; K7).** Bayrak vermezler; durum orada aşama
+   üretmez. Geriye
    dönük toplu taşıma yapılmaz. Olumlu durumlu ama geride kalan lead `status_stage_conflict` uyarısı verir; yönetici
    tek tek taşır ya da "Kontrol edildi" der.
 5. **Working on it için üç soru ve ayrıntılar isteğe bağlı** (K5). Verilirse eski kurallarla doğrulanır (üçü
    "evet"; ayrıntılar üçü birlikte). Aşama penceresi müşteri durumunu sorar (lead'in durumu yoksa "İlgili").
 6. **Pano eskileri katlar** (K2, `BOARD_FOLD`). Kazanıldı / Kaybedildi'de son 30 günde kapananlar gelir, daha eskilerin
-   yalnız sayısı ("Daha eski N lead · listede aç"). Açık sütunlarda 60 gündür dokunulmayan (aşama, temas, planlı iş)
-   lead "Uyuyan" grubunda katlı durur. "Eskileri göster" (`old=1`) hepsini açar. Sütun istatistikleri açıktaki
+   yalnız sayısı ("Daha eski N lead · listede aç"). Açık lead'lerin hepsi
+   görünür ("Uyuyan" grubu 2026-12-02'de kullanıcı kararıyla kalktı). "Eskileri göster" (`old=1`) hepsini açar. Sütun istatistikleri açıktaki
    kartlardan hesaplanır. Lead listesi, raporlar ve Excel etkilenmez.
 7. **"Sıcak" tek anlamda** (K8). Kurulumu 3 ay içinde olan lead'in etiketi "Kurulum · 3 ay", süzgeci ve bildirimleri
    "3 ayda kurulum"; "Sıcak lead / Hot lead" yalnız Teklif aşamasının adıdır. Kartta ilk üç sütunda müşteri durumu görünür (K9).
@@ -65,7 +68,7 @@ gösterdi), Hot lead (teklif verildi), Won, Lost. Bugüne kadar:
 - **Durumla geriye de taşımak (İlgili → İlgisiz olunca Contacted'a dönmek):** aşama geçmişi ve platform olayları ileri
   yönlüdür (ADR-0006); geri çekme yöneticinin işidir.
 - **Eski lead'leri toplu taşımak:** Meta'ya toplu "Nitelikli Lead" sinyali ve UnixPadelST'ye geri alınamaz yazım.
-- **Eski lead'leri panodan tamamen gizlemek:** açık işi olan lead kaybolurdu; uyuyanlar bu yüzden gönderilir, katlanır.
+- **Eski lead'leri panodan tamamen gizlemek:** açık işi olan lead kaybolurdu.
 
 ## Sonuçlar
 

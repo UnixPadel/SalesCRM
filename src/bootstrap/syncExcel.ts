@@ -284,8 +284,12 @@ export async function planExcelSync(db: Db, lists: readonly SyncList[], opts: Sy
       });
       const surface = r.platform ? (SURFACES[fold(r.platform)] ?? null) : null;
       const excelNote = [r.notes.trim(), prod.roofNote ?? ""].filter(Boolean).join("\n");
-      const stageTarget: StageCode | null = derived.proposalAt ? "PROPOSAL" : derived.firstReplyAt ? "CONTACTED" : null;
-      const stageWhen = derived.proposalAt ?? derived.firstReplyAt;
+      const stageTarget: StageCode | null = derived.proposalAt
+        ? "PROPOSAL"
+        : derived.firstContactAt
+          ? "CONTACTED"
+          : null;
+      const stageWhen = derived.proposalAt ?? derived.firstContactAt;
       const issues = [...new Set([...derived.issues, ...prod.issues, ...fixes])];
       plan.extra = {
         excel_list: list.name,
@@ -435,7 +439,8 @@ function planExisting(
   if (missing.length) plan.changes.push("excel_list");
   plan.addContacts = x.contacts;
   if (
-    x.excelWins &&
+    // İlk temas CRM daha güncel olsa da taşır: aynı temas CRM'e yazılıyor (ADR-0017).
+    (x.excelWins || x.stageTarget === "CONTACTED") &&
     x.stageTarget &&
     x.stageWhen &&
     !isTerminal(l.currentStage) &&

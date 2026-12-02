@@ -142,16 +142,13 @@ export function matchesTracking(item: LeadListItem, f: TrackingFilter, isAdmin: 
 export interface BoardFoldInfo {
   applied: boolean;
   closedDays: number;
-  dormantDays: number;
   /** Gönderilmeyen eski Kazanıldı / Kaybedildi sayısı. */
   hiddenClosed: Partial<Record<StageCode, number>>;
-  /** Açık sütunlarda katlı gösterilecek uyuyan lead'ler (gönderilir). */
-  dormantIds: string[];
 }
 
 /**
  * Pano: filtrelenmiş lead'ler ve kolon istatistikleri (kural 4). İstatistikler sütunun açıkta duran kartlarından
- * hesaplanır: uyuyanlar ve gönderilmeyen eski kapanmışlar sayılmaz.
+ * hesaplanır: gönderilmeyen eski kapanmışlar sayılmaz.
  */
 export interface Board {
   leads: LeadListItem[];
@@ -177,7 +174,7 @@ export interface LeadFilterInput extends TrackingFilter {
 
 export interface BoardInput extends LeadFilterInput {
   actor: Actor;
-  /** "Eskileri göster": eski kapanmışlar da gelir, uyuyanlar katlanmaz. */
+  /** "Eskileri göster": eski kapanmışlar da gelir. */
   showOld?: boolean | undefined;
 }
 
@@ -257,11 +254,10 @@ export class LeadQueries {
     sources: readonly LeadSource[],
   ): Promise<{ stageEventId: string; leadId: string; occurredAt: Date }[]> {
     return this.deps.uow.run(async (repos) =>
-      (await repos.stageEvents.listSince(since, sources)).map((e) => ({
-        stageEventId: e.id,
-        leadId: e.leadId,
-        occurredAt: e.occurredAt,
-      })),
+      (await repos.stageEvents.listSince(since, sources))
+        // İçe aktarma ve düzeltme betiğinin olayları bilerek sinyalsizdir; geriye doldurma onları göndermez.
+        .filter((e) => e.actorUserId !== "import")
+        .map((e) => ({ stageEventId: e.id, leadId: e.leadId, occurredAt: e.occurredAt })),
     );
   }
 
@@ -360,19 +356,14 @@ export class LeadQueries {
         return {
           leads: filtered,
           columns: columnStats(filtered, now, rates),
-          fold: { applied: false, ...BOARD_FOLD, hiddenClosed: {}, dormantIds: [] },
+          fold: { applied: false, ...BOARD_FOLD, hiddenClosed: {} },
         };
       }
       const folded = foldBoard(filtered, now);
-      const dormant = new Set(folded.dormantIds);
       return {
         leads: folded.visible,
-        columns: columnStats(
-          folded.visible.filter((l) => !dormant.has(l.id)),
-          now,
-          rates,
-        ),
-        fold: { applied: true, ...BOARD_FOLD, hiddenClosed: folded.hiddenClosed, dormantIds: folded.dormantIds },
+        columns: columnStats(folded.visible, now, rates),
+        fold: { applied: true, ...BOARD_FOLD, hiddenClosed: folded.hiddenClosed },
       };
     });
   }

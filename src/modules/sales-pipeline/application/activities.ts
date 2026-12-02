@@ -15,12 +15,14 @@ import {
   type ActivityType,
   type Lead,
 } from "../domain";
+import type { ChangeLeadStage } from "./changeLeadStage";
 import { requireAdmin } from "./permissions";
 import type { Actor, UseCaseDeps } from "./types";
 import { loadActionableLead as visibleLead } from "./visibility";
 
 /**
- * Aktiviteler (Faz 6a). Aşamayı değiştirmezler; yalnız lead'in yapılacaklarını tutarlar. Yetki lead'inkiyle
+ * Aktiviteler (Faz 6a). Yapılan iş Yeni lead'i İletişim kuruldu'ya taşır (ilk temas, ADR-0017); başka aşamayı
+ * değiştirmezler, lead'in yapılacaklarını tutarlar. Yetki lead'inkiyle
  * aynı: satışçı kendi ve havuzdaki lead'in aktivitesini açar/kapatır, admin hepsini.
  */
 
@@ -89,7 +91,10 @@ export interface SetActivityDoneInput {
 
 /** Tamamla / yeniden aç. Tamamlanan aktivite silinmez; zaman çizelgesinde kalır. */
 export class SetActivityDone {
-  constructor(private readonly deps: UseCaseDeps) {}
+  constructor(
+    private readonly deps: UseCaseDeps,
+    private readonly stages: { change: ChangeLeadStage },
+  ) {}
 
   async execute(input: SetActivityDoneInput): Promise<Result<Activity, RuleError>> {
     const { uow, clock } = this.deps;
@@ -141,6 +146,16 @@ export class SetActivityDone {
           : { ...activity, doneAt, updatedAt: now },
       );
     });
+    if (out.ok && changed && input.done) {
+      // İlk temas (ADR-0017): yapılan iş temas sayılır; Yeni lead İletişim kuruldu'ya geçer.
+      const lead = await uow.run((repos) => repos.leads.findById(out.value.leadId));
+      if (lead?.currentStage === "NEW") {
+        const moved = await this.stages.change.execute({ leadId: lead.id, target: "CONTACTED", actor: input.actor });
+        if (!moved.ok) {
+          this.deps.logger.warn("ilk temas: aşama taşınamadı", { leadId: lead.id, code: moved.error.code });
+        }
+      }
+    }
     return out;
   }
 }

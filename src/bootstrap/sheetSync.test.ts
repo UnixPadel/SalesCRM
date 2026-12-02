@@ -135,6 +135,13 @@ describe("syncSheet", () => {
 
     const again = await syncSheet({ pipeline: sp, uow, db, now: NOW }, rows);
     expect(again).toMatchObject({ created: 0, rerun: 2, matched: 1, mailContacts: 0, changes: 0 });
+    // "mail atildi" ilk temastır (ADR-0017): yalnız o lead İletişim kuruldu'ya geçer, mevcut lead'e dokunulmaz.
+    const stages = await db.query<{ email: string; s: string }>("SELECT email, current_stage AS s FROM leads");
+    expect(Object.fromEntries(stages.map((x) => [x.email, x.s]))).toMatchObject({
+      "a1@example.test": "CONTACTED",
+      "a2@example.test": "NEW",
+      "mevcut@example.test": "NEW",
+    });
   });
 
   it("zamanlanmış eşitleme durumu ve hata", async () => {

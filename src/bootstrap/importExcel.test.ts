@@ -104,7 +104,7 @@ describe("importExcel", () => {
     expect(r.leads.enriched).toHaveLength(1);
     expect(r.territory.written).toEqual(["TR"]);
     expect(r.contacts).toMatchObject({ mailSent: 3, waReply: 1 });
-    expect(r.newLeadStages).toMatchObject({ NEW: 2, CONTACTED: 1, PROPOSAL: 1 });
+    expect(r.newLeadStages).toMatchObject({ NEW: 1, CONTACTED: 2, PROPOSAL: 1 });
     expect(r.issues).toMatchObject({ qty_without_tick: 1, roof_dims_without_tick: 1, excel_warning: 1 });
     expect(r.owners.find((o) => o.name === "Enes")?.match.kind).toBe("unresolved");
 

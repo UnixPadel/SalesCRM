@@ -566,13 +566,8 @@ export const DICT = {
   ],
   "board.old.show": ["Eskileri göster", "Show older"],
   "board.old.hint": [
-    "{closed} günden eski Kazanıldı / Kaybedildi ve {dormant} gündür dokunulmayan lead'ler de açıkta görünsün.",
-    "Also show Won / Lost older than {closed} days and leads untouched for {dormant} days.",
-  ],
-  "board.dormant": ["Uyuyan · {n}", "Dormant · {n}"],
-  "board.dormantHint": [
-    "{days} gündür dokunulmayan lead'ler: temas, aşama değişikliği ya da planlı iş yok.",
-    "Leads untouched for {days} days: no contact, stage change or planned task.",
+    "{closed} günden eski Kazanıldı / Kaybedildi lead'leri de görünsün.",
+    "Also show Won / Lost leads older than {closed} days.",
   ],
   "board.olderClosed": [
     "Daha eski {n} lead · listede aç",

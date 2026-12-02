@@ -166,7 +166,7 @@ export function createSalesPipelineRouter(deps: RouterDeps): Router {
     if (!a) return;
     // Aşama süzgeci panoda yok (kolonlar aşamadır).
     const { stage: _stage, ...filter } = parseLeadFilter(req.query, a);
-    // "Eskileri göster" (2026-12-01): eski kapanmışlar da gelir, uyuyanlar katlanmaz.
+    // "Eskileri göster" (2026-12-01): eski kapanmışlar da gelir.
     const showOld = req.query["old"] === "1";
     const board = await pipeline.queries.board({ actor: a, ...filter, showOld });
     res.json(board as unknown as BoardDto);

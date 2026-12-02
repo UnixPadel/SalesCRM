@@ -177,7 +177,7 @@ beforeAll(async () => {
   await db.query("UPDATE leads SET updated_at = $2 WHERE id = $1", [a, at]);
   // b: satışçı 21.11'de (kesimden sonra) aşamayı değiştirdi → CRM esas.
   clock.set(new Date("2026-11-21T08:00:00Z"));
-  unwrap(await sp.changeLeadStage.execute({ leadId: b!, target: "CONTACTED", actor: { userId: REP, isAdmin: false } }));
+  unwrap(await sp.changeLeadStage.execute({ leadId: b!, target: "QUALIFIED", actor: { userId: REP, isAdmin: false } }));
   // dup: aynı form iki kez çekilmiş (aynı saniye, aynı kişi).
   clock.set(IMPORT_AT);
   const d = unwrap(
@@ -237,7 +237,7 @@ describe("syncExcel", () => {
     // b (CRM esas): yalnız boş alan doldu (durum, not); aşama ilerlemedi, mail teması kaldı.
     const [b] = await idOf("b@example.test");
     const lb = await leadRow(b!);
-    expect(lb).toMatchObject({ customer_status: "not_interested", current_stage: "CONTACTED", notes: "Kesimden önce" });
+    expect(lb).toMatchObject({ customer_status: "not_interested", current_stage: "QUALIFIED", notes: "Kesimden önce" });
     expect((await acts(b!)).some((x) => x.legacy_id === "excel:2:mail_sent")).toBe(true);
 
     // c (Excel esas): eski not korunur; ters tarih düzeltildi; dönüş → CONTACTED.

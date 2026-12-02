@@ -301,7 +301,7 @@ export function createSalesPipeline(deps: UseCaseDeps): SalesPipeline {
     createOrganization: new CreateOrganization(deps),
     updateOrganization: new UpdateOrganization(deps),
     addActivity: new AddActivity(deps),
-    setActivityDone: new SetActivityDone(deps),
+    setActivityDone: new SetActivityDone(deps, { change: changeLeadStage }),
     deleteActivity: new DeleteActivity(deps),
     updateActivity: new UpdateActivity(deps),
     queries: new LeadQueries(deps),

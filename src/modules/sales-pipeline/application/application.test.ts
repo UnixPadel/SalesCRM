@@ -622,6 +622,20 @@ describe("Aktiviteler (Faz 6a)", () => {
     expect((await sp.queries.list({ actor: REP }))[0]).toMatchObject({ currentStage: "LOST", rotting: false });
   });
 
+  it("ilk temas (ADR-0017): işi tamamlamak Yeni lead'i İletişim kuruldu'ya taşır; ilerideki lead'e ve yeniden açmaya dokunmaz", async () => {
+    const lead = unwrap(await manual()).lead;
+    const a = unwrap(await addCall(lead.id, "2026-03-05T08:00:00Z"));
+    const b = unwrap(await addCall(lead.id, "2026-03-06T08:00:00Z"));
+    const stage = async () => unwrap(await sp.queries.get(lead.id, REP)).lead.currentStage;
+    unwrap(await sp.setActivityDone.execute({ activityId: a.id, done: true, actor: REP }));
+    expect(await stage()).toBe("CONTACTED");
+    unwrap(await sp.setActivityDone.execute({ activityId: a.id, done: false, actor: ADMIN }));
+    expect(await stage()).toBe("CONTACTED");
+    unwrap(await sp.changeLeadStage.execute({ leadId: lead.id, target: "PROPOSAL", actor: REP }));
+    unwrap(await sp.setActivityDone.execute({ activityId: b.id, done: true, actor: REP }));
+    expect(await stage()).toBe("PROPOSAL");
+  });
+
   it("kural 2 kalktı (2026-12-01): hiçbir aşama takip işi açmaz; geri al eskiden açılmış otomatik takibi yine siler", async () => {
     const lead = unwrap(await manual()).lead;
     unwrap(await sp.changeLeadStage.execute({ leadId: lead.id, target: "CONTACTED", actor: REP }));
@@ -852,7 +866,7 @@ describe("Fırsat alanları ve pano (Faz 6b)", () => {
     expect(!bad.ok && bad.error.code).toBe("lead.court_count_invalid");
   });
 
-  it("board eskileri katlar (2026-12-01): eski kapanmışlar gelmez, uyuyanlar işaretli; istatistik açıktakilerden", async () => {
+  it("board eskileri katlar (2026-12-01): eski kapanmışlar gelmez; açık lead eski de olsa görünür ve sayılır", async () => {
     const won = unwrap(await manual()).lead;
     unwrap(
       await sp.changeLeadStage.execute({
@@ -871,16 +885,14 @@ describe("Fırsat alanları ve pano (Faz 6b)", () => {
     expect(board.fold).toMatchObject({
       applied: true,
       closedDays: 30,
-      dormantDays: 60,
       hiddenClosed: { WON: 1 },
-      dormantIds: [sleepy.id],
     });
-    expect(board.columns.find((c) => c.stage === "NEW")?.count).toBe(1);
+    expect(board.columns.find((c) => c.stage === "NEW")?.count).toBe(2);
     expect(board.columns.find((c) => c.stage === "WON")?.count).toBe(0);
 
     const all = await sp.queries.board({ actor: ADMIN, showOld: true });
     expect(all.leads.map((l) => l.id).sort()).toEqual([won.id, sleepy.id, fresh.id].sort());
-    expect(all.fold).toMatchObject({ applied: false, hiddenClosed: {}, dormantIds: [] });
+    expect(all.fold).toMatchObject({ applied: false, hiddenClosed: {} });
     expect(all.columns.find((c) => c.stage === "NEW")?.count).toBe(2);
   });
 
