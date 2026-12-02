@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { localeOf, useLang } from "../../i18n";
 
 /** Bu sayının altındaki grupta oran "az veri" diye işaretlenir: tek lead oranı çok değiştirir. */
@@ -51,4 +51,18 @@ export function Rate({ rate, n, of }: { rate: number | null; n: number; of: numb
 /** Kartın hangi zamana baktığı: "Şu an", "Bu hafta", "Tüm zamanlar"… Üstteki dönem süzgeci bunları değiştirmez. */
 export function WhenTag({ children }: { children: ReactNode }) {
   return <span className="when-tag">{children}</span>;
+}
+
+/**
+ * Dar ekranda yana kayan zaman grafiği en yeni sütunda açılır (sağdan sola dillerde de). Geniş ekranda kayacak yer
+ * yoktur, hiçbir şey yapmaz.
+ */
+export function useNewestFirst(count: number) {
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const el = list.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    el.scrollLeft = getComputedStyle(el).direction === "rtl" ? -el.scrollWidth : el.scrollWidth;
+  }, [count]);
+  return list;
 }

@@ -2,6 +2,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { Empty, Icon, Skeleton, StatusTag } from "../../components/ui";
 import { localeOf, useLang } from "../../i18n";
 import type { OwnerRowDto, TrackingCountsDto } from "../../modules/sales-pipeline/api/dto";
+import { usePhone } from "../../components/useMediaQuery";
 import { useCrm } from "../../state/CrmContext";
 import { contactApi } from "../contact/contactApi";
 import { productNamesOf } from "../contact/trackingView";
@@ -44,6 +45,8 @@ const OWNER_COLS: readonly OwnerCol[] = [
   { id: "replyRate", label: "reports.summary.col.replyRate", value: (r) => r.replyRate, rate: true },
   { id: "proposalRate", label: "reports.summary.col.proposalRate", value: (r) => r.proposalRate, rate: true },
 ];
+/** Telefonda ekrana ilk sığan sütunlar; ötekiler yana kaydırınca, masaüstündeki sırayla. */
+const PHONE_FIRST: readonly string[] = ["lead", "neverReached", "replied", "proposal"];
 
 /**
  * Özet rapor (Faz 7g, D8; iş emri §5.5): Excel ÖZET RAPOR'un beş bölümü, aynı tanımlarla sunucuda hesaplanır.
@@ -63,6 +66,7 @@ export function SummaryReport() {
   const source = params.get("source") ?? "";
   const campaign = params.get("campaign") ?? "";
   const owner = params.get("owner") ?? "";
+  const phone = usePhone();
   const [poolOpen, setPoolOpen] = useState(false);
   const filters: ReportFilters = {
     scope: scope === "excel" ? "excel" : null,
@@ -211,7 +215,13 @@ export function SummaryReport() {
     },
     { key: "buyers", label: t("reports.summary.buyers"), value: b.buyers, share: b.share.buyers },
   ];
-  const ownerCols = OWNER_COLS.filter((c) => c.id !== "legacyNoContact" || showLegacy);
+  const visibleCols = OWNER_COLS.filter((c) => c.id !== "legacyNoContact" || showLegacy);
+  const ownerCols = phone
+    ? [
+        ...PHONE_FIRST.flatMap((id) => visibleCols.filter((c) => c.id === id)),
+        ...visibleCols.filter((c) => !PHONE_FIRST.includes(c.id)),
+      ]
+    : visibleCols;
   const ownerCells = (r: TrackingCountsDto, sel: CellSelector, label: string) =>
     ownerCols.map((c) => {
       if (c.rate)

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Button, Icon, Skeleton, StatusTag, eur } from "../../components/ui";
 import { localeOf, useLang } from "../../i18n";
 import type { MailTrendDto } from "../../modules/mail-activity/api/dto";
@@ -8,7 +8,7 @@ import { adminApi } from "../admin/adminApi";
 import { contactApi } from "../contact/contactApi";
 import { useReference, useTeamNames } from "../hooks";
 import { downloadCsv, toCsv } from "../list/csv";
-import { WhenTag } from "./format";
+import { WhenTag, useNewestFirst } from "./format";
 import { PeriodFields, usePeriod } from "./period";
 import { useReportParams } from "./reportParams";
 import { NAME_SORT, NumLink, SortTh, useOwnerSort } from "./tableTools";
@@ -505,13 +505,8 @@ function WeekBars({
   weekLabel: (iso: string) => string;
 }) {
   const { t } = useLang();
-  const list = useRef<HTMLUListElement>(null);
   const count = weeks.length;
-  useEffect(() => {
-    const el = list.current;
-    if (!el || el.scrollWidth <= el.clientWidth) return;
-    el.scrollLeft = getComputedStyle(el).direction === "rtl" ? -el.scrollWidth : el.scrollWidth;
-  }, [count]);
+  const list = useNewestFirst(count);
   const max = Math.max(1, ...weeks.map((w) => w.value));
   return (
     <ul

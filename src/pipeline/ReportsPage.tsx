@@ -8,7 +8,7 @@ import { useReference } from "./hooks";
 import { SummaryReport } from "./report/SummaryReport";
 import { ResponseReport } from "./report/ResponseReport";
 import { LostCheckReport } from "./report/LostCheckReport";
-import { THIN_LIMIT, Thin, WhenTag, useReportFormat } from "./report/format";
+import { THIN_LIMIT, Thin, WhenTag, useNewestFirst, useReportFormat } from "./report/format";
 import { REPORT_PANEL_ID, ReportTabs, reportTabId, type ReportTab, type TabGroup } from "./report/ReportTabs";
 import { ReportParamsCtx, SHARED_KEYS, useReportParams, type ReportParams } from "./report/reportParams";
 import { FilterRow, ReportGate, useReportData } from "./report/reportData";
@@ -152,6 +152,7 @@ function StageReport() {
       .find((n) => (MONTH_OPTIONS as readonly number[]).includes(n)) ?? 12;
   const data = useReportData(`months=${months}`, loadStage);
   const { report } = data;
+  const monthList = useNewestFirst(report?.months.length ?? 0);
   const pickMonths = (n: number) => {
     patch({ months: String(n) });
     try {
@@ -244,6 +245,7 @@ function StageReport() {
           <CardHead id="r-month" title={t("reports.won.title")} when={periodLabel} />
           <p>{t("reports.won.desc", { n: months })}</p>
           <ul
+            ref={monthList}
             className="vbars"
             style={{ ["--months" as string]: report.months.length }}
             role="img"

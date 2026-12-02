@@ -1259,6 +1259,9 @@
   background: var(--surface-2);
   text-align: end;
   font-weight: 700;
+  /* Uzun başlık satır kaydırır: sütun, başlığı kadar değil sayısı kadar yer tutar. */
+  white-space: normal;
+  vertical-align: bottom;
 }
 .sr-tbl thead th:first-child,
 .sr-tbl tbody th {
@@ -1273,8 +1276,20 @@
 }
 .sr-tbl td.num {
   position: relative;
+  isolation: isolate;
   text-align: end;
   font-variant-numeric: tabular-nums;
+}
+/* Dokunma alanı sayı değil, bütün hücre, kutu ya da çubuk satırıdır. */
+.sr-tile,
+.kpi,
+.team-bars .hbar {
+  position: relative;
+}
+:is(.sr-tbl td.num, .sr-tile, .kpi, .team-bars .hbar) .drill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 /* Sıralama düğmesi: bütün başlık hücresi; ok yalnız sıralanan sütunda ya da üstüne gelince görünür. */
 .sort-btn {
@@ -1291,6 +1306,14 @@
   text-align: inherit;
   text-transform: inherit;
   cursor: pointer;
+}
+/* Sayı sütununda ok önde durur: başlık, altındaki sayılarla aynı hizada biter. */
+.sr-tbl thead tr > th:not(:first-child) .sort-btn,
+.team-tbl .tm-cols .sort-btn {
+  flex-direction: row-reverse;
+}
+.sr-tbl tbody th .link-btn {
+  text-align: start;
 }
 .sort-ic {
   flex: none;
@@ -1313,11 +1336,7 @@
   inset-block: 25%;
   inset-inline-start: 0;
   background: var(--brand-weak);
-  z-index: 0;
-}
-.sr-tbl td.num > a,
-.sr-tbl td.num > span:not(.bar) {
-  position: relative;
+  z-index: -1;
 }
 .sr-tbl tr.total th,
 .sr-tbl tr.total td {
@@ -1466,6 +1485,65 @@
   }
   .reports-panel {
     padding-inline: var(--s-4);
+  }
+  /* Grup adı üstte, sekmeleri altında tek satırda yana kayar. */
+  .report-tabs {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s-2);
+  }
+  .rt-group {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .rt-group + .rt-group {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .rt-group .tabs {
+    margin-inline: calc(var(--s-4) * -1);
+    padding-inline: var(--s-1);
+    scroll-padding-inline: var(--s-4);
+  }
+  /* Ad sütunu ekranın üçte birini geçmez, uzun ad satır kaydırır; sayılar parmakla basılacak kadar yüksek. */
+  .sr-tbl tbody th {
+    min-inline-size: 88px;
+    max-inline-size: 128px;
+    white-space: normal;
+  }
+  .sr-tbl :is(tbody th, tbody td) {
+    block-size: 44px;
+  }
+  .sr-tbl .sort-btn {
+    min-block-size: 44px;
+  }
+  .sr-tbl :is(th, td) {
+    padding-inline: var(--s-2);
+  }
+  .mail-tbl > * > tr > th:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: var(--surface-1);
+  }
+  .mail-tbl > thead > tr > th:first-child {
+    background: var(--surface-2);
+  }
+  .mail-tbl .mail-toggle {
+    max-inline-size: 168px;
+    min-block-size: 44px;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+  /* Yapışık sütunun bittiği yer belli olsun. */
+  .sr-tbl :is(thead th:first-child, tbody th),
+  .mail-tbl > * > tr > th:first-child {
+    box-shadow: inset -1px 0 0 var(--border);
+  }
+  [dir="rtl"] .sr-tbl :is(thead th:first-child, tbody th),
+  [dir="rtl"] .mail-tbl > * > tr > th:first-child {
+    box-shadow: inset 1px 0 0 var(--border);
   }
   .ll .sticky.s1 {
     inset-inline-start: 0;
@@ -2133,7 +2211,11 @@
   .team-pair {
     grid-template-columns: minmax(0, 1fr);
   }
+  .sr-tbl.team-tbl .tm-cols th:first-child {
+    box-shadow: none;
+  }
   .team-bars .hbar {
+    min-block-size: 44px;
     grid-template-columns: minmax(0, 1fr) auto;
   }
   .team-v {
