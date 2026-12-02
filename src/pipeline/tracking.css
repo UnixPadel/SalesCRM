@@ -1141,6 +1141,37 @@
 .sr-filters .field {
   min-inline-size: 160px;
 }
+/* Yükleniyor yazısı satırın sonunda; yeri hep ayrılı durur, satır oynamaz. */
+.sr-status {
+  align-self: center;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+.sr-invalid {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--bad);
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+.sr-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+.reports .sr-body {
+  gap: var(--s-4);
+}
+/* Süzgeç değişti, yeni sayılar yolda: eski sayılar soluk kalır ki yenisi sanılmasın. */
+.sr-body.is-stale {
+  opacity: 0.45;
+}
+.sr-body {
+  transition: opacity var(--dur) var(--ease-out);
+}
 .sr-scope {
   margin: 0;
   color: var(--text-2);
@@ -1282,7 +1313,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .seg-chip {
+  .seg-chip,
+  .sr-body {
     transition: none;
   }
 }

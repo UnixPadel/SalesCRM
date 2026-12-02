@@ -1,15 +1,15 @@
-import { useEffect, useState } from "react";
-import { Button, Empty, Skeleton, eur } from "../components/ui";
+import { useState, type ReactNode } from "react";
+import { Skeleton, eur } from "../components/ui";
 import { useDisplayCurrency } from "../state/currency";
 import { countryName } from "../domain/constants";
 import { localeOf, useLang } from "../i18n";
-import type { ReportDto } from "../modules/sales-pipeline/api/dto";
 import { pipelineApi } from "./api";
-import { useErrorText, useReference } from "./hooks";
+import { useReference } from "./hooks";
 import { SummaryReport } from "./report/SummaryReport";
 import { ResponseReport } from "./report/ResponseReport";
 import { LostCheckReport } from "./report/LostCheckReport";
 import { THIN_LIMIT, Thin, useReportFormat } from "./report/format";
+import { FilterRow, ReportGate, useReportData } from "./report/reportData";
 import { TeamReport } from "./report/TeamReport";
 import { LogsTab } from "./admin/LogsTab";
 import { MailStatsTab } from "./admin/MailStatsTab";
@@ -18,6 +18,7 @@ import { useCrm } from "../state/CrmContext";
 
 const MONTH_OPTIONS = [6, 12, 24] as const;
 const PERIOD_KEY = "unixcrm.v2.reportMonths";
+const loadStage = (q: URLSearchParams) => pipelineApi.reports(Number(q.get("months")));
 const TAB_KEY = "unixcrm.v2.reportTab";
 
 type ReportTab = "stage" | "team" | "summary" | "response" | "lostCheck" | "logs" | "mail";
@@ -110,7 +111,6 @@ function StageReport() {
   // Tutarlar sağ üstteki görünüm para biriminde; değişince yeniden çizilir.
   useDisplayCurrency();
   const { stageName, reasonName } = useReference();
-  const errText = useErrorText();
   const { pct } = useReportFormat();
   const [months, setMonths] = useState<number>(() => {
     try {
@@ -120,23 +120,8 @@ function StageReport() {
       return 12;
     }
   });
-  const [report, setReport] = useState<ReportDto | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    pipelineApi
-      .reports(months)
-      .then((r) => {
-        if (!alive) return;
-        setReport(r);
-        setError(null);
-      })
-      .catch((e) => alive && setError(e));
-    return () => {
-      alive = false;
-    };
-  }, [months, tick]);
+  const data = useReportData(`months=${months}`, loadStage);
+  const { report } = data;
   const pickMonths = (n: number) => {
     setMonths(n);
     try {
@@ -146,27 +131,41 @@ function StageReport() {
     }
   };
 
-  if (error) {
-    return (
-      <Empty title={errText(error)}>
-        <Button onClick={() => setTick((x) => x + 1)} icon="refresh">
-          {t("common.retry")}
-        </Button>
-      </Empty>
-    );
-  }
-  if (!report) {
-    return (
-      <div className="reports" aria-busy="true">
-        <div className="kpis">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} h={96} />
+  const head = (
+    <div className="reports-head">
+      <h1 id="reports-h" className="pl-title">
+        {t("reports.title")}
+      </h1>
+      <FilterRow loading={data.loading}>
+        <div className="tabs" role="group" aria-label={t("reports.periodLabel")}>
+          {MONTH_OPTIONS.map((n) => (
+            <button key={n} type="button" className="chip" aria-pressed={months === n} onClick={() => pickMonths(n)}>
+              {t("reports.period", { n })}
+            </button>
           ))}
         </div>
-        <Skeleton h={300} />
+      </FilterRow>
+    </div>
+  );
+  const skeleton = (
+    <>
+      <div className="kpis">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} h={96} />
+        ))}
       </div>
-    );
-  }
+      <Skeleton h={300} />
+    </>
+  );
+  const frame = (body: ReactNode) => (
+    <div className="reports" aria-labelledby="reports-h">
+      {head}
+      <ReportGate data={data} skeleton={skeleton}>
+        {body}
+      </ReportGate>
+    </div>
+  );
+  if (!report) return frame(null);
 
   const monthLabel = (ym: string) => {
     const [y, m] = ym.split("-").map(Number) as [number, number];
@@ -184,21 +183,8 @@ function StageReport() {
   const wonMonths = report.wonByMonth.filter((m) => m.count > 0);
   const periodLabel = t("reports.period", { n: months });
 
-  return (
-    <div className="reports" aria-labelledby="reports-h">
-      <div className="reports-head">
-        <h1 id="reports-h" className="pl-title">
-          {t("reports.title")}
-        </h1>
-        <div className="tabs" role="group" aria-label={t("reports.periodLabel")}>
-          {MONTH_OPTIONS.map((n) => (
-            <button key={n} type="button" className="chip" aria-pressed={months === n} onClick={() => pickMonths(n)}>
-              {t("reports.period", { n })}
-            </button>
-          ))}
-        </div>
-      </div>
-
+  return frame(
+    <>
       <section className="kpis" aria-label={t("reports.kpis")}>
         <Kpi
           label={t("reports.kpi.open")}
@@ -343,7 +329,7 @@ function StageReport() {
         </section>
       </div>
       <p className="footnote">{t("reports.footnote")}</p>
-    </div>
+    </>,
   );
 }
 

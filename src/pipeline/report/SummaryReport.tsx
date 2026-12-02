@@ -1,17 +1,18 @@
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Button, Empty, Icon, Skeleton, StatusTag } from "../../components/ui";
+import { Fragment, useState, type ReactNode } from "react";
+import { Empty, Icon, Skeleton, StatusTag } from "../../components/ui";
 import { localeOf, useLang } from "../../i18n";
-import type { OwnerRowDto, TrackingCountsDto, TrackingReportDto } from "../../modules/sales-pipeline/api/dto";
+import type { OwnerRowDto, TrackingCountsDto } from "../../modules/sales-pipeline/api/dto";
 import { useCrm } from "../../state/CrmContext";
 import { contactApi } from "../contact/contactApi";
 import { productNamesOf } from "../contact/trackingView";
 import { useReference, useTeamNames } from "../hooks";
 import { downloadCsv, toCsv } from "../list/csv";
 import { THIN_LIMIT, useReportFormat } from "./format";
+import { PeriodFields, usePeriod } from "./period";
+import { FilterRow, ReportGate, useReportData } from "./reportData";
 import { drillDownHref, type CellSelector, type Metric, type ReportFilters } from "./drillDown";
 
 const SCOPE_KEY = "unixcrm.v2.reportScope";
-type Period = "all" | "month" | "30" | "custom";
 
 /**
  * Özet rapor (Faz 7g, D8; iş emri §5.5): Excel ÖZET RAPOR'un beş bölümü, aynı tanımlarla sunucuda hesaplanır.
@@ -32,54 +33,23 @@ export function SummaryReport() {
       return "all";
     }
   });
-  const [period, setPeriod] = useState<Period>("all");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const p = usePeriod(ref?.timeZone ?? "Europe/Istanbul");
   const [source, setSource] = useState("");
   const [campaign, setCampaign] = useState("");
   const [owner, setOwner] = useState("");
-  const [report, setReport] = useState<TrackingReportDto | null>(null);
-  const [error, setError] = useState<unknown>(null);
   const [poolOpen, setPoolOpen] = useState(false);
-  const [tick, setTick] = useState(0);
-  const tz = ref?.timeZone ?? "Europe/Istanbul";
-  const day = useMemo(() => new Intl.DateTimeFormat("en-CA", { timeZone: tz }), [tz]);
-
-  const range = useMemo(() => {
-    const now = new Date();
-    if (period === "month") return { from: `${day.format(now).slice(0, 7)}-01`, to: day.format(now) };
-    if (period === "30") return { from: day.format(new Date(now.getTime() - 29 * 86_400_000)), to: day.format(now) };
-    if (period === "custom") return { from: from || null, to: to || null };
-    return { from: null, to: null };
-  }, [period, from, to, day]);
   const filters: ReportFilters = {
     scope: scope === "excel" ? "excel" : null,
     source: source || null,
     campaign: campaign || null,
-    from: range.from,
-    to: range.to,
+    from: p.range.from,
+    to: p.range.to,
     owner: owner || null,
   };
-  const key = JSON.stringify(filters);
-
-  useEffect(() => {
-    let alive = true;
-    const p = new URLSearchParams();
-    const f = JSON.parse(key) as ReportFilters;
-    if (f.scope) p.set("scope", f.scope);
-    if (f.source) p.set("source", f.source);
-    if (f.campaign) p.set("campaign", f.campaign);
-    if (f.from) p.set("from", f.from);
-    if (f.to) p.set("to", f.to);
-    if (f.owner) p.set("owner", f.owner);
-    contactApi
-      .tracking(p)
-      .then((r) => alive && (setReport(r), setError(null)))
-      .catch((e) => alive && setError(e));
-    return () => {
-      alive = false;
-    };
-  }, [key, tick]);
+  const query = new URLSearchParams();
+  for (const [k, v] of Object.entries(filters)) if (v) query.set(k, v);
+  const data = useReportData(p.invalid ? null : query.toString(), contactApi.tracking);
+  const { report } = data;
 
   const pickScope = (s: "all" | "excel") => {
     setScope(s);
@@ -109,18 +79,8 @@ export function SummaryReport() {
       <span className="zero">0</span>
     );
 
-  if (error) {
-    return (
-      <Empty title={t("reports.summary.loadError")}>
-        <Button icon="refresh" onClick={() => setTick((x) => x + 1)}>
-          {t("common.retry")}
-        </Button>
-      </Empty>
-    );
-  }
-
   const filtersRow = (
-    <div className="sr-filters">
+    <FilterRow loading={data.loading}>
       <div className="chips" role="group" aria-label={t("reports.summary.scope")}>
         <button type="button" className="chip hit" aria-pressed={scope === "all"} onClick={() => pickScope("all")}>
           {t("reports.summary.scopeAll", { n: report?.scope.counts.all ?? "…" })}
@@ -129,27 +89,7 @@ export function SummaryReport() {
           <Icon name="file" size={14} /> {t("reports.summary.scopeExcel", { n: report?.scope.counts.excel ?? "…" })}
         </button>
       </div>
-      <label className="field">
-        <span className="field-l">{t("reports.summary.period")}</span>
-        <select value={period} onChange={(e) => setPeriod(e.target.value as Period)}>
-          <option value="all">{t("history.range.all")}</option>
-          <option value="month">{t("reports.summary.thisMonth")}</option>
-          <option value="30">{t("history.range.30")}</option>
-          <option value="custom">{t("reports.summary.custom")}</option>
-        </select>
-      </label>
-      {period === "custom" && (
-        <>
-          <label className="field">
-            <span className="field-l">{t("reports.summary.from")}</span>
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </label>
-          <label className="field">
-            <span className="field-l">{t("reports.summary.to")}</span>
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-          </label>
-        </>
-      )}
+      <PeriodFields label={t("reports.summary.period")} p={p} />
       <label className="field">
         <span className="field-l">{t("board.filter.source")}</span>
         <select value={source} onChange={(e) => setSource(e.target.value)}>
@@ -188,22 +128,27 @@ export function SummaryReport() {
           </select>
         </label>
       )}
+    </FilterRow>
+  );
+  const skeleton = (
+    <>
+      <div className="sr-tiles">
+        {Array.from({ length: 7 }, (_, i) => (
+          <Skeleton key={i} h={96} />
+        ))}
+      </div>
+      <Skeleton h={320} />
+    </>
+  );
+  const frame = (body: ReactNode) => (
+    <div className="sr">
+      {filtersRow}
+      <ReportGate data={data} invalid={p.invalid} skeleton={skeleton}>
+        {body}
+      </ReportGate>
     </div>
   );
-
-  if (!report) {
-    return (
-      <div className="sr" aria-busy="true">
-        {filtersRow}
-        <div className="sr-tiles">
-          {Array.from({ length: 7 }, (_, i) => (
-            <Skeleton key={i} h={96} />
-          ))}
-        </div>
-        <Skeleton h={320} />
-      </div>
-    );
-  }
+  if (!report) return frame(null);
 
   const b = report.basics;
   const owners = [...report.byOwner].sort((x, y) =>
@@ -303,12 +248,11 @@ export function SummaryReport() {
         ...[x.lead, x.neverReached, x.replied, x.proposalGiven].map(String),
       ]),
     ];
-    downloadCsv(`ozet-rapor-${day.format(new Date())}.csv`, toCsv([t("reports.tab.summary")], rows));
+    downloadCsv(`ozet-rapor-${p.today()}.csv`, toCsv([t("reports.tab.summary")], rows));
   };
 
-  return (
-    <div className="sr">
-      {filtersRow}
+  return frame(
+    <>
       <p className="sr-scope">
         {t("reports.summary.scopeLine", {
           n: b.total,
@@ -398,13 +342,13 @@ export function SummaryReport() {
                       </tr>
                       {r.ownerId === null &&
                         poolOpen &&
-                        report.poolBreakdown.map((p) => (
-                          <tr key={`pb-${p.excelOwner ?? "none"}`} className="sub">
-                            <th scope="row">↳ {p.excelOwner ?? t("reports.summary.noExcelOwner")}</th>
+                        report.poolBreakdown.map((x) => (
+                          <tr key={`pb-${x.excelOwner ?? "none"}`} className="sub">
+                            <th scope="row">↳ {x.excelOwner ?? t("reports.summary.noExcelOwner")}</th>
                             {ownerCells(
-                              p,
-                              { owner: null, excelOwner: p.excelOwner },
-                              `${t("common.pool")} · ${p.excelOwner ?? "—"}`,
+                              x,
+                              { owner: null, excelOwner: x.excelOwner },
+                              `${t("common.pool")} · ${x.excelOwner ?? "—"}`,
                             )}
                           </tr>
                         ))}
@@ -614,6 +558,6 @@ export function SummaryReport() {
           </section>
         </>
       )}
-    </div>
+    </>,
   );
 }

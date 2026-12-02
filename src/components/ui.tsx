@@ -352,10 +352,22 @@ export function Field({
 
 /* ---------------- empty / skeleton ---------------- */
 
-export function Empty({ title, children, tone }: { title: string; children?: ReactNode; tone?: "ok" }) {
+export function Empty({
+  title,
+  children,
+  tone,
+  level = 3,
+}: {
+  title: string;
+  children?: ReactNode;
+  tone?: "ok";
+  /** Başlık düzeyi: hemen üstünde h1 varsa 2, bölüm içindeyse 3. */
+  level?: 2 | 3;
+}) {
+  const H = level === 2 ? "h2" : "h3";
   return (
     <div className={"empty" + (tone ? " empty-" + tone : "")}>
-      <h3>{title}</h3>
+      <H>{title}</H>
       {children && <p>{children}</p>}
     </div>
   );

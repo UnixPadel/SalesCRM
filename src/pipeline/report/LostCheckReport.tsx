@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
-import { Button, Empty, Icon, Skeleton } from "../../components/ui";
+import { useState, type ReactNode } from "react";
+import { Empty, Icon, Skeleton } from "../../components/ui";
 import { localeOf, useLang } from "../../i18n";
-import type { LostCheckReportDto, LostCheckRuleDto } from "../../modules/sales-pipeline/api/dto";
+import type { LostCheckRuleDto } from "../../modules/sales-pipeline/api/dto";
 import { contactApi } from "../contact/contactApi";
 import { useReference, useTeamNames } from "../hooks";
 import { downloadCsv, toCsv } from "../list/csv";
 import { PeriodFields, usePeriod } from "./period";
+import { FilterRow, ReportGate, useReportData } from "./reportData";
 
 const RULES: readonly LostCheckRuleDto[] = [
   "no_contact",
@@ -24,44 +25,20 @@ export function LostCheckReport() {
   const { team, nameOf } = useTeamNames();
   const p = usePeriod(ref?.timeZone ?? "Europe/Istanbul");
   const [owner, setOwner] = useState("");
-  const [report, setReport] = useState<LostCheckReportDto | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const [tick, setTick] = useState(0);
-  const key = JSON.stringify({ ...p.range, owner });
-
-  useEffect(() => {
-    let alive = true;
-    const f = JSON.parse(key) as { from: string | null; to: string | null; owner: string };
-    const q = new URLSearchParams();
-    if (f.from) q.set("from", f.from);
-    if (f.to) q.set("to", f.to);
-    if (f.owner) q.set("owner", f.owner);
-    contactApi
-      .lostCheck(q)
-      .then((r) => alive && (setReport(r), setError(null)))
-      .catch((e) => alive && setError(e));
-    return () => {
-      alive = false;
-    };
-  }, [key, tick]);
+  const query = new URLSearchParams();
+  if (p.range.from) query.set("from", p.range.from);
+  if (p.range.to) query.set("to", p.range.to);
+  if (owner) query.set("owner", owner);
+  const data = useReportData(p.invalid ? null : query.toString(), contactApi.lostCheck);
+  const { report } = data;
 
   const dd = (iso: string) =>
     new Date(iso).toLocaleDateString(localeOf(lang), { day: "2-digit", month: "2-digit", year: "numeric" });
   const who = (id: string | null) => (id === null ? "—" : nameOf(id));
   const ruleText = (r: LostCheckRuleDto) => t(`lostCheck.rule.${r}`);
 
-  if (error) {
-    return (
-      <Empty title={t("reports.summary.loadError")}>
-        <Button icon="refresh" onClick={() => setTick((x) => x + 1)}>
-          {t("common.retry")}
-        </Button>
-      </Empty>
-    );
-  }
-
   const filtersRow = (
-    <div className="sr-filters">
+    <FilterRow loading={data.loading}>
       <PeriodFields label={t("reports.lostCheck.period")} p={p} />
       <label className="field">
         <span className="field-l">{t("reports.lostCheck.owner")}</span>
@@ -74,17 +51,17 @@ export function LostCheckReport() {
           ))}
         </select>
       </label>
+    </FilterRow>
+  );
+  const frame = (body: ReactNode) => (
+    <div className="sr">
+      {filtersRow}
+      <ReportGate data={data} invalid={p.invalid} skeleton={<Skeleton h={240} />}>
+        {body}
+      </ReportGate>
     </div>
   );
-
-  if (!report) {
-    return (
-      <div className="sr" aria-busy="true">
-        {filtersRow}
-        <Skeleton h={240} />
-      </div>
-    );
-  }
+  if (!report) return frame(null);
 
   const exportCsv = () => {
     const header = [
@@ -108,9 +85,8 @@ export function LostCheckReport() {
     downloadCsv(`kayip-kontrolu-${p.today()}.csv`, toCsv(header, rows));
   };
 
-  return (
-    <div className="sr">
-      {filtersRow}
+  return frame(
+    <>
       <p className="sr-scope">
         {t("reports.lostCheck.summary", { lost: report.lostTotal, flagged: report.flaggedTotal })}
       </p>
@@ -176,6 +152,6 @@ export function LostCheckReport() {
           </div>
         </section>
       )}
-    </div>
+    </>,
   );
 }

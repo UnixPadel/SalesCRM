@@ -143,6 +143,10 @@ export const REPORT_DICT = {
   "reports.summary.custom": ["Özel aralık", "Custom range"],
   "reports.summary.from": ["Başlangıç", "From"],
   "reports.summary.to": ["Bitiş", "To"],
+  "reports.period.invalid": [
+    "Bitiş tarihi başlangıçtan önce olamaz. Tarihlerden birini değiştirin.",
+    "The end date cannot be before the start date. Change one of them.",
+  ],
   "reports.summary.scopeLine": [
     "Kapsam: {n} lead · İlk lead {first} · Son lead {last} · Rapor tarihi {today}",
     "Scope: {n, plural, one {# lead} other {# leads}} · First lead {first} · Last lead {last} · Report date {today}",

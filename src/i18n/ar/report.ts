@@ -105,6 +105,7 @@ export const AR_REPORT: Record<keyof typeof REPORT_DICT, string> = {
   "reports.summary.custom": "نطاق مخصّص",
   "reports.summary.from": "من",
   "reports.summary.to": "إلى",
+  "reports.period.invalid": "لا يمكن أن يكون تاريخ النهاية قبل تاريخ البداية. غيّر أحدهما.",
   "reports.summary.scopeLine": `النطاق: ${LEADS} · أول عميل {first} · آخر عميل {last} · تاريخ التقرير {today}`,
   "reports.summary.sameAsExcel": "النطاق نفسه في تقرير Excel الملخّص",
   "reports.summary.repScope": "عملاؤك المحتملون والمجموعة المشتركة.",

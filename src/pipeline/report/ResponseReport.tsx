@@ -1,12 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Button, Empty, Icon, Skeleton } from "../../components/ui";
+import { useState, type ReactNode } from "react";
+import { Empty, Icon, Skeleton } from "../../components/ui";
 import { useLang } from "../../i18n";
-import type { ResponseReportDto, ResponseRowDto } from "../../modules/sales-pipeline/api/dto";
+import type { ResponseRowDto } from "../../modules/sales-pipeline/api/dto";
 import { contactApi } from "../contact/contactApi";
 import { useReference, useTeamNames } from "../hooks";
 import { downloadCsv, toCsv } from "../list/csv";
 import { Rate, useReportFormat } from "./format";
 import { PeriodFields, usePeriod } from "./period";
+import { FilterRow, ReportGate, useReportData } from "./reportData";
 
 const SOURCES = ["meta_form", "google_form", "web_form", "manual", "import"] as const;
 
@@ -22,41 +23,17 @@ export function ResponseReport() {
   const { nameOf } = useTeamNames();
   const p = usePeriod(ref?.timeZone ?? "Europe/Istanbul");
   const [source, setSource] = useState("");
-  const [report, setReport] = useState<ResponseReportDto | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const [tick, setTick] = useState(0);
-  const key = JSON.stringify({ ...p.range, source });
-
-  useEffect(() => {
-    let alive = true;
-    const f = JSON.parse(key) as { from: string | null; to: string | null; source: string };
-    const q = new URLSearchParams();
-    if (f.from) q.set("from", f.from);
-    if (f.to) q.set("to", f.to);
-    if (f.source) q.set("source", f.source);
-    contactApi
-      .response(q)
-      .then((r) => alive && (setReport(r), setError(null)))
-      .catch((e) => alive && setError(e));
-    return () => {
-      alive = false;
-    };
-  }, [key, tick]);
+  const query = new URLSearchParams();
+  if (p.range.from) query.set("from", p.range.from);
+  if (p.range.to) query.set("to", p.range.to);
+  if (source) query.set("source", source);
+  const data = useReportData(p.invalid ? null : query.toString(), contactApi.response);
+  const { report } = data;
 
   const ownerName = (id: string | null) => (id === null ? t("common.pool") : nameOf(id));
 
-  if (error) {
-    return (
-      <Empty title={t("reports.summary.loadError")}>
-        <Button icon="refresh" onClick={() => setTick((x) => x + 1)}>
-          {t("common.retry")}
-        </Button>
-      </Empty>
-    );
-  }
-
   const filtersRow = (
-    <div className="sr-filters">
+    <FilterRow loading={data.loading}>
       <PeriodFields label={t("reports.summary.period")} p={p} />
       <label className="field">
         <span className="field-l">{t("board.filter.source")}</span>
@@ -69,17 +46,17 @@ export function ResponseReport() {
           ))}
         </select>
       </label>
+    </FilterRow>
+  );
+  const frame = (body: ReactNode) => (
+    <div className="sr">
+      {filtersRow}
+      <ReportGate data={data} invalid={p.invalid} skeleton={<Skeleton h={240} />}>
+        {body}
+      </ReportGate>
     </div>
   );
-
-  if (!report) {
-    return (
-      <div className="sr" aria-busy="true">
-        {filtersRow}
-        <Skeleton h={240} />
-      </div>
-    );
-  }
+  if (!report) return frame(null);
 
   const cols = [
     t("reports.response.col.leads"),
@@ -128,9 +105,8 @@ export function ResponseReport() {
     downloadCsv(`ilk-yanit-suresi-${p.today()}.csv`, toCsv(header, rows));
   };
 
-  return (
-    <div className="sr">
-      {filtersRow}
+  return frame(
+    <>
       <p className="sr-scope">
         {t("reports.response.lede")}
         {report.scope.repScoped && ` · ${t("reports.response.repScope")}`}
@@ -187,6 +163,6 @@ export function ResponseReport() {
           <p className="field-h">{t("reports.response.rateNote")}</p>
         </section>
       )}
-    </div>
+    </>,
   );
 }

@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, Empty, Icon, Skeleton, StatusTag, eur } from "../../components/ui";
+import { Button, Icon, Skeleton, StatusTag, eur } from "../../components/ui";
 import { localeOf, useLang } from "../../i18n";
 import type { MailTrendDto } from "../../modules/mail-activity/api/dto";
-import type { TeamCountsDto, TeamReportDto } from "../../modules/sales-pipeline/api/dto";
+import type { TeamCountsDto } from "../../modules/sales-pipeline/api/dto";
 import { useDisplayCurrency } from "../../state/currency";
 import { adminApi } from "../admin/adminApi";
 import { contactApi } from "../contact/contactApi";
 import { useReference, useTeamNames } from "../hooks";
 import { downloadCsv, toCsv } from "../list/csv";
 import { PeriodFields, usePeriod } from "./period";
+import { FilterRow, ReportGate, useReportData } from "./reportData";
 
 const OPEN_STAGES = "NEW,CONTACTED,QUALIFIED,PROPOSAL";
 const MODES = ["received", "open"] as const;
 type Mode = (typeof MODES)[number];
+const loadTrend = () => adminApi.mailTrend();
 
 /**
  * Ekip (2026-12-01, yalnız yönetici ve görüntüleyici): lead dağılımı ve kişi başı ortalama, haftalık gönderilen mail,
@@ -28,73 +30,45 @@ export function TeamReport() {
   const { nameOf } = useTeamNames();
   const p = usePeriod(ref?.timeZone ?? "Europe/Istanbul", "30");
   const [mode, setMode] = useState<Mode>("received");
-  const [report, setReport] = useState<TeamReportDto | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const [tick, setTick] = useState(0);
-  const [trend, setTrend] = useState<MailTrendDto | null>(null);
-  const [trendFailed, setTrendFailed] = useState(false);
-  const key = JSON.stringify(p.range);
-
-  useEffect(() => {
-    let alive = true;
-    const f = JSON.parse(key) as { from: string | null; to: string | null };
-    const q = new URLSearchParams();
-    if (f.from) q.set("from", f.from);
-    if (f.to) q.set("to", f.to);
-    contactApi
-      .team(q)
-      .then((r) => alive && (setReport(r), setError(null)))
-      .catch((e) => alive && setError(e));
-    return () => {
-      alive = false;
-    };
-  }, [key, tick]);
-
-  useEffect(() => {
-    let alive = true;
-    adminApi
-      .mailTrend()
-      .then((r) => alive && (setTrend(r), setTrendFailed(false)))
-      .catch(() => alive && setTrendFailed(true));
-    return () => {
-      alive = false;
-    };
-  }, [tick]);
+  const query = new URLSearchParams();
+  if (p.range.from) query.set("from", p.range.from);
+  if (p.range.to) query.set("to", p.range.to);
+  const data = useReportData(p.invalid ? null : query.toString(), contactApi.team);
+  const { report } = data;
+  const mail = useReportData("", loadTrend);
+  const trend = mail.report;
+  const trendFailed = !!mail.error;
 
   const num = (n: number, digits = 0) => n.toLocaleString(localeOf(lang), { maximumFractionDigits: digits });
   const weekLabel = (iso: string) =>
     new Date(iso).toLocaleDateString(localeOf(lang), { day: "numeric", month: "short", timeZone: "Europe/Istanbul" });
 
-  if (error) {
-    return (
-      <Empty title={t("reports.summary.loadError")}>
-        <Button icon="refresh" onClick={() => setTick((x) => x + 1)}>
-          {t("common.retry")}
-        </Button>
-      </Empty>
-    );
-  }
-
   const filtersRow = (
-    <div className="sr-filters">
+    <FilterRow loading={data.loading}>
       <PeriodFields label={t("reports.team.card.grp.period")} p={p} />
-    </div>
+    </FilterRow>
   );
 
-  if (!report) {
-    return (
-      <div className="sr team" aria-busy="true">
-        {filtersRow}
-        <div className="kpis">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} h={96} />
-          ))}
-        </div>
-        <Skeleton h={240} />
-        <Skeleton h={240} />
+  const skeleton = (
+    <>
+      <div className="kpis">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} h={96} />
+        ))}
       </div>
-    );
-  }
+      <Skeleton h={240} />
+      <Skeleton h={240} />
+    </>
+  );
+  const frame = (body: ReactNode) => (
+    <div className="sr team">
+      {filtersRow}
+      <ReportGate data={data} invalid={p.invalid} skeleton={skeleton}>
+        {body}
+      </ReportGate>
+    </div>
+  );
+  if (!report) return frame(null);
 
   const { kpis, thresholds } = report;
   const ownerName = (id: string | null) => (id === null ? t("common.pool") : nameOf(id));
@@ -194,10 +168,8 @@ export function TeamReport() {
     );
   };
 
-  return (
-    <div className="sr team">
-      {filtersRow}
-
+  return frame(
+    <>
       <section className="kpis" aria-label={t("reports.kpis")}>
         <div className="kpi">
           <span>{t("reports.team.kpi.received")}</span>
@@ -298,7 +270,7 @@ export function TeamReport() {
       <div className="team-pair">
         <section className="rcard" aria-labelledby="tm-mail">
           <h2 id="tm-mail">{t("reports.team.mail.title")}</h2>
-          <MailTrend trend={trend} failed={trendFailed} num={num} weekLabel={weekLabel} />
+          <MailTrend trend={trend} failed={trendFailed} onRetry={mail.reload} num={num} weekLabel={weekLabel} />
         </section>
 
         <section className="rcard" aria-labelledby="tm-flow">
@@ -363,7 +335,7 @@ export function TeamReport() {
           {t("reports.team.card.note", { never: thresholds.neverReached, overdue: thresholds.overdue })}
         </p>
       </section>
-    </div>
+    </>,
   );
 }
 
@@ -403,16 +375,26 @@ function MailKpi({ trend, failed, num }: { trend: MailTrendDto | null; failed: b
 function MailTrend({
   trend,
   failed,
+  onRetry,
   num,
   weekLabel,
 }: {
   trend: MailTrendDto | null;
   failed: boolean;
+  onRetry: () => void;
   num: (n: number) => string;
   weekLabel: (iso: string) => string;
 }) {
   const { t } = useLang();
-  if (failed && !trend) return <p className="muted">{t("reports.team.mail.loadError")}</p>;
+  if (failed && !trend)
+    return (
+      <p className="muted" role="alert">
+        {t("reports.team.mail.loadError")}{" "}
+        <Button size="sm" icon="refresh" onClick={onRetry}>
+          {t("common.retry")}
+        </Button>
+      </p>
+    );
   if (!trend) return <Skeleton h={240} />;
   const { last, prev } = lastTwoDone(trend);
   const signed = (n: number) => (n > 0 ? `+${num(n)}` : n < 0 ? `−${num(Math.abs(n))}` : "0");

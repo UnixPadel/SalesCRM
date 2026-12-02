@@ -239,7 +239,7 @@ th,
 .toast-action {
   text-transform: capitalize;
 }
-.empty h3,
+.empty :is(h2, h3),
 .seg-sub,
 .no-cap,
 .no-cap * {

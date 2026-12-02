@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import { Icon } from "../../components/ui";
 import { useLang } from "../../i18n";
 
 export type Period = "all" | "month" | "30" | "custom";
 
 /**
  * Rapor dönem süzgeci (A4/A5 raporları): "Tümü / Bu ay / Son 30 gün / Özel aralık" → `YYYY-MM-DD` aralığı. Günler satış
- * ekibinin saat dilimine göredir (Özet rapordaki dönüşümle aynı).
+ * ekibinin saat dilimine göredir. Bitiş başlangıçtan önceyse `invalid` doğrudur: istek atılmaz, alanlar ekranda kalır.
  */
 export function usePeriod(timeZone: string, initial: Period = "all") {
   const [period, setPeriod] = useState<Period>(initial);
@@ -19,11 +20,15 @@ export function usePeriod(timeZone: string, initial: Period = "all") {
     if (period === "custom") return { from: from || null, to: to || null };
     return { from: null, to: null };
   }, [period, from, to, day]);
-  return { period, setPeriod, from, setFrom, to, setTo, range, today: () => day.format(new Date()) };
+  const invalid = !!range.from && !!range.to && range.from > range.to;
+  return { period, setPeriod, from, setFrom, to, setTo, range, invalid, today: () => day.format(new Date()) };
 }
 
 export function PeriodFields({ label, p }: { label: string; p: ReturnType<typeof usePeriod> }) {
   const { t } = useLang();
+  const hint = useId();
+  // Bitiş başlangıçtan önce seçilemez (takvimde kapalı); elle yazılırsa alanın altında nedeni yazar.
+  const bad = p.invalid ? { "aria-invalid": true, "aria-describedby": hint } : {};
   return (
     <>
       <label className="field">
@@ -39,12 +44,29 @@ export function PeriodFields({ label, p }: { label: string; p: ReturnType<typeof
         <>
           <label className="field">
             <span className="field-l">{t("reports.summary.from")}</span>
-            <input type="date" value={p.from} onChange={(e) => p.setFrom(e.target.value)} />
+            <input
+              type="date"
+              value={p.from}
+              max={p.to || undefined}
+              {...bad}
+              onChange={(e) => p.setFrom(e.target.value)}
+            />
           </label>
           <label className="field">
             <span className="field-l">{t("reports.summary.to")}</span>
-            <input type="date" value={p.to} onChange={(e) => p.setTo(e.target.value)} />
+            <input
+              type="date"
+              value={p.to}
+              min={p.from || undefined}
+              {...bad}
+              onChange={(e) => p.setTo(e.target.value)}
+            />
           </label>
+          {p.invalid && (
+            <p id={hint} className="sr-invalid" role="alert">
+              <Icon name="warn" size={16} /> {t("reports.period.invalid")}
+            </p>
+          )}
         </>
       )}
     </>
