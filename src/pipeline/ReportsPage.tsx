@@ -9,6 +9,7 @@ import { useErrorText, useReference } from "./hooks";
 import { SummaryReport } from "./report/SummaryReport";
 import { ResponseReport } from "./report/ResponseReport";
 import { LostCheckReport } from "./report/LostCheckReport";
+import { THIN_LIMIT, Thin, useReportFormat } from "./report/format";
 import { TeamReport } from "./report/TeamReport";
 import { LogsTab } from "./admin/LogsTab";
 import { MailStatsTab } from "./admin/MailStatsTab";
@@ -110,6 +111,7 @@ function StageReport() {
   useDisplayCurrency();
   const { stageName, reasonName } = useReference();
   const errText = useErrorText();
+  const { pct } = useReportFormat();
   const [months, setMonths] = useState<number>(() => {
     try {
       const n = Number(localStorage.getItem(PERIOD_KEY));
@@ -166,7 +168,6 @@ function StageReport() {
     );
   }
 
-  const pct = (r: number | null) => (r === null ? "—" : `%${Math.round(r * 100)}`);
   const monthLabel = (ym: string) => {
     const [y, m] = ym.split("-").map(Number) as [number, number];
     return new Date(y, m - 1, 1).toLocaleDateString(localeOf(lang), {
@@ -176,11 +177,8 @@ function StageReport() {
   };
   const { kpis } = report;
   const maxMonth = Math.max(1, ...report.wonByMonth.map((m) => m.totalEur));
-  const maxCountry = Math.max(
-    1,
-    ...report.openByCountry.map((c) => c.totalEur),
-    ...report.openByCountry.map((c) => c.count),
-  );
+  // Çubuk yalnız avro tutarıdır; lead sayısı yazıda durur (ikisi aynı ölçekte karışmasın).
+  const maxCountry = Math.max(1, ...report.openByCountry.map((c) => c.totalEur));
   const lostTotal = report.lostReasons.reduce((s, r) => s + r.count, 0);
   const maxSource = Math.max(1, ...report.leadsBySource.map((s) => s.count));
   const wonMonths = report.wonByMonth.filter((m) => m.count > 0);
@@ -215,6 +213,7 @@ function StageReport() {
         <Kpi
           label={t("reports.kpi.winRate")}
           value={pct(kpis.winRate)}
+          thin={kpis.winRate !== null && kpis.closedWon + kpis.closedLost < THIN_LIMIT}
           sub={t("reports.kpi.winRateSub", { won: kpis.closedWon, lost: kpis.closedLost })}
         />
         <Kpi
@@ -265,6 +264,7 @@ function StageReport() {
                 </span>
                 <span className="hbar-v">
                   {pct(r.rate)}
+                  {r.rate !== null && r.closed < THIN_LIMIT && <Thin />}
                   <small>{t("reports.conv.sub", { won: r.won, closed: r.closed, reached: r.reached })}</small>
                 </span>
               </li>
@@ -281,7 +281,7 @@ function StageReport() {
                 <li className="hbar" key={c.country || "-"}>
                   <span className="hbar-l">{c.country ? countryName(c.country) : t("common.unknown")}</span>
                   <span className="hbar-track info" aria-hidden="true">
-                    <i style={{ inlineSize: `${((c.totalEur || c.count) / maxCountry) * 100}%` }} />
+                    <i style={{ inlineSize: `${(c.totalEur / maxCountry) * 100}%` }} />
                   </span>
                   <span className="hbar-v">
                     {eur(c.totalEur, true)}
@@ -347,12 +347,13 @@ function StageReport() {
   );
 }
 
-function Kpi({ label, value, sub }: { label: string; value: string; sub: string }) {
+function Kpi({ label, value, sub, thin }: { label: string; value: string; sub: string; thin?: boolean }) {
   return (
     <div className="kpi">
       <span>{label}</span>
       <b>{value}</b>
       <small>{sub}</small>
+      {thin && <Thin />}
     </div>
   );
 }

@@ -1256,6 +1256,30 @@
 .zero {
   color: var(--text-3);
 }
+/* Oran, kaç lead'e dayandığıyla birlikte; az veride soluk ve "az veri" yazılı. */
+.rate {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.rate-n,
+.thin {
+  font-weight: 400;
+  color: var(--text-2);
+}
+.thin {
+  font-size: var(--t-xs);
+}
+.rate.is-thin,
+.sr-tbl td.is-thin {
+  color: var(--text-2);
+  font-weight: 400;
+}
+.sr-lede {
+  margin: calc(var(--s-2) * -1) 0 var(--s-3);
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .seg-chip {

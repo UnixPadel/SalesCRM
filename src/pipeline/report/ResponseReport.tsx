@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button, Empty, Icon, Skeleton } from "../../components/ui";
-import { localeOf, useLang } from "../../i18n";
+import { useLang } from "../../i18n";
 import type { ResponseReportDto, ResponseRowDto } from "../../modules/sales-pipeline/api/dto";
 import { contactApi } from "../contact/contactApi";
 import { useReference, useTeamNames } from "../hooks";
 import { downloadCsv, toCsv } from "../list/csv";
+import { Rate, useReportFormat } from "./format";
 import { PeriodFields, usePeriod } from "./period";
 
 const SOURCES = ["meta_form", "google_form", "web_form", "manual", "import"] as const;
@@ -15,7 +16,8 @@ const SOURCES = ["meta_form", "google_form", "web_form", "manual", "import"] as 
  * Yönetici bütün ekibi, satışçı yalnız kendi satırını görür.
  */
 export function ResponseReport() {
-  const { t, lang } = useLang();
+  const { t } = useLang();
+  const { num, hours } = useReportFormat();
   const { ref } = useReference();
   const { nameOf } = useTeamNames();
   const p = usePeriod(ref?.timeZone ?? "Europe/Istanbul");
@@ -41,10 +43,6 @@ export function ResponseReport() {
     };
   }, [key, tick]);
 
-  const num = (n: number, digits = 1) => n.toLocaleString(localeOf(lang), { maximumFractionDigits: digits });
-  const hours = (h: number | null) => (h === null ? "—" : t("reports.response.hours", { n: num(h) }));
-  const pct = (r: number | null) =>
-    r === null ? "—" : new Intl.NumberFormat(localeOf(lang), { style: "percent", maximumFractionDigits: 1 }).format(r);
   const ownerName = (id: string | null) => (id === null ? t("common.pool") : nameOf(id));
 
   if (error) {
@@ -86,43 +84,42 @@ export function ResponseReport() {
   const cols = [
     t("reports.response.col.leads"),
     t("reports.response.col.responded"),
+    t("reports.response.col.waiting"),
+    t("reports.response.col.rate24"),
     t("reports.response.col.avg"),
     t("reports.response.col.median"),
-    t("reports.response.col.within24"),
-    t("reports.response.col.rate24"),
-    t("reports.response.col.waiting"),
   ];
-  const cells = (r: ResponseRowDto) => [
-    num(r.leads, 0),
-    num(r.responded, 0),
+  // Bekleyen sayısı oranın hemen yanında: 24 saati dolmamış lead orana girmez.
+  const cells = (r: ResponseRowDto): ReactNode[] => [
+    num(r.leads),
+    num(r.responded),
+    num(r.waiting),
+    <Rate key="rate" rate={r.rate24} n={r.within24} of={r.eligible24} />,
     hours(r.avgHours),
     hours(r.medianHours),
-    `${num(r.within24, 0)} / ${num(r.eligible24, 0)}`,
-    pct(r.rate24),
-    num(r.waiting, 0),
   ];
   const exportCsv = () => {
     // CSV'de sayılar biçimsiz: saat 2 ondalık, oran 0–1 arası (Excel'de hesaplanabilsin).
     const raw = (r: ResponseRowDto) => [
       String(r.leads),
       String(r.responded),
-      r.avgHours === null ? "" : String(r.avgHours),
-      r.medianHours === null ? "" : String(r.medianHours),
+      String(r.waiting),
       String(r.within24),
       String(r.eligible24),
       r.rate24 === null ? "" : String(r.rate24),
-      String(r.waiting),
+      r.avgHours === null ? "" : String(r.avgHours),
+      r.medianHours === null ? "" : String(r.medianHours),
     ];
     const header = [
       t("list.col.owner"),
       t("reports.response.col.leads"),
       t("reports.response.col.responded"),
-      `${t("reports.response.col.avg")} (h)`,
-      `${t("reports.response.col.median")} (h)`,
-      t("reports.response.col.within24"),
-      "24h eligible",
-      t("reports.response.col.rate24"),
       t("reports.response.col.waiting"),
+      t("reports.response.col.within24"),
+      t("reports.response.col.eligible24"),
+      t("reports.response.col.rate24"),
+      `${t("reports.response.col.avg")} (${t("reports.response.hoursUnit")})`,
+      `${t("reports.response.col.median")} (${t("reports.response.hoursUnit")})`,
     ];
     const rows = [
       ...report.rows.map((r) => [ownerName(r.ownerId), ...raw(r)]),
@@ -141,7 +138,7 @@ export function ResponseReport() {
       <p className="field-h">
         <Icon name="info" size={14} /> {t("reports.response.note")}{" "}
         <button type="button" className="link-btn" onClick={exportCsv}>
-          {t("list.export")}
+          {t("reports.export")}
         </button>
       </p>
       {report.total.leads === 0 ? (

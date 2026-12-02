@@ -138,6 +138,15 @@ function ScanTag({ scan, errorLabel }: { scan: MailScanStatusDto; errorLabel: (c
   );
 }
 
+/** Hesap o hafta için okunamadıysa 0, "mail gitmedi" demek değildir: sayı yerine "—" yazılır. */
+function unread(m: MailboxWeekDto, weekEnd: string): boolean {
+  const { scan } = m;
+  if (m.sent > 0) return false;
+  if (scan.configured && !scan.lastError && scan.lastOkAt) return false;
+  // Hafta bittikten sonra en az bir kez sorunsuz okunduysa sıfır gerçektir.
+  return !(scan.lastOkAt && new Date(scan.lastOkAt) >= new Date(weekEnd));
+}
+
 function MailboxTable({
   report,
   open,
@@ -184,10 +193,12 @@ function MailboxTable({
                     <bdi>{m.mailbox}</bdi>
                   </button>
                 </th>
-                <td className="num">{m.sent}</td>
+                <td className="num">{unread(m, report.end) ? <span title={t("mail.unread")}>—</span> : m.sent}</td>
                 <td>{fmtDate(m.lastSentInWeek, true)}</td>
                 <td>{fmtDate(m.lastSentEver, true)}</td>
-                <td className="num">{m.uniqueRecipients}</td>
+                <td className="num">
+                  {unread(m, report.end) ? <span title={t("mail.unread")}>—</span> : m.uniqueRecipients}
+                </td>
                 <td>
                   <ScanTag scan={m.scan} errorLabel={errorLabel} />
                 </td>

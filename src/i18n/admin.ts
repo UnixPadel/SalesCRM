@@ -55,9 +55,10 @@ export const ADMIN_DICT = {
   "mail.running": ["Tarama sürüyor…", "Scanning…"],
   "mail.lastRun": ["Son tarama: {at} · her {n} dakikada bir", "Last scan: {at} · every {n} minutes"],
   "mail.disabled": [
-    "Tarama kapalı: sunucuda hesap şifreleri tanımlı değil ya da MAIL_STATS_ENABLED=0. Rapor daha önce taranan maillerden gösterilir.",
-    "Scanning is off: no account passwords on the server, or MAIL_STATS_ENABLED=0. The report shows previously scanned emails.",
+    "Tarama kapalı: sunucuda hesap şifreleri yok ya da tarama durdurulmuş. Rapor, daha önce taranan mailleri gösterir.",
+    "Scanning is off: there are no account passwords on the server, or scanning was stopped. The report shows previously scanned emails.",
   ],
+  "mail.unread": ["Hesap okunamadı; sayı bilinmiyor", "The account could not be read; the number is unknown"],
   "mail.caution": [
     "Sayılarda yanlışlık olabilir: yalnız Gönderilmiş klasörüne kopyası düşen mailler sayılır.",
     "Counts may be inaccurate: only emails saved to the Sent folder are counted.",

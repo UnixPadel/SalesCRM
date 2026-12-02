@@ -7,6 +7,7 @@ import { contactApi } from "../contact/contactApi";
 import { productNamesOf } from "../contact/trackingView";
 import { useReference, useTeamNames } from "../hooks";
 import { downloadCsv, toCsv } from "../list/csv";
+import { THIN_LIMIT, useReportFormat } from "./format";
 import { drillDownHref, type CellSelector, type Metric, type ReportFilters } from "./drillDown";
 
 const SCOPE_KEY = "unixcrm.v2.reportScope";
@@ -18,6 +19,7 @@ type Period = "all" | "month" | "30" | "custom";
  */
 export function SummaryReport() {
   const { t, lang } = useLang();
+  const fmt = useReportFormat();
   const { isAdmin, user } = useCrm();
   const { ref } = useReference();
   const productName = productNamesOf(ref?.products);
@@ -87,12 +89,7 @@ export function SummaryReport() {
       /* yalnız kolaylık */
     }
   };
-  const pct = (r: number | null) =>
-    r === null ? (
-      <span aria-label={t("reports.summary.na")}>–</span>
-    ) : (
-      new Intl.NumberFormat(localeOf(lang), { style: "percent", maximumFractionDigits: 1 }).format(r)
-    );
+  const pct = (r: number | null) => (r === null ? <span aria-label={t("reports.summary.na")}>–</span> : fmt.pct(r, 1));
   const dd = (iso: string | null) =>
     iso
       ? new Date(iso).toLocaleDateString(localeOf(lang), {
@@ -269,9 +266,15 @@ export function SummaryReport() {
       <td className="num">
         {n(r.buyers, { ...sel, metric: "buyers" }, `${label} · ${t("reports.summary.col.buyers")}`)}
       </td>
-      <td className="num">{pct(r.reachRate)}</td>
-      <td className="num">{pct(r.replyRate)}</td>
-      <td className="num">{pct(r.proposalRate)}</td>
+      {[r.reachRate, r.replyRate, r.proposalRate].map((x, i) => (
+        <td
+          key={i}
+          className={"num" + (r.lead < THIN_LIMIT ? " is-thin" : "")}
+          title={r.lead < THIN_LIMIT ? t("reports.thinHint") : undefined}
+        >
+          {pct(x)}
+        </td>
+      ))}
     </>
   );
   const exportCsv = () => {
@@ -319,7 +322,7 @@ export function SummaryReport() {
       <p className="field-h">
         <Icon name="info" size={14} /> {t("reports.summary.hint")}{" "}
         <button type="button" className="link-btn" onClick={exportCsv}>
-          {t("list.export")}
+          {t("reports.export")}
         </button>
       </p>
 
@@ -335,9 +338,7 @@ export function SummaryReport() {
                   <span className="sr-tl">{x.label}</span>
                   <span className="sr-tv">{n(x.value, { metric: x.key }, x.label)}</span>
                   {x.share !== undefined && (
-                    <span className="sr-ts">
-                      {pct(x.share)} · {t("reports.summary.ofTotal")}
-                    </span>
+                    <span className="sr-ts">{t("reports.summary.ofTotal", { pct: fmt.pct(x.share, 1) })}</span>
                   )}
                 </div>
               ))}
@@ -538,6 +539,7 @@ export function SummaryReport() {
 
           <section aria-labelledby="sr-5">
             <h2 id="sr-5">{t("reports.summary.s5")}</h2>
+            <p className="sr-lede">{t("reports.summary.s5note")}</p>
             <div className="sr-wrap" tabIndex={0} role="region" aria-labelledby="sr-5">
               <table className="sr-tbl">
                 <thead>

@@ -316,7 +316,7 @@ export function TeamReport() {
         <div className="team-head">
           <h2 id="tm-card">{t("reports.team.card.title")}</h2>
           <button type="button" className="link-btn" onClick={exportCsv}>
-            {t("list.export")}
+            {t("reports.export")}
           </button>
         </div>
         <div className="sr-wrap" tabIndex={0} role="region" aria-labelledby="tm-card">
@@ -379,6 +379,8 @@ function MailKpi({ trend, failed, num }: { trend: MailTrendDto | null; failed: b
   const i = trend ? lastTwoDone(trend) : { last: -1, prev: -1 };
   // Hiçbir hesap taranamıyorsa "0" yanıltır: sayı yerine neden gösterilir.
   const blind = !!trend && trend.mailboxes.every((m) => !m.scanOk);
+  // Bir kısmı okunamadıysa toplam eksik olabilir; sayının altında söylenir.
+  const unread = trend ? trend.mailboxes.filter((m) => !m.scanOk).length : 0;
   return (
     <div className="kpi">
       <span>{t("reports.team.kpi.mail")}</span>
@@ -386,11 +388,13 @@ function MailKpi({ trend, failed, num }: { trend: MailTrendDto | null; failed: b
       <small>
         {blind
           ? t("reports.team.mail.noScan")
-          : trend && i.prev >= 0
-            ? t("reports.team.kpi.mailSub", { n: num(trend.totals[i.prev] ?? 0) })
-            : failed
-              ? t("reports.team.mail.loadError")
-              : ""}
+          : unread
+            ? t("reports.team.kpi.mailPartial", { n: unread })
+            : trend && i.prev >= 0
+              ? t("reports.team.kpi.mailSub", { n: num(trend.totals[i.prev] ?? 0) })
+              : failed
+                ? t("reports.team.mail.loadError")
+                : ""}
       </small>
     </div>
   );
@@ -428,8 +432,13 @@ function MailTrend({
           </thead>
           <tbody>
             {trend.mailboxes.map((m) => {
-              const a = m.counts[last] ?? 0;
-              const b = prev >= 0 ? (m.counts[prev] ?? 0) : null;
+              // Okunamayan hesapta 0, "mail gitmedi" demek değildir: sayı yerine "—".
+              const known = (i: number) => {
+                const n = i >= 0 ? (m.counts[i] ?? 0) : null;
+                return n === 0 && !m.scanOk ? null : n;
+              };
+              const a = known(last);
+              const b = known(prev);
               return (
                 <tr key={m.mailbox}>
                   <th scope="row">
@@ -440,9 +449,9 @@ function MailTrend({
                       </StatusTag>
                     )}
                   </th>
-                  <td>{num(a)}</td>
+                  <td>{a === null ? "—" : num(a)}</td>
                   <td>{b === null ? "—" : num(b)}</td>
-                  <td>{b === null ? "—" : signed(a - b)}</td>
+                  <td>{a === null || b === null ? "—" : signed(a - b)}</td>
                 </tr>
               );
             })}

@@ -476,8 +476,8 @@ export const DICT = {
   "reports.conv.sub": ["{won}/{closed} kapanan · {reached} ulaşan", "{won}/{closed} closed · {reached} reached"],
   "reports.country.title": ["Ülkeye göre açık fırsatlar", "Open pipeline by country"],
   "reports.country.desc": [
-    "Açık aşamalardaki lead'ler, son teklif tutarıyla.",
-    "Leads in open stages, at their last quoted value.",
+    "Açık aşamalardaki lead'lerin son teklif tutarı (avro); sağda lead sayısı.",
+    "Last quoted value (in euro) of leads in open stages; lead count on the right.",
   ],
   "reports.country.sub": ["{n} lead", "{n, plural, one {# lead} other {# leads}}"],
   "reports.country.empty": ["Açık lead yok.", "No open leads."],
@@ -497,8 +497,8 @@ export const DICT = {
   "reports.source.sub": ["{won} kazanıldı (%{pct})", "{won} won ({pct}%)"],
   "reports.source.empty": ["Bu dönemde lead yok.", "No leads in this period."],
   "reports.footnote": [
-    "Test lead'leri sayılmaz. Döviz çevrimi EUR_RATES ayarındaki kurlarla yapılır; kuru bilinmeyen tutarlar toplama dahil edilmez.",
-    "Test leads are excluded. Currency conversion uses the EUR_RATES setting; amounts with no known rate are left out of totals.",
+    "Test lead'leri sayılmaz. Tutarlar sistemde kayıtlı kurlarla avroya çevrilir; kuru bilinmeyen tutar toplama girmez.",
+    "Test leads are excluded. Amounts are converted to euro with the rates saved in the system; amounts with no known rate are left out.",
   ],
   "board.title": ["Pano", "Board"],
   "board.dropHere": ["Buraya bırak", "Drop here"],

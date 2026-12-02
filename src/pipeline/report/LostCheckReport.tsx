@@ -66,7 +66,7 @@ export function LostCheckReport() {
       <label className="field">
         <span className="field-l">{t("reports.lostCheck.owner")}</span>
         <select value={owner} onChange={(e) => setOwner(e.target.value)}>
-          <option value="">{t("board.filter.allOwners")}</option>
+          <option value="">{t("common.all")}</option>
           {team.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}
@@ -118,7 +118,7 @@ export function LostCheckReport() {
         <Icon name="info" size={14} /> {t("reports.lostCheck.lede")} {t("reports.lostCheck.legacyNote")}{" "}
         {report.rows.length > 0 && (
           <button type="button" className="link-btn" onClick={exportCsv}>
-            {t("list.export")}
+            {t("reports.export")}
           </button>
         )}
       </p>
@@ -152,7 +152,7 @@ export function LostCheckReport() {
               <tbody>
                 {report.rows.map((r) => (
                   <tr key={r.leadId}>
-                    <th scope="row">
+                    <th scope="row" className="no-cap">
                       <a className="drill" href={`#/lead/${encodeURIComponent(r.leadId)}`}>
                         {r.fullName || r.company || "—"}
                       </a>
