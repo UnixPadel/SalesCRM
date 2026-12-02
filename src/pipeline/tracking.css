@@ -2040,6 +2040,290 @@
   margin-block: var(--s-1);
 }
 
+/* Ek görüntüleyici (2026-12-02): tam ekran pencere; üstte ad ve düğmeler, altta dosya. */
+.att-thumb {
+  padding: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.att-open,
+.fp-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.att-open {
+  align-self: flex-start;
+  max-inline-size: 100%;
+  color: var(--brand-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.fp-open {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-inline-size: 0;
+  min-block-size: var(--hit-md);
+}
+.av {
+  position: fixed;
+  inset: 0;
+  inline-size: 100vw;
+  block-size: 100dvh;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--surface-0);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.av:focus {
+  outline: none;
+}
+.av-inner {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+}
+.av-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-4);
+  padding-block-start: max(var(--s-2), env(safe-area-inset-top));
+  background: var(--surface-1);
+  border-block-end: 1px solid var(--border);
+}
+.av-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.av-title h2 {
+  font-size: var(--t-md);
+  line-height: var(--lh-tight);
+}
+.av-title :is(h2, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.av-title small,
+.av-count {
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+.av-count {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+.av-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.av-image,
+.av-doc {
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+.av-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: zoom-out;
+}
+/* Resim taşsa da ortada kalsın (büyük öğe hücre kenarına yapışmaz). */
+.av-canvas img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-inline-size: none;
+  cursor: zoom-in;
+}
+.av-canvas.is-zoomed,
+.av-canvas.is-zoomed img {
+  cursor: grab;
+}
+.av-canvas.is-zoomed:active,
+.av-canvas.is-zoomed:active img {
+  cursor: grabbing;
+}
+.av-spin {
+  inline-size: 28px;
+  block-size: 28px;
+  color: var(--text-2);
+}
+.av-tools,
+.av-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-1);
+  margin: 0;
+  padding: var(--s-1) var(--s-4);
+  padding-block-end: max(var(--s-1), env(safe-area-inset-bottom));
+  background: var(--surface-1);
+  border-block-start: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+.av-percent {
+  min-inline-size: 64px;
+  min-block-size: var(--hit-md);
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--text-1);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.av :is(.av-tools, .av-stage) .icon-btn[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+.av-nav {
+  position: absolute;
+  inset-block-start: calc(50% - 22px);
+  inline-size: var(--hit-lg);
+  block-size: var(--hit-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface-1);
+  color: var(--text-1);
+  box-shadow: var(--shadow-3);
+}
+.av-prev {
+  inset-inline-start: var(--s-3);
+}
+.av-next {
+  inset-inline-end: var(--s-3);
+}
+[dir="rtl"] .av-nav .ic {
+  transform: scaleX(-1);
+}
+/* Belge ve tabloda yan düğmeler içeriğin üstüne binmesin. */
+.av-stage:has(.av-nav) .av-doc {
+  padding-inline: calc(var(--hit-lg) + var(--s-3) * 2);
+}
+.av-frame {
+  flex: 1 1 auto;
+  inline-size: 100%;
+  min-block-size: 0;
+  border: 0;
+  background: var(--surface-3);
+}
+.av-scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--surface-1);
+}
+.av-text {
+  margin: 0;
+  padding: var(--s-4);
+  font-family: var(--f-mono);
+  font-size: var(--t-sm);
+  line-height: var(--lh-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.av-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-4);
+  overflow-x: auto;
+  background: var(--surface-1);
+  border-block-end: 1px solid var(--border);
+}
+.av-tabs .chip {
+  flex: 0 0 auto;
+}
+.av-table {
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+}
+.av-table :is(td, th) {
+  padding: var(--s-1) var(--s-2);
+  border: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+.av-table td {
+  max-inline-size: 40ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.av-table th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.av-table tr:first-child td {
+  font-weight: 700;
+  background: var(--surface-2);
+}
+.av-note,
+.av-msg {
+  margin: auto;
+  padding: var(--s-5);
+  text-align: center;
+  color: var(--text-1);
+}
+.av-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  max-inline-size: 48ch;
+}
+.av-msg p {
+  margin: 0;
+}
+@media (max-width: 720px) {
+  .av-head {
+    padding-inline: var(--s-3) var(--s-1);
+  }
+  /* Dar ekranda yan düğmeler alt köşelere iner, belge tam genişlik kullanır. */
+  .av-stage:has(.av-nav) .av-doc {
+    padding-inline: 0;
+    padding-block-end: calc(var(--hit-lg) + var(--s-2) * 2);
+  }
+  .av-nav {
+    inset-block: auto calc(var(--s-2) + env(safe-area-inset-bottom));
+  }
+  .av-stage:has(.av-image) .av-nav {
+    inset-block-end: max(2px, env(safe-area-inset-bottom));
+    box-shadow: none;
+  }
+}
+
 /* Kayıp kontrolü (A4): metin sütunları başa hizalı; açıklama satır kaydırır, kural etiketleri alt alta. */
 .sr-tbl.lc-tbl thead th {
   text-align: start;

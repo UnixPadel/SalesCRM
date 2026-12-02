@@ -2,7 +2,9 @@ import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 
 import { Icon } from "../../components/ui";
 import { localeOf, useLang } from "../../i18n";
 import type { AttachmentRulesDto } from "../../modules/sales-pipeline/api/dto.attachment";
-import { extensionOf, fileProblem, fileSize, pastedName } from "./attachmentApi";
+import { AttachmentViewer } from "./AttachmentViewer";
+import { fileProblem, fileSize, pastedName } from "./attachmentApi";
+import { extensionOf } from "./viewerKind";
 
 /**
  * "Dosya ekle" düğmesi ve seçilen dosyaların listesi (pdf, görsel, belge, tablo). Dosyalar pencere kaydedilince
@@ -42,6 +44,8 @@ export function FilePicker({
   const input = useRef<HTMLInputElement>(null);
   const [problems, setProblems] = useState<string[]>([]);
   const [over, setOver] = useState(false);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const closeViewer = useCallback(() => setOpenKey(null), []);
   const hintId = useId();
   const errId = useId();
   const mb = Math.round(rules.maxBytes / 1024 / 1024);
@@ -96,12 +100,26 @@ export function FilePicker({
       onChange={(e) => add(e.target.files)}
     />
   );
+  const viewer = openKey && (
+    <AttachmentViewer
+      items={files.map((f) => ({ key: f.name + f.size, name: f.name, sizeBytes: f.size, source: { file: f } }))}
+      startKey={openKey}
+      onClose={closeViewer}
+    />
+  );
   const list = files.length > 0 && (
     <ul className="fp-list">
       {files.map((f, i) => (
         <li key={f.name + f.size}>
-          <Thumb file={f} />
-          <span className="fp-name">{f.name}</span>
+          <button
+            type="button"
+            className="fp-open"
+            aria-label={t("attach.view.openNamed", { name: f.name })}
+            onClick={() => setOpenKey(f.name + f.size)}
+          >
+            <Thumb file={f} />
+            <span className="fp-name">{f.name}</span>
+          </button>
           <small className="muted">{fileSize(f.size, localeOf(lang))}</small>
           <button
             type="button"
@@ -140,6 +158,7 @@ export function FilePicker({
         </span>
         {list}
         {problemList}
+        {viewer}
       </div>
     );
   }
@@ -209,6 +228,7 @@ export function FilePicker({
       <span className="field-h" id={hintId}>
         {t("attach.hint", { mb })}
       </span>
+      {viewer}
     </div>
   );
 }

@@ -108,7 +108,9 @@ function readLines(ws: Sheet): { n: number; cells: string[] }[] {
       const v = cell.value;
       const raw =
         v !== null && typeof v === "object" && !(v instanceof Date) ? ("result" in v ? v.result : cell.text) : v;
-      const text = cellText(raw);
+      // Hatalı formülün sonucu nesnedir ({ error: "#N/A" }): hata kodu yazılır.
+      const isError = raw !== null && typeof raw === "object" && "error" in raw;
+      const text = cellText(isError ? raw.error : raw);
       if (!text) return;
       cells[col - 1] = text;
       width = Math.max(width, col);
@@ -117,6 +119,14 @@ function readLines(ws: Sheet): { n: number; cells: string[] }[] {
   });
   // Başlıksız ama dolu sütun da genişliğe sayılır (düzen denetimi yakalar).
   return lines.map((l) => ({ n: l.n, cells: Array.from({ length: width }, (_, k) => l.cells[k] ?? "") }));
+}
+
+/** Görünen sayfalar, adlarıyla (ek görüntüleyici). Dosya .xlsx değilse, bozuksa ya da şifreliyse hata fırlatır. */
+export async function readSheets(data: ArrayBuffer): Promise<{ name: string; rows: ReadSheet["rows"] }[]> {
+  const ExcelJS = await load();
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(data);
+  return wb.worksheets.filter((w) => w.state === "visible").map((w) => ({ name: w.name, rows: readLines(w) }));
 }
 
 /** İlk sayfayı (ve varsa gizli dışa aktarım kopyasını) okur. Dosya .xlsx değilse ya da bozuksa hata fırlatır. */

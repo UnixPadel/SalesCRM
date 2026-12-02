@@ -33,6 +33,66 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-02-4",
+    date: "2026-12-02",
+    items: {
+      tr: [
+        {
+          title: "Tamamlanan iş lead'i taşır",
+          text: "Yeni lead'de bir işi tamamladığınızda lead kendiliğinden İletişim kuruldu sütununa geçer.",
+        },
+        {
+          title: "Uyuyan grubu kalktı",
+          text: "60 gündür dokunulmayan lead'ler artık panoda normal kart olarak görünür.",
+        },
+      ],
+      en: [
+        {
+          title: "A completed task moves the lead",
+          text: "When you complete a task on a New lead, it moves to Contacted by itself.",
+        },
+        {
+          title: "The Dormant group is gone",
+          text: "Leads untouched for 60 days now appear as normal cards on the board.",
+        },
+      ],
+      ar: [
+        {
+          title: "المهمة المكتملة تنقل العميل",
+          text: "عند إكمال مهمة لعميل محتمل جديد ينتقل تلقائيًا إلى «تم التواصل».",
+        },
+        {
+          title: "أُزيلت مجموعة «خاملة»",
+          text: "العملاء الذين لم يُتابَعوا منذ 60 يومًا يظهرون الآن كبطاقات عادية في اللوحة.",
+        },
+      ],
+    },
+  },
+  {
+    id: "2026-12-02-3",
+    date: "2026-12-02",
+    items: {
+      tr: [
+        {
+          title: "Ekler indirmeden açılır",
+          text: "Ekin adına ya da küçük resmine tıklayınca görsel, PDF, Word, Excel ve metin dosyaları ekranda açılır.",
+        },
+      ],
+      en: [
+        {
+          title: "View attachments without downloading",
+          text: "Click an attachment's name or thumbnail to open images, PDF, Word, Excel and text files on screen.",
+        },
+      ],
+      ar: [
+        {
+          title: "عرض المرفقات دون تنزيلها",
+          text: "انقر اسم المرفق أو صورته المصغّرة لفتح الصور وملفات PDF وWord وExcel والنصوص على الشاشة.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-02-2",
     date: "2026-12-02",
     items: {

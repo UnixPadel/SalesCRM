@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, Icon, Modal, fmtDate } from "../../components/ui";
 import { localeOf, useLang } from "../../i18n";
 import type { AttachmentDto } from "../../modules/sales-pipeline/api/dto.attachment";
 import { useCrm } from "../../state/CrmContext";
 import { useErrorText, useReference } from "../hooks";
+import { AttachmentViewer, type ViewerItem } from "./AttachmentViewer";
 import { attachmentApi, fileSize, uploadAll } from "./attachmentApi";
 import { FilePicker } from "./FilePicker";
 
@@ -22,15 +23,38 @@ export function useAttachments(leadId: string) {
   return { items, reload };
 }
 
-/** Tek ek satırı: küçük önizleme ya da dosya ikonu, ad (indirir), boyut, yükleme tarihi ve yükleyen. */
+/** Listedeki silinmemiş ekler için görüntüleyici: `open(id)` o dosyayı açar, `viewer` pencereyi çizer. */
+function useAttachmentViewer(
+  items: readonly AttachmentDto[],
+  who: (id: string | null) => string,
+): { open: (id: string) => void; viewer: ReactNode } {
+  const { t } = useLang();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const close = useCallback(() => setOpenId(null), []);
+  if (!openId) return { open: setOpenId, viewer: null };
+  const list: ViewerItem[] = items
+    .filter((a) => !a.deletedAt)
+    .map((a) => ({
+      key: a.id,
+      name: a.fileName,
+      sizeBytes: a.sizeBytes,
+      meta: t("attach.uploadedAt", { when: fmtDate(a.uploadedAt, true), who: who(a.uploadedBy) }),
+      source: { url: attachmentApi.url(a.id) },
+    }));
+  return { open: setOpenId, viewer: <AttachmentViewer items={list} startKey={openId} onClose={close} /> };
+}
+
+/** Tek ek satırı: küçük önizleme ya da dosya ikonu, ad (görüntüleyicide açar), boyut, yükleme bilgisi, İndir. */
 function AttachmentRow({
   a,
   who,
   stageName,
+  onOpen,
   onDelete,
 }: {
   a: AttachmentDto;
   who: (id: string | null) => string;
+  onOpen: () => void;
   stageName?: ((code: string) => string) | undefined;
   onDelete?: (() => void) | undefined;
 }) {
@@ -56,22 +80,36 @@ function AttachmentRow({
   return (
     <li className="att">
       {a.isImage ? (
-        <a href={url} download={a.fileName} className="att-thumb" aria-hidden="true" tabIndex={-1}>
+        <button type="button" className="att-thumb" aria-hidden="true" tabIndex={-1} onClick={onOpen}>
           <img src={url} alt="" loading="lazy" />
-        </a>
+        </button>
       ) : (
         <Icon name="file" size={16} />
       )}
       <div className="att-main">
-        <a href={url} download={a.fileName} className="att-name">
+        <button
+          type="button"
+          className="att-name att-open"
+          aria-label={t("attach.view.openNamed", { name: a.fileName })}
+          onClick={onOpen}
+        >
           {a.fileName}
-        </a>
+        </button>
         <small className="muted">
           {fileSize(a.sizeBytes, localeOf(lang))} ·{" "}
           {t("attach.uploadedAt", { when: fmtDate(a.uploadedAt, true), who: who(a.uploadedBy) })}
           {stageName ? ` · ${stageName(a.stageCode)}` : ""}
         </small>
       </div>
+      <a
+        href={url}
+        download={a.fileName}
+        className="icon-btn icon-md"
+        aria-label={t("attach.view.downloadNamed", { name: a.fileName })}
+        title={t("attach.view.download")}
+      >
+        <Icon name="download" size={18} />
+      </a>
       {onDelete && (
         <button
           type="button"
@@ -88,13 +126,17 @@ function AttachmentRow({
 
 /** Zaman çizelgesinde görüşme notunun altındaki ekler (yalnız o görüşmeye eklenenler). */
 export function AttachmentChips({ items, who }: { items: AttachmentDto[]; who: (id: string | null) => string }) {
+  const { open, viewer } = useAttachmentViewer(items, who);
   if (!items.length) return null;
   return (
-    <ul className="att-list att-inline">
-      {items.map((a) => (
-        <AttachmentRow key={a.id} a={a} who={who} />
-      ))}
-    </ul>
+    <>
+      <ul className="att-list att-inline">
+        {items.map((a) => (
+          <AttachmentRow key={a.id} a={a} who={who} onOpen={() => open(a.id)} />
+        ))}
+      </ul>
+      {viewer}
+    </>
   );
 }
 
@@ -123,6 +165,7 @@ export function AttachmentsPanel({
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<AttachmentDto | null>(null);
   const live = (items ?? []).filter((a) => !a.deletedAt);
+  const { open, viewer } = useAttachmentViewer(live, who);
 
   const upload = async () => {
     setBusy(true);
@@ -148,6 +191,7 @@ export function AttachmentsPanel({
               a={a}
               who={who}
               stageName={stageName}
+              onOpen={() => open(a.id)}
               onDelete={canAdd && (isAdmin || a.uploadedBy === user?.id) ? () => setDeleting(a) : undefined}
             />
           ))}
@@ -163,6 +207,7 @@ export function AttachmentsPanel({
           )}
         </div>
       )}
+      {viewer}
       {deleting && ref && (
         <DeleteAttachmentDialog
           a={deleting}

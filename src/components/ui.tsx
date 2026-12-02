@@ -132,6 +132,9 @@ const PATHS: Record<string, string> = {
   list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
   download: "M12 3v12M7 10l5 5 5-5M5 21h14",
   upload: "M12 15V3M7 8l5-5 5 5M5 21h14",
+  zoomIn: "M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM16 16l5 5M10.5 7.5v6M7.5 10.5h6",
+  zoomOut: "M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM16 16l5 5M7.5 10.5h6",
+  rotate: "M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7",
   expand: "M9 7l-5 5 5 5M15 7l5 5-5 5",
 };
 export function Icon({ name, size = 16, className }: { name: string; size?: number; className?: string }) {

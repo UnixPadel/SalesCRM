@@ -1,5 +1,6 @@
 import type { AttachmentDto, AttachmentRulesDto } from "../../modules/sales-pipeline/api/dto.attachment";
 import { call } from "../api";
+import { extensionOf } from "./viewerKind";
 
 const enc = encodeURIComponent;
 
@@ -37,11 +38,6 @@ export async function uploadAll(leadId: string, files: readonly File[], activity
   }
   return failed;
 }
-
-export const extensionOf = (name: string): string => {
-  const i = name.lastIndexOf(".");
-  return i < 0 ? "" : name.slice(i + 1).toLowerCase();
-};
 
 /** Seçilen dosyanın ön denetimi: çeviri anahtarı ya da null (sunucu aynı kuralı yeniden uygular). */
 export function fileProblem(file: { name: string; size: number }, rules: AttachmentRulesDto): string | null {
