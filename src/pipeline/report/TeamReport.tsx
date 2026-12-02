@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Button, Icon, Skeleton, StatusTag, eur } from "../../components/ui";
 import { localeOf, useLang } from "../../i18n";
 import type { MailTrendDto } from "../../modules/mail-activity/api/dto";
@@ -8,7 +8,9 @@ import { adminApi } from "../admin/adminApi";
 import { contactApi } from "../contact/contactApi";
 import { useReference, useTeamNames } from "../hooks";
 import { downloadCsv, toCsv } from "../list/csv";
+import { WhenTag } from "./format";
 import { PeriodFields, usePeriod } from "./period";
+import { useReportParams } from "./reportParams";
 import { FilterRow, ReportGate, useReportData } from "./reportData";
 
 const OPEN_STAGES = "NEW,CONTACTED,QUALIFIED,PROPOSAL";
@@ -28,8 +30,9 @@ export function TeamReport() {
   useDisplayCurrency();
   const { ref } = useReference();
   const { nameOf } = useTeamNames();
-  const p = usePeriod(ref?.timeZone ?? "Europe/Istanbul", "30");
-  const [mode, setMode] = useState<Mode>("received");
+  const p = usePeriod(ref?.timeZone ?? "Europe/Istanbul");
+  const { params, patch, query: fromQuery } = useReportParams();
+  const mode: Mode = params.get("mode") === "open" ? "open" : "received";
   const query = new URLSearchParams();
   if (p.range.from) query.set("from", p.range.from);
   if (p.range.to) query.set("to", p.range.to);
@@ -73,11 +76,12 @@ export function TeamReport() {
   const { kpis, thresholds } = report;
   const ownerName = (id: string | null) => (id === null ? t("common.pool") : nameOf(id));
   /** Lead listesine iniş: aynı tanımla süzülmüş liste (`#/list?from=report&…`). */
-  const listHref = (owner: string | null, extra: Record<string, string> = {}) =>
+  const listHref = (owner: string | null, label: string, extra: Record<string, string> = {}) =>
     `#/list?${new URLSearchParams({
       from: "report",
       fromTab: "team",
-      fromLabel: t("reports.tab.team"),
+      fromQuery,
+      fromLabel: [t("reports.tab.team"), ownerName(owner), label].join(" · "),
       owner: owner ?? "pool",
       ...extra,
     }).toString()}`;
@@ -97,7 +101,7 @@ export function TeamReport() {
   const scoreRows = [...report.rows].sort((a, b) => b.open - a.open || byName(a, b));
   const distMax = Math.max(1, avg.avg ?? 0, valueOf(report.pool), ...distRows.map(valueOf));
   const distHref = (owner: string | null) =>
-    listHref(owner, mode === "received" ? periodFilter : { stage: OPEN_STAGES });
+    listHref(owner, t(`reports.team.dist.${mode}`), mode === "received" ? periodFilter : { stage: OPEN_STAGES });
   const devText = (dev: number | null) => {
     if (dev === null || Math.abs(dev) < thresholds.deviation) return null;
     const pct = Math.round(Math.abs(dev) * 100);
@@ -152,9 +156,10 @@ export function TeamReport() {
   };
   const scoreCells = (c: TeamCountsDto, owner: string | null | undefined) => {
     // owner undefined = toplam satırı: tek sahibe inen bağlantı yok.
-    const href = (extra: Record<string, string>) => (owner === undefined ? null : listHref(owner, extra));
-    const openHref = href({ stage: OPEN_STAGES });
-    const neverHref = href({ stage: OPEN_STAGES, contact: "never" });
+    const href = (label: string, extra: Record<string, string>) =>
+      owner === undefined ? null : listHref(owner, label, extra);
+    const openHref = href(t("reports.team.card.col.open"), { stage: OPEN_STAGES });
+    const neverHref = href(t("reports.team.card.col.never"), { stage: OPEN_STAGES, contact: "never" });
     // Eşikler kişi başınadır: toplam satırı uyarı etiketi almaz.
     const limit = (n: number) => (owner === undefined ? null : n);
     return (
@@ -175,6 +180,7 @@ export function TeamReport() {
           <span>{t("reports.team.kpi.received")}</span>
           <b>{num(kpis.received)}</b>
           <small>
+            {t("reports.when.period")} ·{" "}
             {t("reports.team.kpi.receivedSub", { n: num(kpis.assigned), pool: num(kpis.received - kpis.assigned) })}
           </small>
         </div>
@@ -184,17 +190,24 @@ export function TeamReport() {
           <small>
             {kpis.receivedPerRep.avg === null
               ? t("reports.team.kpi.avgNone")
-              : t("reports.team.kpi.avgSub", {
+              : `${t("reports.when.period")} · ${t("reports.team.kpi.avgSub", {
                   min: num(kpis.receivedPerRep.min ?? 0),
                   max: num(kpis.receivedPerRep.max ?? 0),
                   n: num(kpis.repCount),
-                })}
+                })}`}
           </small>
         </div>
         <div className="kpi">
           <span>{t("reports.team.kpi.pool")}</span>
-          <b>{kpis.poolOpen > 0 ? <a href={listHref(null, { stage: OPEN_STAGES })}>{num(kpis.poolOpen)}</a> : "0"}</b>
+          <b>
+            {kpis.poolOpen > 0 ? (
+              <a href={listHref(null, t("reports.team.kpi.pool"), { stage: OPEN_STAGES })}>{num(kpis.poolOpen)}</a>
+            ) : (
+              "0"
+            )}
+          </b>
           <small>
+            {t("reports.when.now")} ·{" "}
             {kpis.poolOldestDays === null
               ? t("reports.team.kpi.poolEmpty")
               : kpis.poolOldestDays === 0
@@ -207,10 +220,19 @@ export function TeamReport() {
 
       <section className="rcard" aria-labelledby="tm-dist">
         <div className="team-head">
-          <h2 id="tm-dist">{t("reports.team.dist.title")}</h2>
+          <div className="card-head">
+            <h2 id="tm-dist">{t("reports.team.dist.title")}</h2>
+            <WhenTag>{t(mode === "received" ? "reports.when.period" : "reports.when.now")}</WhenTag>
+          </div>
           <div className="tabs" role="group" aria-label={t("reports.team.dist.mode")}>
             {MODES.map((m) => (
-              <button key={m} type="button" className="chip" aria-pressed={mode === m} onClick={() => setMode(m)}>
+              <button
+                key={m}
+                type="button"
+                className="chip"
+                aria-pressed={mode === m}
+                onClick={() => patch({ mode: m === "open" ? m : null })}
+              >
                 {t(`reports.team.dist.${m}`)}
               </button>
             ))}
@@ -269,12 +291,18 @@ export function TeamReport() {
 
       <div className="team-pair">
         <section className="rcard" aria-labelledby="tm-mail">
-          <h2 id="tm-mail">{t("reports.team.mail.title")}</h2>
+          <div className="card-head">
+            <h2 id="tm-mail">{t("reports.team.mail.title")}</h2>
+            <WhenTag>{t("reports.when.weeks", { n: trend?.weeks.length ?? 8 })}</WhenTag>
+          </div>
           <MailTrend trend={trend} failed={trendFailed} onRetry={mail.reload} num={num} weekLabel={weekLabel} />
         </section>
 
         <section className="rcard" aria-labelledby="tm-flow">
-          <h2 id="tm-flow">{t("reports.team.flow.title")}</h2>
+          <div className="card-head">
+            <h2 id="tm-flow">{t("reports.team.flow.title")}</h2>
+            <WhenTag>{t("reports.when.weeks", { n: flow.length })}</WhenTag>
+          </div>
           <p>{t("reports.team.flow.desc", { n: flow.length })}</p>
           <WeekBars
             weeks={flow.map((w) => ({ week: w.week, start: w.start, current: w.current, value: w.count }))}

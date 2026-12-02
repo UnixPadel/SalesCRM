@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Empty, Icon, Skeleton } from "../../components/ui";
 import { localeOf, useLang } from "../../i18n";
 import type { LostCheckRuleDto } from "../../modules/sales-pipeline/api/dto";
@@ -6,6 +6,7 @@ import { contactApi } from "../contact/contactApi";
 import { useReference, useTeamNames } from "../hooks";
 import { downloadCsv, toCsv } from "../list/csv";
 import { PeriodFields, usePeriod } from "./period";
+import { useReportParams } from "./reportParams";
 import { FilterRow, ReportGate, useReportData } from "./reportData";
 
 const RULES: readonly LostCheckRuleDto[] = [
@@ -24,7 +25,8 @@ export function LostCheckReport() {
   const { ref, reasonName } = useReference();
   const { team, nameOf } = useTeamNames();
   const p = usePeriod(ref?.timeZone ?? "Europe/Istanbul");
-  const [owner, setOwner] = useState("");
+  const { params, patch } = useReportParams();
+  const owner = params.get("owner") ?? "";
   const query = new URLSearchParams();
   if (p.range.from) query.set("from", p.range.from);
   if (p.range.to) query.set("to", p.range.to);
@@ -42,7 +44,7 @@ export function LostCheckReport() {
       <PeriodFields label={t("reports.lostCheck.period")} p={p} />
       <label className="field">
         <span className="field-l">{t("reports.lostCheck.owner")}</span>
-        <select value={owner} onChange={(e) => setOwner(e.target.value)}>
+        <select value={owner} onChange={(e) => patch({ owner: e.target.value })}>
           <option value="">{t("common.all")}</option>
           {team.map((m) => (
             <option key={m.id} value={m.id}>

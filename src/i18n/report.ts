@@ -84,6 +84,12 @@ export const REPORT_DICT = {
   "reports.tab.lostCheck": ["Kayıp kontrolü", "Loss check"],
   "reports.tab.logs": ["Loglar (Hareketler)", "Logs (Activity)"],
   "reports.tab.mail": ["Mail Gönderimleri", "Sent mail"],
+  "reports.group.perf": ["Performans", "Performance"],
+  "reports.group.audit": ["Denetim", "Audit"],
+  "reports.when.now": ["Şu an", "Now"],
+  "reports.when.all": ["Tüm zamanlar", "All time"],
+  "reports.when.period": ["Seçilen dönem", "Selected period"],
+  "reports.when.weeks": ["Son {n} hafta", "{n, plural, one {Last week} other {Last # weeks}}"],
   "reports.response.lede": [
     "Lead'in gelişinden ilk temasın sisteme girildiği ana kadar geçen süre, satışçı bazında.",
     "Time from a lead's arrival until its first contact was entered in the system, per salesperson.",

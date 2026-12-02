@@ -37,10 +37,12 @@ export interface CellSelector {
   closing?: boolean | undefined;
 }
 
-export function drillDownParams(f: ReportFilters, s: CellSelector, label: string): URLSearchParams {
+export function drillDownParams(f: ReportFilters, s: CellSelector, label: string, fromQuery = ""): URLSearchParams {
   const p = new URLSearchParams();
   p.set("from", "report");
   if (label) p.set("fromLabel", label);
+  // "Rapora dön" aynı sekmeyi, dönemi ve süzgeçleri açar.
+  if (fromQuery) p.set("fromQuery", fromQuery);
   if (f.scope) p.set("scope", f.scope);
   if (f.source) p.set("source", f.source);
   if (f.campaign) p.set("campaign", f.campaign);
@@ -86,5 +88,5 @@ export function drillDownParams(f: ReportFilters, s: CellSelector, label: string
   return p;
 }
 
-export const drillDownHref = (f: ReportFilters, s: CellSelector, label: string) =>
-  `#/list?${drillDownParams(f, s, label).toString()}`;
+export const drillDownHref = (f: ReportFilters, s: CellSelector, label: string, fromQuery = "") =>
+  `#/list?${drillDownParams(f, s, label, fromQuery).toString()}`;

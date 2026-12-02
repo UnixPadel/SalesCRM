@@ -845,8 +845,8 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
             href={
               fromReport === "today"
                 ? "#/activities"
-                : // Ekip sekmesinden inildiyse oraya dönülür; diğer inişler Özet rapordan gelir.
-                  `#/reports?tab=${params.get("fromTab") === "team" ? "team" : "summary"}`
+                : // İnilen rapor, dönemi ve süzgeçleriyle; eski bağlantılarda yalnız sekmesi.
+                  `#/reports?${params.get("fromQuery") || `tab=${params.get("fromTab") === "team" ? "team" : "summary"}`}`
             }
           >
             {fromReport === "today" ? t("list.backToday") : t("list.backReport")}

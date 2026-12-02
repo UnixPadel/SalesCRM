@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Empty, Icon, Skeleton } from "../../components/ui";
 import { useLang } from "../../i18n";
 import type { ResponseRowDto } from "../../modules/sales-pipeline/api/dto";
@@ -7,6 +7,7 @@ import { useReference, useTeamNames } from "../hooks";
 import { downloadCsv, toCsv } from "../list/csv";
 import { Rate, useReportFormat } from "./format";
 import { PeriodFields, usePeriod } from "./period";
+import { useReportParams } from "./reportParams";
 import { FilterRow, ReportGate, useReportData } from "./reportData";
 
 const SOURCES = ["meta_form", "google_form", "web_form", "manual", "import"] as const;
@@ -22,7 +23,8 @@ export function ResponseReport() {
   const { ref } = useReference();
   const { nameOf } = useTeamNames();
   const p = usePeriod(ref?.timeZone ?? "Europe/Istanbul");
-  const [source, setSource] = useState("");
+  const { params, patch } = useReportParams();
+  const source = params.get("source") ?? "";
   const query = new URLSearchParams();
   if (p.range.from) query.set("from", p.range.from);
   if (p.range.to) query.set("to", p.range.to);
@@ -37,7 +39,7 @@ export function ResponseReport() {
       <PeriodFields label={t("reports.summary.period")} p={p} />
       <label className="field">
         <span className="field-l">{t("board.filter.source")}</span>
-        <select value={source} onChange={(e) => setSource(e.target.value)}>
+        <select value={source} onChange={(e) => patch({ source: e.target.value })}>
           <option value="">{t("board.filter.allSources")}</option>
           {SOURCES.map((s) => (
             <option key={s} value={s}>

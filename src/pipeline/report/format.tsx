@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { localeOf, useLang } from "../../i18n";
 
 /** Bu sayının altındaki grupta oran "az veri" diye işaretlenir: tek lead oranı çok değiştirir. */
@@ -45,4 +46,9 @@ export function Rate({ rate, n, of }: { rate: number | null; n: number; of: numb
       {thin && <Thin />}
     </span>
   );
+}
+
+/** Kartın hangi zamana baktığı: "Şu an", "Bu hafta", "Tüm zamanlar"… Üstteki dönem süzgeci bunları değiştirmez. */
+export function WhenTag({ children }: { children: ReactNode }) {
+  return <span className="when-tag">{children}</span>;
 }

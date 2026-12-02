@@ -9,10 +9,18 @@ import { useReference, useTeamNames } from "../hooks";
 import { downloadCsv, toCsv } from "../list/csv";
 import { THIN_LIMIT, useReportFormat } from "./format";
 import { PeriodFields, usePeriod } from "./period";
+import { useReportParams } from "./reportParams";
 import { FilterRow, ReportGate, useReportData } from "./reportData";
 import { drillDownHref, type CellSelector, type Metric, type ReportFilters } from "./drillDown";
 
 const SCOPE_KEY = "unixcrm.v2.reportScope";
+const rememberedScope = () => {
+  try {
+    return localStorage.getItem(SCOPE_KEY);
+  } catch {
+    return null;
+  }
+};
 
 /**
  * Özet rapor (Faz 7g, D8; iş emri §5.5): Excel ÖZET RAPOR'un beş bölümü, aynı tanımlarla sunucuda hesaplanır.
@@ -26,17 +34,12 @@ export function SummaryReport() {
   const productName = productNamesOf(ref?.products);
   const { team, nameOf } = useTeamNames();
 
-  const [scope, setScope] = useState<"all" | "excel">(() => {
-    try {
-      return localStorage.getItem(SCOPE_KEY) === "excel" ? "excel" : "all";
-    } catch {
-      return "all";
-    }
-  });
+  const { params, patch, query: fromQuery } = useReportParams();
+  const scope = (params.get("scope") ?? rememberedScope()) === "excel" ? "excel" : "all";
   const p = usePeriod(ref?.timeZone ?? "Europe/Istanbul");
-  const [source, setSource] = useState("");
-  const [campaign, setCampaign] = useState("");
-  const [owner, setOwner] = useState("");
+  const source = params.get("source") ?? "";
+  const campaign = params.get("campaign") ?? "";
+  const owner = params.get("owner") ?? "";
   const [poolOpen, setPoolOpen] = useState(false);
   const filters: ReportFilters = {
     scope: scope === "excel" ? "excel" : null,
@@ -52,7 +55,7 @@ export function SummaryReport() {
   const { report } = data;
 
   const pickScope = (s: "all" | "excel") => {
-    setScope(s);
+    patch({ scope: s });
     try {
       localStorage.setItem(SCOPE_KEY, s);
     } catch {
@@ -72,7 +75,7 @@ export function SummaryReport() {
   /** Sıfır olmayan sayı bağlantıdır; sıfır düz metin. */
   const n = (value: number, sel: CellSelector, label: string): ReactNode =>
     value > 0 ? (
-      <a className="drill" href={drillDownHref(filters, sel, label)}>
+      <a className="drill" href={drillDownHref(filters, sel, label, fromQuery)}>
         {value.toLocaleString(localeOf(lang))}
       </a>
     ) : (
@@ -92,7 +95,7 @@ export function SummaryReport() {
       <PeriodFields label={t("reports.summary.period")} p={p} />
       <label className="field">
         <span className="field-l">{t("board.filter.source")}</span>
-        <select value={source} onChange={(e) => setSource(e.target.value)}>
+        <select value={source} onChange={(e) => patch({ source: e.target.value })}>
           <option value="">{t("board.filter.allSources")}</option>
           {(["meta_form", "google_form", "web_form", "manual", "import"] as const).map((s) => (
             <option key={s} value={s}>
@@ -104,9 +107,9 @@ export function SummaryReport() {
       {user?.seesCampaign === true && (
         <label className="field">
           <span className="field-l">{t("answer.campaign")}</span>
-          <select value={campaign} onChange={(e) => setCampaign(e.target.value)}>
+          <select value={campaign} onChange={(e) => patch({ campaign: e.target.value })}>
             <option value="">{t("common.all")}</option>
-            {(report?.campaigns ?? []).map((c) => (
+            {[...new Set([...(campaign ? [campaign] : []), ...(report?.campaigns ?? [])])].map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
@@ -117,7 +120,7 @@ export function SummaryReport() {
       {isAdmin && (
         <label className="field">
           <span className="field-l">{t("board.filter.owner")}</span>
-          <select value={owner} onChange={(e) => setOwner(e.target.value)}>
+          <select value={owner} onChange={(e) => patch({ owner: e.target.value })}>
             <option value="">{t("board.filter.allOwners")}</option>
             <option value="pool">{t("common.pool")}</option>
             {team.map((m) => (
@@ -292,7 +295,7 @@ export function SummaryReport() {
                 {t("reports.summary.legacyNote", { n: b.legacyNoContact })}{" "}
                 <a
                   className="drill"
-                  href={drillDownHref(filters, { metric: "legacyNoContact" }, t("summary.legacyShort"))}
+                  href={drillDownHref(filters, { metric: "legacyNoContact" }, t("summary.legacyShort"), fromQuery)}
                 >
                   {t("today.openList")}
                 </a>

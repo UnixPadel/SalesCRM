@@ -12,7 +12,7 @@ export const SERVER_KEYS = ["contact", "hot", "warning", "rotting", "scope", "ca
 /** Arama kutusu (ad, telefon, e-posta, Excel No): yüklenen kümede. */
 export const SEARCH_KEY = "q";
 /** Süzgeç sayılmayan görünüm anahtarları (filtre hatırlama ve sayaç bunları yok sayar). */
-export const VIEW_KEYS = ["sort", "page", "size", "tab", "from", "fromLabel", "fromTab", "view"] as const;
+export const VIEW_KEYS = ["sort", "page", "size", "tab", "from", "fromLabel", "fromTab", "fromQuery", "view"] as const;
 
 export function serverParams(p: URLSearchParams): URLSearchParams {
   const out = new URLSearchParams();

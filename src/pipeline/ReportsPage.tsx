@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { Skeleton, eur } from "../components/ui";
 import { useDisplayCurrency } from "../state/currency";
 import { countryName } from "../domain/constants";
@@ -8,7 +8,9 @@ import { useReference } from "./hooks";
 import { SummaryReport } from "./report/SummaryReport";
 import { ResponseReport } from "./report/ResponseReport";
 import { LostCheckReport } from "./report/LostCheckReport";
-import { THIN_LIMIT, Thin, useReportFormat } from "./report/format";
+import { THIN_LIMIT, Thin, WhenTag, useReportFormat } from "./report/format";
+import { REPORT_PANEL_ID, ReportTabs, reportTabId, type ReportTab, type TabGroup } from "./report/ReportTabs";
+import { ReportParamsCtx, SHARED_KEYS, useReportParams, type ReportParams } from "./report/reportParams";
 import { FilterRow, ReportGate, useReportData } from "./report/reportData";
 import { TeamReport } from "./report/TeamReport";
 import { LogsTab } from "./admin/LogsTab";
@@ -19,30 +21,39 @@ import { useCrm } from "../state/CrmContext";
 const MONTH_OPTIONS = [6, 12, 24] as const;
 const PERIOD_KEY = "unixcrm.v2.reportMonths";
 const loadStage = (q: URLSearchParams) => pipelineApi.reports(Number(q.get("months")));
+const rememberedMonths = () => {
+  try {
+    return localStorage.getItem(PERIOD_KEY);
+  } catch {
+    return null;
+  }
+};
 const TAB_KEY = "unixcrm.v2.reportTab";
 
-type ReportTab = "stage" | "team" | "summary" | "response" | "lostCheck" | "logs" | "mail";
-
 /**
- * Raporlar (Faz 7g): "Aşama raporu" (Faz 6c), "Özet rapor" (Excel ÖZET RAPOR'un karşılığı), "İlk yanıt süresi" (A5)
- * ve yalnız yöneticiye "Ekip" (lead dağılımı, haftalık mail, karne) ile "Kayıp kontrolü" (A4).
- * Kayıp kontrolünün yanında (2026-12-01) "Loglar (Hareketler)" ve "Mail Gönderimleri": Yönetim panelindeki aynı
- * sekmeler; görme izni yine kişi bazında (`seesLogs`, `seesMailStats`), yönetici rolü tek başına yetmez.
- * `#/reports?tab=summary`; son sekme tarayıcıda hatırlanır.
+ * Raporlar, iki grup (2026-12-02): **Performans** (Ekip, Özet, Aşama, İlk yanıt) ve **Denetim** (Kayıp kontrolü, Loglar,
+ * Mail gönderimleri). Ekip ve Kayıp kontrolü yalnız yöneticiye görünür. Loglar ve Mail, Yönetim panelindeki aynı
+ * sekmelerdir; sunucunun oturumda verdiği `seesLogs` / `seesMailStats` iznine bakar.
+ * Sekme ve süzgeçler adrestedir (`reportParams`); son sekme tarayıcıda hatırlanır.
  */
 export function ReportsPage({ params }: { params: URLSearchParams }) {
-  const { t } = useLang();
   const { isAdmin, isViewer, user } = useCrm();
   const manager = isAdmin || isViewer;
-  const tabs: ReportTab[] = [
-    "stage",
-    ...(manager ? (["team"] as const) : []),
-    "summary",
-    "response",
-    ...(manager ? (["lostCheck"] as const) : []),
-    ...(user?.seesLogs === true ? (["logs"] as const) : []),
-    ...(user?.seesMailStats === true ? (["mail"] as const) : []),
-  ];
+  const groups: TabGroup[] = [
+    {
+      key: "perf" as const,
+      tabs: [...(manager ? (["team"] as const) : []), "summary" as const, "stage" as const, "response" as const],
+    },
+    {
+      key: "audit" as const,
+      tabs: [
+        ...(manager ? (["lostCheck"] as const) : []),
+        ...(user?.seesLogs === true ? (["logs"] as const) : []),
+        ...(user?.seesMailStats === true ? (["mail"] as const) : []),
+      ],
+    },
+  ].filter((g) => g.tabs.length > 0);
+  const tabs = groups.flatMap((g) => g.tabs);
   const remembered = (() => {
     try {
       return localStorage.getItem(TAB_KEY);
@@ -51,52 +62,74 @@ export function ReportsPage({ params }: { params: URLSearchParams }) {
     }
   })();
   const wanted = params.get("tab") ?? remembered;
-  const tab: ReportTab = tabs.find((k) => k === wanted) ?? "stage";
+  const tab: ReportTab = tabs.find((k) => k === wanted) ?? tabs[0]!;
+  // Adres her zaman tam olsun: kopyalanan bağlantı aynı sekmeyi açar.
+  const missing = params.get("tab") === null;
+  useEffect(() => {
+    if (!missing) return;
+    const next = new URLSearchParams(params);
+    next.set("tab", tab);
+    setHashParams("reports", next, true);
+  }, [missing, params, tab]);
   const pick = (k: ReportTab) => {
     try {
       localStorage.setItem(TAB_KEY, k);
     } catch {
       /* yalnız kolaylık */
     }
-    setHashParams("reports", new URLSearchParams({ tab: k }), true);
+    // Dönem ortaktır, taşınır; diğer süzgeçler sekmeye özeldir.
+    const next = new URLSearchParams({ tab: k });
+    for (const key of SHARED_KEYS) {
+      const v = params.get(key);
+      if (v) next.set(key, v);
+    }
+    setHashParams("reports", next, true);
   };
+  const ctx = useMemo<ReportParams>(() => {
+    const full = new URLSearchParams(params);
+    full.set("tab", tab);
+    return {
+      params: full,
+      query: full.toString(),
+      patch: (changes) => {
+        const next = new URLSearchParams(full);
+        for (const [k, v] of Object.entries(changes)) {
+          if (v) next.set(k, v);
+          else next.delete(k);
+        }
+        setHashParams("reports", next, true);
+      },
+    };
+  }, [params, tab]);
+  const { t } = useLang();
   return (
     <section className="pl-page reports-page">
-      <div className="tabs report-tabs" role="tablist" aria-label={t("reports.title")}>
-        {tabs.map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={tab === k}
-            className={"tab" + (tab === k ? " on" : "")}
-            onClick={() => pick(k)}
-          >
-            {t(`reports.tab.${k}`)}
-          </button>
-        ))}
-      </div>
-      {tab === "stage" ? (
-        <StageReport />
-      ) : tab === "logs" ? (
-        // Başlığı kendi bölüm başlığında (SectionHead); ikinci kez yazılmaz.
-        <LogsTab lead="" />
-      ) : tab === "mail" ? (
-        <MailStatsTab />
-      ) : (
-        <>
-          <h1 className="pl-title">{t(`reports.tab.${tab}`)}</h1>
-          {tab === "team" ? (
-            <TeamReport />
-          ) : tab === "summary" ? (
-            <SummaryReport />
-          ) : tab === "response" ? (
-            <ResponseReport />
+      <ReportTabs groups={groups} tab={tab} onPick={pick} />
+      <ReportParamsCtx.Provider value={ctx}>
+        <div className="reports-panel" role="tabpanel" id={REPORT_PANEL_ID} aria-labelledby={reportTabId(tab)}>
+          {tab === "stage" ? (
+            <StageReport />
+          ) : tab === "logs" ? (
+            // Başlığı kendi bölüm başlığında (SectionHead); ikinci kez yazılmaz.
+            <LogsTab lead="" />
+          ) : tab === "mail" ? (
+            <MailStatsTab />
           ) : (
-            <LostCheckReport />
+            <>
+              <h1 className="pl-title">{t(`reports.tab.${tab}`)}</h1>
+              {tab === "team" ? (
+                <TeamReport />
+              ) : tab === "summary" ? (
+                <SummaryReport />
+              ) : tab === "response" ? (
+                <ResponseReport />
+              ) : (
+                <LostCheckReport />
+              )}
+            </>
           )}
-        </>
-      )}
+        </div>
+      </ReportParamsCtx.Provider>
     </section>
   );
 }
@@ -112,18 +145,15 @@ function StageReport() {
   useDisplayCurrency();
   const { stageName, reasonName } = useReference();
   const { pct } = useReportFormat();
-  const [months, setMonths] = useState<number>(() => {
-    try {
-      const n = Number(localStorage.getItem(PERIOD_KEY));
-      return (MONTH_OPTIONS as readonly number[]).includes(n) ? n : 12;
-    } catch {
-      return 12;
-    }
-  });
+  const { params, patch } = useReportParams();
+  const months =
+    [params.get("months"), rememberedMonths()]
+      .map(Number)
+      .find((n) => (MONTH_OPTIONS as readonly number[]).includes(n)) ?? 12;
   const data = useReportData(`months=${months}`, loadStage);
   const { report } = data;
   const pickMonths = (n: number) => {
-    setMonths(n);
+    patch({ months: String(n) });
     try {
       localStorage.setItem(PERIOD_KEY, String(n));
     } catch {
@@ -189,7 +219,7 @@ function StageReport() {
         <Kpi
           label={t("reports.kpi.open")}
           value={eur(kpis.openTotalEur)}
-          sub={t("reports.kpi.openSub", { n: kpis.openCount })}
+          sub={`${t("reports.when.now")} · ${t("reports.kpi.openSub", { n: kpis.openCount })}`}
         />
         <Kpi
           label={t("reports.kpi.wonThisMonth")}
@@ -200,7 +230,7 @@ function StageReport() {
           label={t("reports.kpi.winRate")}
           value={pct(kpis.winRate)}
           thin={kpis.winRate !== null && kpis.closedWon + kpis.closedLost < THIN_LIMIT}
-          sub={t("reports.kpi.winRateSub", { won: kpis.closedWon, lost: kpis.closedLost })}
+          sub={`${t("reports.when.all")} · ${t("reports.kpi.winRateSub", { won: kpis.closedWon, lost: kpis.closedLost })}`}
         />
         <Kpi
           label={t("reports.kpi.leads")}
@@ -211,7 +241,7 @@ function StageReport() {
 
       <div className="rgrid">
         <section className="rcard wide" aria-labelledby="r-month">
-          <h2 id="r-month">{t("reports.won.title")}</h2>
+          <CardHead id="r-month" title={t("reports.won.title")} when={periodLabel} />
           <p>{t("reports.won.desc", { n: months })}</p>
           <ul
             className="vbars"
@@ -237,7 +267,7 @@ function StageReport() {
         </section>
 
         <section className="rcard" aria-labelledby="r-rate">
-          <h2 id="r-rate">{t("reports.conv.title")}</h2>
+          <CardHead id="r-rate" title={t("reports.conv.title")} when={t("reports.when.all")} />
           <p>{t("reports.conv.desc")}</p>
           <ul className="hbars">
             {report.conversionByStage.map((r, i) => (
@@ -259,7 +289,7 @@ function StageReport() {
         </section>
 
         <section className="rcard" aria-labelledby="r-country">
-          <h2 id="r-country">{t("reports.country.title")}</h2>
+          <CardHead id="r-country" title={t("reports.country.title")} when={t("reports.when.now")} />
           <p>{t("reports.country.desc")}</p>
           {report.openByCountry.length ? (
             <ul className="hbars">
@@ -282,7 +312,7 @@ function StageReport() {
         </section>
 
         <section className="rcard" aria-labelledby="r-lost">
-          <h2 id="r-lost">{t("reports.lost.title")}</h2>
+          <CardHead id="r-lost" title={t("reports.lost.title")} when={t("reports.when.all")} />
           <p>{t("reports.lost.desc", { n: lostTotal })}</p>
           {report.lostReasons.length ? (
             <ul className="hbars">
@@ -304,7 +334,7 @@ function StageReport() {
         </section>
 
         <section className="rcard wide" aria-labelledby="r-source">
-          <h2 id="r-source">{t("reports.source.title")}</h2>
+          <CardHead id="r-source" title={t("reports.source.title")} when={periodLabel} />
           <p>{t("reports.source.desc", { n: months })}</p>
           {report.leadsBySource.length ? (
             <ul className="hbars">
@@ -330,6 +360,16 @@ function StageReport() {
       </div>
       <p className="footnote">{t("reports.footnote")}</p>
     </>,
+  );
+}
+
+/** Kart başlığı ve hangi zamana baktığı ("Şu an", "Tüm zamanlar", "Son 12 ay"). */
+function CardHead({ id, title, when }: { id: string; title: string; when: string }) {
+  return (
+    <div className="card-head">
+      <h2 id={id}>{title}</h2>
+      <WhenTag>{when}</WhenTag>
+    </div>
   );
 }
 

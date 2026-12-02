@@ -1121,7 +1121,41 @@
 
 /* ---- Özet rapor ---- */
 .report-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-4);
   margin-block-end: var(--s-4);
+}
+.rt-group {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-inline-size: 0;
+}
+.rt-group + .rt-group {
+  padding-inline-start: var(--s-4);
+  border-inline-start: 1px solid var(--border);
+}
+.rt-cap {
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+/* Kartın baktığı zaman: başlığın yanında, küçük ve çerçeveli; süzgeç gibi görünmesin. */
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+}
+.when-tag {
+  padding: 1px var(--s-2);
+  border-radius: var(--r-1);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--t-xs);
+  white-space: nowrap;
 }
 .sr {
   display: flex;
@@ -1328,18 +1362,25 @@
 .today-page .agroups {
   padding-inline: 0;
 }
-.reports-page > .report-tabs,
-.reports-page > .pl-title,
-.reports-page > .sr {
+.reports-page > .report-tabs {
   margin-inline: var(--s-5);
+}
+/* Sekmenin içeriği: kenar boşluğu bütün raporlarda buradan gelir (Loglar ve Mail dahil). */
+.reports-panel {
+  flex: none;
+  min-inline-size: 0;
+  padding: 0 var(--s-5) var(--s-6);
+}
+.reports-panel > .reports {
+  padding: 0;
+}
+.reports-panel > .pl-title {
+  margin-block-end: var(--s-4);
 }
 /* Sayfa sabit yükseklikte dikey flex: sekmeler küçülmesin, yoksa 0px'e ezilip görünmez olur. */
 .reports-page > .report-tabs {
   flex-shrink: 0;
   margin-block-start: var(--s-4);
-}
-.reports-page > .sr {
-  margin-block-end: var(--s-6);
 }
 /* Lead listesi içerik kadar uzar; kaydırmayı ana alan yapar (.ll-wrap'in notu). */
 .ll-page {
@@ -1382,10 +1423,11 @@
     inset-inline-start: var(--s-4);
     inline-size: calc(100cqi - var(--s-4) * 2);
   }
-  .reports-page > .report-tabs,
-  .reports-page > .pl-title,
-  .reports-page > .sr {
+  .reports-page > .report-tabs {
     margin-inline: var(--s-4);
+  }
+  .reports-panel {
+    padding-inline: var(--s-4);
   }
   .ll .sticky.s1 {
     inset-inline-start: 0;
