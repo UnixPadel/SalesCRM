@@ -63,6 +63,7 @@ export interface ColumnDef {
 
 const YES = "yes";
 const NO = "no";
+const OVERDUE = "overdue";
 const LEGACY = "legacy";
 const NONE = "none";
 const yn = (b: boolean) => (b ? YES : NO);
@@ -340,9 +341,12 @@ export const COLUMNS: ColumnDef[] = [
     label: "list.col.next",
     param: "f_next",
     kind: "values",
-    values: (l) => [yn(!!l.nextActivity)],
-    valueLabel: (v, c) => (v === YES ? c.t("list.has") : c.t("activity.rotting")),
-    order: [YES, NO],
+    // "overdue": en yakın işinin vadesi geçmiş (Ekip karnesindeki "gecikmiş işi olan lead" ile aynı tanım).
+    values: (l, c) =>
+      l.nextActivity && new Date(l.nextActivity.dueAt).getTime() < c.now ? [YES, OVERDUE] : [yn(!!l.nextActivity)],
+    valueLabel: (v, c) =>
+      v === YES ? c.t("list.has") : v === OVERDUE ? c.t("activity.overdue") : c.t("activity.rotting"),
+    order: [YES, OVERDUE, NO],
     sort: (l) => l.nextActivity?.dueAt ?? "~",
     csv: (l, c) =>
       l.nextActivity ? `${c.t(`activity.type.${l.nextActivity.type}`)} ${ddmm(l.nextActivity.dueAt, c)}` : "",

@@ -6,7 +6,7 @@ import { isTerminal } from "./stage";
 
 /**
  * Ekip raporu (2026-12-01, yalnız yönetici): lead dağılımı ve kişi başı ortalama, satışçı karnesi (açık yük, hiç
- * ulaşılmamış, gecikmiş iş, bu haftaki temas, dönemde kazanılan) ve haftalık lead akışı. Saf kod; süzme ve I/O
+ * ulaşılmamış, gecikmiş işi olan lead, bu haftaki temas, dönemde kazanılan) ve haftalık lead akışı. Saf kod; süzme ve I/O
  * uygulama katmanında. Lead her zaman **şu anki** sahibine yazılır: atama geçmişi 2026-11-20 öncesinde tutulmadı.
  * Haftalar Pazartesi–Pazar, İstanbul (`shared/kernel/week`).
  */
@@ -50,7 +50,7 @@ export interface TeamCounts {
   open: number;
   /** Açık lead'lerden hiç ulaşılmamış olanlar. */
   neverReached: number;
-  /** Vadesi geçmiş açık iş. */
+  /** Vadesi geçmiş açık işi olan lead. */
   overdue: number;
   /** Bu hafta girilen temas. */
   weekContacts: number;
@@ -174,9 +174,12 @@ export function buildTeamReport(i: TeamReportInput): TeamReport {
       }
     }
   }
-  for (const a of i.openActivities) {
-    if (!ownerOfLead.has(a.leadId) || a.dueAt.getTime() >= i.now.getTime()) continue;
-    countsOf(ownerOfLead.get(a.leadId) ?? null).overdue++;
+  // Lead başına bir kez: sayı, açılan listedeki satır sayısıyla aynıdır (bir lead'de iki gecikmiş iş olabilir).
+  const overdueLeads = new Set(
+    i.openActivities.filter((a) => a.dueAt.getTime() < i.now.getTime()).map((a) => a.leadId),
+  );
+  for (const id of overdueLeads) {
+    if (ownerOfLead.has(id)) countsOf(ownerOfLead.get(id) ?? null).overdue++;
   }
   for (const w of i.weekContacts) countsOf(w.userId).weekContacts += w.n;
 

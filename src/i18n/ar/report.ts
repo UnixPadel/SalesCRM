@@ -63,12 +63,13 @@ export const AR_REPORT: Record<keyof typeof REPORT_DICT, string> = {
   "reports.team.card.grp.period": "الفترة",
   "reports.team.card.col.open": "عملاء مفتوحون",
   "reports.team.card.col.never": "مفتوح، لم يتم التواصل",
-  "reports.team.card.col.overdue": "مهام متأخرة",
+  "reports.team.card.col.overdue": "عملاء لديهم مهام متأخرة",
   "reports.team.card.col.contacts": "تواصل سجّله بنفسه",
   "reports.team.card.col.won": "مكسوب",
   "reports.team.card.note":
-    "علامة التنبيه: {never} أو أكثر من العملاء الذين لم يتم التواصل معهم، أو {overdue} أو أكثر من المهام المتأخرة. التواصل هو السجلات المُدخلة هذا الأسبوع.",
-  "reports.response.lede": "الوقت من وصول العميل المحتمل حتى إدخال أول تواصل في النظام، لكل مندوب مبيعات.",
+    "علامة التنبيه: {never} أو أكثر من العملاء المفتوحين الذين لم يتم التواصل معهم، أو {overdue} أو أكثر من العملاء الذين لديهم مهام متأخرة. التواصل هو ما سجّله الشخص هذا الأسبوع. اضغط على رقم لفتح هؤلاء العملاء في القائمة، وعلى اسم العمود للترتيب.",
+  "reports.response.lede":
+    "الوقت من وصول العميل المحتمل حتى إدخال أول تواصل. اضغط على أي رقم لفتح هؤلاء العملاء في القائمة.",
   "reports.response.note":
     "يُحسب الوقت من لحظة إدخال التواصل فعليًا في النظام، لا من الوقت المختار في التواصل. لا يشمل العملاء المحتملين المستوردين من Excel والأنظمة القديمة.",
   "reports.response.repScope": "عملاؤك المحتملون فقط.",
@@ -115,7 +116,7 @@ export const AR_REPORT: Record<keyof typeof REPORT_DICT, string> = {
   "reports.summary.scopeLine": `النطاق: ${LEADS} · أول عميل {first} · آخر عميل {last} · تاريخ التقرير {today}`,
   "reports.summary.sameAsExcel": "النطاق نفسه في تقرير Excel الملخّص",
   "reports.summary.repScope": "عملاؤك المحتملون والمجموعة المشتركة.",
-  "reports.summary.hint": "انقر على أي رقم لفتح هؤلاء العملاء المحتملين في القائمة.",
+  "reports.summary.hint": "اضغط على أي رقم لفتح هؤلاء العملاء المحتملين في القائمة. اضغط على اسم العمود لترتيب الجدول.",
   "reports.summary.empty": "لا يوجد عملاء محتملون في النطاق المحدّد.",
   "reports.summary.s1": "المؤشرات الأساسية",
   "reports.summary.s2": "أداء مندوبي المبيعات",

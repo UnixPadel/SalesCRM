@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Button, Icon, Skeleton, StatusTag, eur } from "../../components/ui";
 import { localeOf, useLang } from "../../i18n";
 import type { MailTrendDto } from "../../modules/mail-activity/api/dto";
-import type { TeamCountsDto } from "../../modules/sales-pipeline/api/dto";
+import type { TeamCountsDto, TeamOwnerRowDto } from "../../modules/sales-pipeline/api/dto";
 import { useDisplayCurrency } from "../../state/currency";
 import { adminApi } from "../admin/adminApi";
 import { contactApi } from "../contact/contactApi";
@@ -11,6 +11,7 @@ import { downloadCsv, toCsv } from "../list/csv";
 import { WhenTag } from "./format";
 import { PeriodFields, usePeriod } from "./period";
 import { useReportParams } from "./reportParams";
+import { NAME_SORT, NumLink, SortTh, useOwnerSort } from "./tableTools";
 import { FilterRow, ReportGate, useReportData } from "./reportData";
 
 const OPEN_STAGES = "NEW,CONTACTED,QUALIFIED,PROPOSAL";
@@ -19,8 +20,8 @@ type Mode = (typeof MODES)[number];
 const loadTrend = () => adminApi.mailTrend();
 
 /**
- * Ekip (2026-12-01, yalnız yönetici ve görüntüleyici): lead dağılımı ve kişi başı ortalama, haftalık gönderilen mail,
- * haftalık lead akışı ve satışçı karnesi. Her kart tek soruyu yanıtlar; dönem süzgeci yalnız "dönem" ölçülerini
+ * Ekip (2026-12-01, yalnız yönetici ve görüntüleyici): dört gösterge, satışçı karnesi, lead dağılımı ve kişi başı
+ * ortalama, haftalık gönderilen mail ve haftalık lead akışı. Her kart tek soruyu yanıtlar; dönem süzgeci yalnız "dönem" ölçülerini
  * etkiler (gelen lead, kazanılan), haftalık kartlar sabit penceredir. Mail kartı ayrı istekle yüklenir: taranamazsa
  * sayfanın geri kalanı yine görünür.
  */
@@ -41,6 +42,19 @@ export function TeamReport() {
   const mail = useReportData("", loadTrend);
   const trend = mail.report;
   const trendFailed = !!mail.error;
+
+  const ownerName = (id: string | null) => (id === null ? t("common.pool") : nameOf(id));
+  const {
+    sorted: scoreRows,
+    sort,
+    toggle,
+  } = useOwnerSort<TeamOwnerRowDto>(report?.rows ?? [], ownerName, {
+    open: (r) => r.open,
+    never: (r) => r.neverReached,
+    overdue: (r) => r.overdue,
+    contacts: (r) => r.weekContacts,
+    won: (r) => r.wonEur || r.won,
+  });
 
   const num = (n: number, digits = 0) => n.toLocaleString(localeOf(lang), { maximumFractionDigits: digits });
   const weekLabel = (iso: string) =>
@@ -74,34 +88,34 @@ export function TeamReport() {
   if (!report) return frame(null);
 
   const { kpis, thresholds } = report;
-  const ownerName = (id: string | null) => (id === null ? t("common.pool") : nameOf(id));
-  /** Lead listesine iniş: aynı tanımla süzülmüş liste (`#/list?from=report&…`). */
-  const listHref = (owner: string | null, label: string, extra: Record<string, string> = {}) =>
+  /** Lead listesine iniş: aynı tanımla süzülmüş liste; `owner` undefined = bütün sorumlular (toplam satırı). */
+  const listHref = (owner: string | null | undefined, label: string, extra: Record<string, string> = {}) =>
     `#/list?${new URLSearchParams({
       from: "report",
       fromTab: "team",
       fromQuery,
-      fromLabel: [t("reports.tab.team"), ownerName(owner), label].join(" · "),
-      owner: owner ?? "pool",
+      fromLabel: [t("reports.tab.team"), ...(owner === undefined ? [] : [ownerName(owner)]), label].join(" · "),
+      ...(owner === undefined ? {} : { owner: owner ?? "pool" }),
       ...extra,
     }).toString()}`;
   const periodFilter: Record<string, string> =
     report.scope.from || report.scope.to ? { f_created: `${report.scope.from ?? ""}..${report.scope.to ?? ""}` } : {};
-  const linked = (n: number, href: string): ReactNode => (n > 0 ? <a href={href}>{num(n)}</a> : num(n));
 
   // ---- Dağılım ----
   const avg = mode === "received" ? kpis.receivedPerRep : kpis.openPerRep;
   const valueOf = (c: TeamCountsDto) => (mode === "received" ? c.received : c.open);
   const byName = (a: { ownerId: string }, b: { ownerId: string }) =>
     ownerName(a.ownerId).localeCompare(ownerName(b.ownerId), localeOf(lang));
-  // Sıralı çubuk: en çok lead'i olan üstte; karne en yüklü satışçıdan başlar.
+  // Sıralı çubuk: en çok lead'i olan üstte. Karne ada göre açılır, başlığa basınca sıralanır.
   const distRows = report.rows
     .filter((r) => r.received > 0 || r.open > 0)
     .sort((a, b) => valueOf(b) - valueOf(a) || byName(a, b));
-  const scoreRows = [...report.rows].sort((a, b) => b.open - a.open || byName(a, b));
   const distMax = Math.max(1, avg.avg ?? 0, valueOf(report.pool), ...distRows.map(valueOf));
   const distHref = (owner: string | null) =>
     listHref(owner, t(`reports.team.dist.${mode}`), mode === "received" ? periodFilter : { stage: OPEN_STAGES });
+  const distNum = (owner: string | null, n: number) => (
+    <NumLink href={distHref(owner)} n={n} label={`${ownerName(owner)}, ${t(`reports.team.dist.${mode}`)}`} />
+  );
   const devText = (dev: number | null) => {
     if (dev === null || Math.abs(dev) < thresholds.deviation) return null;
     const pct = Math.round(Math.abs(dev) * 100);
@@ -127,15 +141,15 @@ export function TeamReport() {
     const header = [
       t("list.col.owner"),
       t("reports.team.dist.received"),
-      t("reports.team.card.col.open"),
       t("reports.team.card.col.never"),
       t("reports.team.card.col.overdue"),
+      t("reports.team.card.col.open"),
       t("reports.team.card.col.contacts"),
       t("reports.team.card.col.won"),
       `${t("reports.team.card.col.won")} (EUR)`,
     ];
     const raw = (c: TeamCountsDto) =>
-      [c.received, c.open, c.neverReached, c.overdue, c.weekContacts, c.won, c.wonEur].map(String);
+      [c.received, c.neverReached, c.overdue, c.open, c.weekContacts, c.won, c.wonEur].map(String);
     const rows = [
       ...scoreRows.map((r) => [ownerName(r.ownerId), ...raw(r)]),
       [t("common.pool"), ...raw(report.pool)],
@@ -144,31 +158,37 @@ export function TeamReport() {
     downloadCsv(`ekip-karnesi-${p.today()}.csv`, toCsv(header, rows));
   };
 
-  const warnCell = (n: number, limit: number | null, href: string | null) => {
-    const body = href ? linked(n, href) : num(n);
-    return limit !== null && n >= limit ? (
-      <StatusTag tone="warn" icon="warn">
-        {body}
-      </StatusTag>
-    ) : (
-      body
-    );
-  };
   const scoreCells = (c: TeamCountsDto, owner: string | null | undefined) => {
-    // owner undefined = toplam satırı: tek sahibe inen bağlantı yok.
-    const href = (label: string, extra: Record<string, string>) =>
-      owner === undefined ? null : listHref(owner, label, extra);
-    const openHref = href(t("reports.team.card.col.open"), { stage: OPEN_STAGES });
-    const neverHref = href(t("reports.team.card.col.never"), { stage: OPEN_STAGES, contact: "never" });
-    // Eşikler kişi başınadır: toplam satırı uyarı etiketi almaz.
-    const limit = (n: number) => (owner === undefined ? null : n);
+    // owner undefined = toplam satırı: bağlantı bütün sorumluları açar; eşik kişi başınadır, uyarı etiketi almaz.
+    const who = owner === undefined ? t("reports.summary.totalRow") : ownerName(owner);
+    const cell = (n: number, label: string, extra: Record<string, string>, limit?: number) => {
+      const link = <NumLink href={listHref(owner, label, extra)} n={n} label={`${who}, ${label}`} />;
+      return (
+        <td className="num">
+          {limit !== undefined && owner !== undefined && n >= limit ? (
+            <StatusTag tone="warn" icon="warn">
+              {link}
+            </StatusTag>
+          ) : (
+            link
+          )}
+        </td>
+      );
+    };
     return (
       <>
-        <td className="num">{openHref ? linked(c.open, openHref) : num(c.open)}</td>
-        <td className="num">{warnCell(c.neverReached, limit(thresholds.neverReached), neverHref)}</td>
-        <td className="num">{warnCell(c.overdue, limit(thresholds.overdue), null)}</td>
-        <td className="num">{num(c.weekContacts)}</td>
-        <td className="num">{c.won > 0 ? `${num(c.won)} · ${eur(c.wonEur, true)}` : "—"}</td>
+        {cell(
+          c.neverReached,
+          t("reports.team.card.col.never"),
+          { stage: OPEN_STAGES, contact: "never" },
+          thresholds.neverReached,
+        )}
+        {cell(c.overdue, t("reports.team.card.col.overdue"), { f_next: "overdue" }, thresholds.overdue)}
+        {cell(c.open, t("reports.team.card.col.open"), { stage: OPEN_STAGES })}
+        <td className="num">{c.weekContacts > 0 ? num(c.weekContacts) : <span className="zero">0</span>}</td>
+        <td className="num">
+          {c.won > 0 ? `${num(c.won)} · ${eur(c.wonEur, true)}` : <span className="zero">0</span>}
+        </td>
       </>
     );
   };
@@ -178,7 +198,13 @@ export function TeamReport() {
       <section className="kpis" aria-label={t("reports.kpis")}>
         <div className="kpi">
           <span>{t("reports.team.kpi.received")}</span>
-          <b>{num(kpis.received)}</b>
+          <b>
+            <NumLink
+              href={listHref(undefined, t("reports.team.kpi.received"), periodFilter)}
+              n={kpis.received}
+              label={t("reports.team.kpi.received")}
+            />
+          </b>
           <small>
             {t("reports.when.period")} ·{" "}
             {t("reports.team.kpi.receivedSub", { n: num(kpis.assigned), pool: num(kpis.received - kpis.assigned) })}
@@ -200,11 +226,11 @@ export function TeamReport() {
         <div className="kpi">
           <span>{t("reports.team.kpi.pool")}</span>
           <b>
-            {kpis.poolOpen > 0 ? (
-              <a href={listHref(null, t("reports.team.kpi.pool"), { stage: OPEN_STAGES })}>{num(kpis.poolOpen)}</a>
-            ) : (
-              "0"
-            )}
+            <NumLink
+              href={listHref(null, t("reports.team.kpi.pool"), { stage: OPEN_STAGES })}
+              n={kpis.poolOpen}
+              label={t("reports.team.kpi.pool")}
+            />
           </b>
           <small>
             {t("reports.when.now")} ·{" "}
@@ -216,6 +242,54 @@ export function TeamReport() {
           </small>
         </div>
         <MailKpi trend={trend} failed={trendFailed} num={num} />
+      </section>
+
+      <section aria-labelledby="tm-card">
+        <div className="team-head">
+          <h2 id="tm-card">{t("reports.team.card.title")}</h2>
+          <button type="button" className="link-btn" onClick={exportCsv}>
+            {t("reports.export")}
+          </button>
+        </div>
+        <div className="sr-wrap" tabIndex={0} role="region" aria-labelledby="tm-card">
+          <table className="sr-tbl team-tbl">
+            <thead>
+              <tr className="tm-grp">
+                <SortTh id={NAME_SORT} label={t("list.col.owner")} sort={sort} onSort={toggle} rowSpan={2} />
+                <th scope="colgroup" colSpan={3}>
+                  {t("reports.team.card.grp.now")}
+                </th>
+                <th scope="colgroup">{t("reports.team.card.grp.week")}</th>
+                <th scope="colgroup">{t("reports.team.card.grp.period")}</th>
+              </tr>
+              <tr className="tm-cols">
+                {(["never", "overdue", "open", "contacts", "won"] as const).map((id) => (
+                  <SortTh key={id} id={id} label={t(`reports.team.card.col.${id}`)} sort={sort} onSort={toggle} />
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {scoreRows.map((r) => (
+                <tr key={r.ownerId}>
+                  <th scope="row">{ownerName(r.ownerId)}</th>
+                  {scoreCells(r, r.ownerId)}
+                </tr>
+              ))}
+              <tr className="pool">
+                <th scope="row">{t("common.pool")}</th>
+                {scoreCells(report.pool, null)}
+              </tr>
+              <tr className="total">
+                <th scope="row">{t("reports.summary.totalRow")}</th>
+                {scoreCells(report.total, undefined)}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="field-h">
+          <Icon name="info" size={14} />{" "}
+          {t("reports.team.card.note", { never: thresholds.neverReached, overdue: thresholds.overdue })}
+        </p>
       </section>
 
       <section className="rcard" aria-labelledby="tm-dist">
@@ -247,14 +321,12 @@ export function TeamReport() {
             >
               {distRows.map((r) => (
                 <li className={"hbar" + (r.counted && avg.avg !== null ? " has-avg" : "")} key={r.ownerId}>
-                  <a className="hbar-l" href={distHref(r.ownerId)}>
-                    {ownerName(r.ownerId)}
-                  </a>
+                  <span className="hbar-l">{ownerName(r.ownerId)}</span>
                   <span className="hbar-track" aria-hidden="true">
                     <i style={{ inlineSize: `${(valueOf(r) / distMax) * 100}%` }} />
                   </span>
                   <span className="hbar-v team-v">
-                    {num(valueOf(r))}
+                    {distNum(r.ownerId, valueOf(r))}
                     {r.counted ? (
                       devText(mode === "received" ? r.receivedDev : r.openDev)
                     ) : (
@@ -264,14 +336,12 @@ export function TeamReport() {
                 </li>
               ))}
               <li className="hbar pool">
-                <a className="hbar-l" href={distHref(null)}>
-                  {t("common.pool")}
-                </a>
+                <span className="hbar-l">{t("common.pool")}</span>
                 <span className="hbar-track info" aria-hidden="true">
                   <i style={{ inlineSize: `${(valueOf(report.pool) / distMax) * 100}%` }} />
                 </span>
                 <span className="hbar-v team-v">
-                  {num(valueOf(report.pool))}
+                  {distNum(null, valueOf(report.pool))}
                   <small>{t("reports.team.dist.notCounted")}</small>
                 </span>
               </li>
@@ -311,58 +381,6 @@ export function TeamReport() {
           <p className="footnote">{t("reports.team.flow.last4", { n: num(last4), prev: num(prev4) })}</p>
         </section>
       </div>
-
-      <section aria-labelledby="tm-card">
-        <div className="team-head">
-          <h2 id="tm-card">{t("reports.team.card.title")}</h2>
-          <button type="button" className="link-btn" onClick={exportCsv}>
-            {t("reports.export")}
-          </button>
-        </div>
-        <div className="sr-wrap" tabIndex={0} role="region" aria-labelledby="tm-card">
-          <table className="sr-tbl team-tbl">
-            <thead>
-              <tr className="tm-grp">
-                <th scope="col" rowSpan={2}>
-                  {t("list.col.owner")}
-                </th>
-                <th scope="colgroup" colSpan={3}>
-                  {t("reports.team.card.grp.now")}
-                </th>
-                <th scope="colgroup">{t("reports.team.card.grp.week")}</th>
-                <th scope="colgroup">{t("reports.team.card.grp.period")}</th>
-              </tr>
-              <tr className="tm-cols">
-                <th scope="col">{t("reports.team.card.col.open")}</th>
-                <th scope="col">{t("reports.team.card.col.never")}</th>
-                <th scope="col">{t("reports.team.card.col.overdue")}</th>
-                <th scope="col">{t("reports.team.card.col.contacts")}</th>
-                <th scope="col">{t("reports.team.card.col.won")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {scoreRows.map((r) => (
-                <tr key={r.ownerId}>
-                  <th scope="row">{ownerName(r.ownerId)}</th>
-                  {scoreCells(r, r.ownerId)}
-                </tr>
-              ))}
-              <tr className="pool">
-                <th scope="row">{t("common.pool")}</th>
-                {scoreCells(report.pool, null)}
-              </tr>
-              <tr className="total">
-                <th scope="row">{t("reports.summary.totalRow")}</th>
-                {scoreCells(report.total, undefined)}
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p className="field-h">
-          <Icon name="info" size={14} />{" "}
-          {t("reports.team.card.note", { never: thresholds.neverReached, overdue: thresholds.overdue })}
-        </p>
-      </section>
     </>,
   );
 }

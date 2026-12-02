@@ -213,3 +213,18 @@ describe("drillDown", () => {
     expect(drillDownParams(F, {}, "").get("scope")).toBe("excel");
   });
 });
+
+describe("Sonraki iş süzgeci", () => {
+  it("overdue: yalnız en yakın işinin vadesi geçmiş lead'ler", () => {
+    const at = (ms: number) =>
+      ({
+        nextActivity: { id: "a", type: "call", subject: "", dueAt: new Date(ctx.now + ms).toISOString() },
+      }) as Partial<LeadListDto>;
+    const rows = [lead(1, at(-60_000)), lead(2, at(60_000)), lead(3)];
+    const open = (v: string) =>
+      applyFilters(rows, clientFilters(new URLSearchParams({ f_next: v }), "u1"), ctx).map((l) => l.id);
+    expect(open("overdue")).toEqual(["l1"]);
+    expect(open("yes")).toEqual(["l1", "l2"]);
+    expect(open("no")).toEqual(["l3"]);
+  });
+});

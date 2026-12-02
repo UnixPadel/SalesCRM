@@ -8,6 +8,7 @@ import {
   columnStats,
   feedbackIdentity,
   foldBoard,
+  isLegacyImport,
   leadTracking,
   planUndo,
   stageSummary,
@@ -89,6 +90,23 @@ export const CONTACT_FILTERS = ["never", "legacy", "contacted", "no_reply", "rep
 export type ContactFilter = (typeof CONTACT_FILTERS)[number];
 export const isContactFilter = (v: unknown): v is ContactFilter =>
   typeof v === "string" && (CONTACT_FILTERS as readonly string[]).includes(v);
+
+/**
+ * İlk yanıt raporunun hücresinden açılan liste (2026-12-02): `leads` raporun saydığı bütün lead'ler (eski aktarım hariç),
+ * `responded` sisteme temas girilmiş, `waiting` hiç temas girilmemiş olanlar. Rapordaki tanımla aynı (`reports.response`).
+ */
+export const RESPONSE_FILTERS = ["leads", "responded", "waiting"] as const;
+export type ResponseFilter = (typeof RESPONSE_FILTERS)[number];
+export const isResponseFilter = (v: unknown): v is ResponseFilter =>
+  typeof v === "string" && (RESPONSE_FILTERS as readonly string[]).includes(v);
+
+async function byResponse(repos: Repositories, leads: readonly Lead[], f: ResponseFilter): Promise<Lead[]> {
+  const counted = leads.filter((l) => !isLegacyImport(l));
+  if (f === "leads") return counted;
+  const first = await repos.activities.firstRecordedContacts(counted.map((l) => l.id));
+  const responded = new Set(first.map((c) => c.leadId));
+  return counted.filter((l) => responded.has(l.id) === (f === "responded"));
+}
 
 /** Bellek içi süzgeçler: SQL'de olmayan, türetilen bilgiye bakanlar. */
 export interface TrackingFilter {
@@ -192,6 +210,8 @@ export interface LeadDetail {
 export interface ListLeadsInput extends LeadFilterInput {
   actor: Actor;
   stage?: StageCode | readonly StageCode[] | undefined;
+  /** İlk yanıt raporundan açılan liste. */
+  response?: ResponseFilter | undefined;
   organizationId?: string | undefined;
   personId?: string | undefined;
   limit?: number | undefined;
@@ -293,7 +313,7 @@ export class LeadQueries {
   async list(input: ListLeadsInput): Promise<LeadListItem[]> {
     return this.deps.uow.run(async (repos) => {
       const visibleTo = input.actor.isAdmin ? undefined : { userId: input.actor.userId };
-      const leads = await repos.leads.list({
+      const listed = await repos.leads.list({
         visibleTo,
         stage: input.stage,
         owner: input.owner,
@@ -308,6 +328,7 @@ export class LeadQueries {
         installTimeline: input.hot ? hotTimelines : undefined,
         limit: input.limit,
       });
+      const leads = input.response ? await byResponse(repos, listed, input.response) : listed;
       const items = await withSummaries(repos, leads, { isAdmin: input.actor.isAdmin, timeZone: this.deps.timeZone });
       return items.filter((l) => matchesTracking(l, input, input.actor.isAdmin));
     });

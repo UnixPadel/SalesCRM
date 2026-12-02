@@ -1273,6 +1273,40 @@
 }
 .sr-tbl td.num {
   position: relative;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+/* Sıralama düğmesi: bütün başlık hücresi; ok yalnız sıralanan sütunda ya da üstüne gelince görünür. */
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.sort-ic {
+  flex: none;
+  opacity: 0;
+}
+.sort-ic.on,
+.sort-btn:focus-visible .sort-ic {
+  opacity: 1;
+}
+.sort-ic.up {
+  transform: rotate(180deg);
+}
+@media (hover: hover) {
+  .sort-btn:hover .sort-ic {
+    opacity: 1;
+  }
 }
 .sr-tbl .bar {
   position: absolute;
@@ -1381,6 +1415,10 @@
 .reports-page > .report-tabs {
   flex-shrink: 0;
   margin-block-start: var(--s-4);
+}
+/* Sekme değişince kaydırma çubuğu yüzünden sayfa yana oynamasın. */
+.page:has(> .reports-page) {
+  scrollbar-gutter: stable;
 }
 /* Lead listesi içerik kadar uzar; kaydırmayı ana alan yapar (.ll-wrap'in notu). */
 .ll-page {
@@ -1937,17 +1975,9 @@
   gap: var(--s-2) var(--s-3);
   margin-block-end: var(--s-2);
 }
-.team .kpi b a {
-  color: inherit;
-}
 /* Dağılım: değer sütunu sapma etiketine yer açar; ortalama, çubuğun üstünde tek dikey çizgidir. */
 .team-bars .hbar {
   grid-template-columns: 148px minmax(0, 1fr) minmax(112px, 216px);
-}
-.team-bars .hbar-l {
-  color: inherit;
-  min-block-size: 24px;
-  line-height: 24px;
 }
 .team-bars .hbar-track {
   position: relative;
@@ -2098,12 +2128,6 @@
 .sr-tbl.team-tbl .tm-cols th:is(:nth-child(1), :nth-child(4), :nth-child(5)),
 .sr-tbl.team-tbl tbody td:is(:nth-child(2), :nth-child(5), :nth-child(6)) {
   border-inline-start: 1px solid var(--border);
-}
-.sr-tbl.team-tbl tbody td a {
-  color: inherit;
-}
-.sr-tbl.team-tbl tbody td .status a {
-  text-decoration: underline;
 }
 @media (max-width: 768px) {
   .team-pair {

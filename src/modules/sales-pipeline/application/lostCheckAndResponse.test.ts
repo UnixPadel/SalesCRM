@@ -132,4 +132,18 @@ describe("İlk yanıt süresi raporu (A5)", () => {
     const r = unwrap(await sp.reports.response({ actor: ADMIN, source: "meta_form" }));
     expect(r.total).toMatchObject({ leads: 2, responded: 0, waiting: 2 });
   });
+
+  it("sayıdan açılan liste raporla aynı lead'leri verir (rsp süzgeci)", async () => {
+    const answered = await lead({ source: "web_form" });
+    const waiting = await lead({ source: "meta_form" });
+    await lead({ source: "import", platformLeadId: "excel:satis:9" });
+    unwrap(await sp.logContact.execute({ leadId: answered.id, actor: REP, type: "email", outcome: "awaiting_reply" }));
+    const { total } = unwrap(await sp.reports.response({ actor: ADMIN }));
+    const ids = async (response: "leads" | "responded" | "waiting") =>
+      (await sp.queries.list({ actor: ADMIN, response })).map((l) => l.id).sort();
+    expect(await ids("leads")).toHaveLength(total.leads);
+    expect(await ids("leads")).toEqual([answered.id, waiting.id].sort());
+    expect(await ids("responded")).toEqual([answered.id]);
+    expect(await ids("waiting")).toEqual([waiting.id]);
+  });
 });

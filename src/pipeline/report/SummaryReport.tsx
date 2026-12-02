@@ -10,6 +10,7 @@ import { downloadCsv, toCsv } from "../list/csv";
 import { THIN_LIMIT, useReportFormat } from "./format";
 import { PeriodFields, usePeriod } from "./period";
 import { useReportParams } from "./reportParams";
+import { NAME_SORT, NumLink, SortTh, useOwnerSort } from "./tableTools";
 import { FilterRow, ReportGate, useReportData } from "./reportData";
 import { drillDownHref, type CellSelector, type Metric, type ReportFilters } from "./drillDown";
 
@@ -21,6 +22,28 @@ const rememberedScope = () => {
     return null;
   }
 };
+
+/** Temsilci tablosunun sütunları; sıra Excel ÖZET RAPOR ile aynıdır. `rate` = oran, bağlantısı yok. */
+interface OwnerCol {
+  id: string;
+  label: string;
+  value: (r: TrackingCountsDto) => number | null;
+  metric?: Metric;
+  rate?: boolean;
+}
+const OWNER_COLS: readonly OwnerCol[] = [
+  { id: "lead", label: "reports.summary.col.lead", value: (r) => r.lead, metric: "total" },
+  { id: "mailSent", label: "reports.summary.col.mail", value: (r) => r.mailSent, metric: "mailSent" },
+  { id: "whatsappSent", label: "reports.summary.col.wa", value: (r) => r.whatsappSent, metric: "whatsappSent" },
+  { id: "neverReached", label: "reports.summary.col.never", value: (r) => r.neverReached, metric: "neverReached" },
+  { id: "legacyNoContact", label: "summary.legacyShort", value: (r) => r.legacyNoContact, metric: "legacyNoContact" },
+  { id: "replied", label: "reports.summary.col.replied", value: (r) => r.replied, metric: "replied" },
+  { id: "proposal", label: "reports.summary.col.proposal", value: (r) => r.proposalGiven, metric: "proposalGiven" },
+  { id: "buyers", label: "reports.summary.col.buyers", value: (r) => r.buyers, metric: "buyers" },
+  { id: "reachRate", label: "reports.summary.col.reachRate", value: (r) => r.reachRate, rate: true },
+  { id: "replyRate", label: "reports.summary.col.replyRate", value: (r) => r.replyRate, rate: true },
+  { id: "proposalRate", label: "reports.summary.col.proposalRate", value: (r) => r.proposalRate, rate: true },
+];
 
 /**
  * Özet rapor (Faz 7g, D8; iş emri §5.5): Excel ÖZET RAPOR'un beş bölümü, aynı tanımlarla sunucuda hesaplanır.
@@ -73,14 +96,21 @@ export function SummaryReport() {
       : "—";
   const ownerName = (id: string | null) => (id === null ? t("common.pool") : nameOf(id));
   /** Sıfır olmayan sayı bağlantıdır; sıfır düz metin. */
-  const n = (value: number, sel: CellSelector, label: string): ReactNode =>
-    value > 0 ? (
-      <a className="drill" href={drillDownHref(filters, sel, label, fromQuery)}>
-        {value.toLocaleString(localeOf(lang))}
-      </a>
-    ) : (
-      <span className="zero">0</span>
-    );
+  const n = (value: number, sel: CellSelector, label: string): ReactNode => (
+    <NumLink href={drillDownHref(filters, sel, label, fromQuery)} n={value} label={label.split(" · ").join(", ")} />
+  );
+  const perf = useOwnerSort<OwnerRowDto>(
+    report?.byOwner ?? [],
+    ownerName,
+    Object.fromEntries(OWNER_COLS.map((c) => [c.id, c.value])),
+  );
+  const statusCodes = [...(ref?.customerStatuses.map((s) => s.code) ?? []), "none"];
+  type StatusRow = NonNullable<typeof report>["statusByOwner"][number];
+  const statusCount = (r: StatusRow, c: string) => r.counts[c as keyof StatusRow["counts"]] ?? 0;
+  const byStatus = useOwnerSort<StatusRow>(report?.statusByOwner ?? [], ownerName, {
+    ...Object.fromEntries(statusCodes.map((c) => [c, (r: StatusRow) => statusCount(r, c)])),
+    total: (r) => r.total,
+  });
 
   const filtersRow = (
     <FilterRow loading={data.loading}>
@@ -154,12 +184,9 @@ export function SummaryReport() {
   if (!report) return frame(null);
 
   const b = report.basics;
-  const owners = [...report.byOwner].sort((x, y) =>
-    x.ownerId === null ? 1 : y.ownerId === null ? -1 : ownerName(x.ownerId).localeCompare(ownerName(y.ownerId), "tr"),
-  );
+  const owners = perf.sorted;
   const maxLead = Math.max(1, ...owners.map((r) => r.lead));
   const showLegacy = owners.some((r) => r.legacyNoContact > 0) || b.legacyNoContact > 0;
-  const statusCodes = [...(ref?.customerStatuses.map((s) => s.code) ?? []), "none"];
   const tiles: { key: Metric; label: string; value: number; share?: number }[] = [
     { key: "total", label: t("reports.summary.total"), value: b.total },
     { key: "mailSent", label: t("reports.summary.mailSent"), value: b.mailSent, share: b.share.mailSent },
@@ -184,47 +211,30 @@ export function SummaryReport() {
     },
     { key: "buyers", label: t("reports.summary.buyers"), value: b.buyers, share: b.share.buyers },
   ];
-  const ownerCells = (r: TrackingCountsDto, sel: CellSelector, label: string) => (
-    <>
-      <td className="num">
-        <span className="bar" style={{ inlineSize: `${(r.lead / maxLead) * 100}%` }} aria-hidden="true" />
-        {n(r.lead, { ...sel, metric: "total" }, `${label} · ${t("reports.summary.col.lead")}`)}
-      </td>
-      <td className="num">
-        {n(r.mailSent, { ...sel, metric: "mailSent" }, `${label} · ${t("reports.summary.col.mail")}`)}
-      </td>
-      <td className="num">
-        {n(r.whatsappSent, { ...sel, metric: "whatsappSent" }, `${label} · ${t("reports.summary.col.wa")}`)}
-      </td>
-      <td className="num">
-        {r.neverReached > 0 && <Icon name="warn" size={12} />}
-        {n(r.neverReached, { ...sel, metric: "neverReached" }, `${label} · ${t("reports.summary.col.never")}`)}
-      </td>
-      {showLegacy && (
-        <td className="num">
-          {n(r.legacyNoContact, { ...sel, metric: "legacyNoContact" }, `${label} · ${t("summary.legacyShort")}`)}
+  const ownerCols = OWNER_COLS.filter((c) => c.id !== "legacyNoContact" || showLegacy);
+  const ownerCells = (r: TrackingCountsDto, sel: CellSelector, label: string) =>
+    ownerCols.map((c) => {
+      if (c.rate)
+        return (
+          <td
+            key={c.id}
+            className={"num" + (r.lead < THIN_LIMIT ? " is-thin" : "")}
+            title={r.lead < THIN_LIMIT ? t("reports.thinHint") : undefined}
+          >
+            {pct(c.value(r))}
+          </td>
+        );
+      const value = c.value(r) ?? 0;
+      return (
+        <td key={c.id} className="num">
+          {c.id === "lead" && (
+            <span className="bar" style={{ inlineSize: `${(r.lead / maxLead) * 100}%` }} aria-hidden="true" />
+          )}
+          {c.id === "neverReached" && value > 0 && <Icon name="warn" size={12} />}
+          {n(value, { ...sel, metric: c.metric }, `${label} · ${t(c.label)}`)}
         </td>
-      )}
-      <td className="num">
-        {n(r.replied, { ...sel, metric: "replied" }, `${label} · ${t("reports.summary.col.replied")}`)}
-      </td>
-      <td className="num">
-        {n(r.proposalGiven, { ...sel, metric: "proposalGiven" }, `${label} · ${t("reports.summary.col.proposal")}`)}
-      </td>
-      <td className="num">
-        {n(r.buyers, { ...sel, metric: "buyers" }, `${label} · ${t("reports.summary.col.buyers")}`)}
-      </td>
-      {[r.reachRate, r.replyRate, r.proposalRate].map((x, i) => (
-        <td
-          key={i}
-          className={"num" + (r.lead < THIN_LIMIT ? " is-thin" : "")}
-          title={r.lead < THIN_LIMIT ? t("reports.thinHint") : undefined}
-        >
-          {pct(x)}
-        </td>
-      ))}
-    </>
-  );
+      );
+    });
   const exportCsv = () => {
     const rows: string[][] = [
       [t("reports.summary.s1")],
@@ -309,18 +319,10 @@ export function SummaryReport() {
               <table className="sr-tbl">
                 <thead>
                   <tr>
-                    <th scope="col">{t("list.col.owner")}</th>
-                    <th scope="col">{t("reports.summary.col.lead")}</th>
-                    <th scope="col">{t("reports.summary.col.mail")}</th>
-                    <th scope="col">{t("reports.summary.col.wa")}</th>
-                    <th scope="col">{t("reports.summary.col.never")}</th>
-                    {showLegacy && <th scope="col">{t("summary.legacyShort")}</th>}
-                    <th scope="col">{t("reports.summary.col.replied")}</th>
-                    <th scope="col">{t("reports.summary.col.proposal")}</th>
-                    <th scope="col">{t("reports.summary.col.buyers")}</th>
-                    <th scope="col">{t("reports.summary.col.reachRate")}</th>
-                    <th scope="col">{t("reports.summary.col.replyRate")}</th>
-                    <th scope="col">{t("reports.summary.col.proposalRate")}</th>
+                    <SortTh id={NAME_SORT} label={t("list.col.owner")} sort={perf.sort} onSort={perf.toggle} />
+                    {ownerCols.map((c) => (
+                      <SortTh key={c.id} id={c.id} label={t(c.label)} sort={perf.sort} onSort={perf.toggle} />
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -374,42 +376,40 @@ export function SummaryReport() {
               <table className="sr-tbl">
                 <thead>
                   <tr>
-                    <th scope="col">{t("list.col.owner")}</th>
+                    <SortTh id={NAME_SORT} label={t("list.col.owner")} sort={byStatus.sort} onSort={byStatus.toggle} />
                     {statusCodes.map((c) => (
-                      <th key={c} scope="col">
-                        {t(`customerStatus.${c}`)}
-                      </th>
+                      <SortTh
+                        key={c}
+                        id={c}
+                        label={t(`customerStatus.${c}`)}
+                        sort={byStatus.sort}
+                        onSort={byStatus.toggle}
+                      />
                     ))}
-                    <th scope="col">{t("reports.summary.totalRow")}</th>
+                    <SortTh
+                      id="total"
+                      label={t("reports.summary.totalRow")}
+                      sort={byStatus.sort}
+                      onSort={byStatus.toggle}
+                    />
                   </tr>
                 </thead>
                 <tbody>
-                  {[...report.statusByOwner]
-                    .sort((x, y) =>
-                      x.ownerId === null
-                        ? 1
-                        : y.ownerId === null
-                          ? -1
-                          : ownerName(x.ownerId).localeCompare(ownerName(y.ownerId), "tr"),
-                    )
-                    .map((r) => (
-                      <tr key={r.ownerId ?? "pool"}>
-                        <th scope="row">{ownerName(r.ownerId)}</th>
-                        {statusCodes.map((c) => (
-                          <td
-                            key={c}
-                            className={"num" + ((r.counts[c as keyof typeof r.counts] ?? 0) > 0 ? " strong" : "")}
-                          >
-                            {n(
-                              r.counts[c as keyof typeof r.counts] ?? 0,
-                              { owner: r.ownerId, status: c },
-                              `${ownerName(r.ownerId)} · ${t(`customerStatus.${c}`)}`,
-                            )}
-                          </td>
-                        ))}
-                        <td className="num">{n(r.total, { owner: r.ownerId }, ownerName(r.ownerId))}</td>
-                      </tr>
-                    ))}
+                  {byStatus.sorted.map((r) => (
+                    <tr key={r.ownerId ?? "pool"}>
+                      <th scope="row">{ownerName(r.ownerId)}</th>
+                      {statusCodes.map((c) => (
+                        <td key={c} className={"num" + (statusCount(r, c) > 0 ? " strong" : "")}>
+                          {n(
+                            statusCount(r, c),
+                            { owner: r.ownerId, status: c },
+                            `${ownerName(r.ownerId)} · ${t(`customerStatus.${c}`)}`,
+                          )}
+                        </td>
+                      ))}
+                      <td className="num">{n(r.total, { owner: r.ownerId }, ownerName(r.ownerId))}</td>
+                    </tr>
+                  ))}
                   <tr className="total">
                     <th scope="row">{t("reports.summary.totalRow")}</th>
                     {statusCodes.map((c) => (

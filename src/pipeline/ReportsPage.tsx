@@ -110,10 +110,10 @@ export function ReportsPage({ params }: { params: URLSearchParams }) {
           {tab === "stage" ? (
             <StageReport />
           ) : tab === "logs" ? (
-            // Başlığı kendi bölüm başlığında (SectionHead); ikinci kez yazılmaz.
-            <LogsTab lead="" />
+            // Başlığı kendi bölüm başlığında (SectionHead, h1); ikinci kez yazılmaz.
+            <LogsTab level={1} />
           ) : tab === "mail" ? (
-            <MailStatsTab />
+            <MailStatsTab level={1} />
           ) : (
             <>
               <h1 className="pl-title">{t(`reports.tab.${tab}`)}</h1>
@@ -164,7 +164,7 @@ function StageReport() {
   const head = (
     <div className="reports-head">
       <h1 id="reports-h" className="pl-title">
-        {t("reports.title")}
+        {t("reports.tab.stage")}
       </h1>
       <FilterRow loading={data.loading}>
         <div className="tabs" role="group" aria-label={t("reports.periodLabel")}>

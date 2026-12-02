@@ -74,12 +74,12 @@ export const REPORT_DICT = {
   "reports.team.card.grp.period": ["Dönem", "Period"],
   "reports.team.card.col.open": ["Açık lead", "Open leads"],
   "reports.team.card.col.never": ["Açık, hiç ulaşılmamış", "Open, never reached"],
-  "reports.team.card.col.overdue": ["Gecikmiş iş", "Overdue tasks"],
+  "reports.team.card.col.overdue": ["Gecikmiş işi olan lead", "Leads with overdue tasks"],
   "reports.team.card.col.contacts": ["Kendi girdiği temas", "Contacts they logged"],
   "reports.team.card.col.won": ["Kazanılan", "Won"],
   "reports.team.card.note": [
-    "Uyarı etiketi: {never} ve üzeri hiç ulaşılmamış lead ya da {overdue} ve üzeri gecikmiş iş. Temas, bu hafta sisteme girilen kayıtlardır.",
-    "Warning tag: {never} or more never-reached leads, or {overdue} or more overdue tasks. Contacts are the records logged this week.",
+    "Uyarı etiketi: hiç ulaşılmamış açık lead {never} ve üzeri, ya da gecikmiş işi olan lead {overdue} ve üzeri. Temas, kişinin bu hafta sisteme girdiği kayıtlardır. Bir sayıya basınca o lead'ler listede açılır; sütun adına basınca tablo sıralanır.",
+    "Warning tag: {never} or more open leads never reached, or {overdue} or more leads with overdue tasks. Contacts are the records the person logged this week. Press a number to open those leads; press a column name to sort.",
   ],
   "reports.tab.lostCheck": ["Kayıp kontrolü", "Loss check"],
   "reports.tab.logs": ["Loglar (Hareketler)", "Logs (Activity)"],
@@ -91,8 +91,8 @@ export const REPORT_DICT = {
   "reports.when.period": ["Seçilen dönem", "Selected period"],
   "reports.when.weeks": ["Son {n} hafta", "{n, plural, one {Last week} other {Last # weeks}}"],
   "reports.response.lede": [
-    "Lead'in gelişinden ilk temasın sisteme girildiği ana kadar geçen süre, satışçı bazında.",
-    "Time from a lead's arrival until its first contact was entered in the system, per salesperson.",
+    "Lead'in gelişinden ilk temasın sisteme girildiği ana kadar geçen süre. Bir sayıya basın: o lead'ler listede açılır.",
+    "Time from a lead's arrival until its first contact was entered. Press a number to open those leads in the list.",
   ],
   "reports.response.note": [
     "Süre, temasın sisteme girildiği gerçek saatten hesaplanır; temasta seçilen saat değil. Excel'den ve eski sistemlerden aktarılan lead'ler dahil değildir.",
@@ -160,8 +160,8 @@ export const REPORT_DICT = {
   "reports.summary.sameAsExcel": ["Excel ÖZET RAPOR ile aynı kapsam", "Same scope as the Excel summary"],
   "reports.summary.repScope": ["Sizin lead'leriniz ve ortak havuz.", "Your leads and the shared pool."],
   "reports.summary.hint": [
-    "Bir sayıya tıklayın: o lead'ler listede açılır.",
-    "Click a number to open those leads in the list.",
+    "Bir sayıya basın: o lead'ler listede açılır. Sütun adına basın: tablo sıralanır.",
+    "Press a number to open those leads in the list. Press a column name to sort the table.",
   ],
   "reports.summary.empty": ["Seçilen aralıkta lead yok.", "No leads in the selected range."],
   "reports.summary.s1": ["Temel göstergeler", "Key figures"],

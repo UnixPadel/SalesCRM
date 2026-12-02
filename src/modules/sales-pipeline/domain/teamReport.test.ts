@@ -121,6 +121,7 @@ describe("buildTeamReport", () => {
       neverReachedIds: new Set(["a", "lost"]), // kapanmış lead sayılmaz
       openActivities: [
         { leadId: "a", dueAt: new Date("2026-11-30T09:00:00Z") },
+        { leadId: "a", dueAt: new Date("2026-11-29T09:00:00Z") }, // aynı lead'de ikinci gecikmiş iş: bir kez sayılır
         { leadId: "b", dueAt: new Date("2026-12-05T09:00:00Z") }, // vadesi gelmedi
         { leadId: "yok", dueAt: new Date("2026-11-01T09:00:00Z") }, // kapsam dışı lead
       ],

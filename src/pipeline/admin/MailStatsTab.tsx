@@ -20,7 +20,7 @@ import { LoadError, SectionHead, useLoad } from "./bits";
 
 const KNOWN_ERRORS = ["auth_failed", "unreachable", "no_sent_folder", "no_credentials"];
 
-export function MailStatsTab() {
+export function MailStatsTab({ level = 2 }: { level?: 1 | 2 }) {
   const { t } = useLang();
   const errText = useErrorText();
   const { toast } = useCrm();
@@ -52,7 +52,7 @@ export function MailStatsTab() {
 
   return (
     <div className="adm-stack">
-      <SectionHead title={t("mail.title")} help={t("mail.help")}>
+      <SectionHead title={t("mail.title")} help={t("mail.help")} level={level}>
         {status.data?.enabled && (
           <Button icon="refresh" onClick={() => void scan()} loading={scanning}>
             {t("mail.scanNow")}
@@ -71,7 +71,7 @@ export function MailStatsTab() {
           <p className="mail-caution" role="note">
             <Icon name="warn" size={14} /> {t("mail.caution")}
           </p>
-          <WeekNav report={report.data} onGo={setWeek} />
+          <WeekNav report={report.data} onGo={setWeek} level={level} />
           <MailboxTable
             report={report.data}
             open={open}
@@ -88,19 +88,20 @@ export function MailStatsTab() {
   );
 }
 
-function WeekNav({ report, onGo }: { report: MailWeekReportDto; onGo: (week: string) => void }) {
+function WeekNav({ report, onGo, level }: { report: MailWeekReportDto; onGo: (week: string) => void; level: 1 | 2 }) {
   const { t } = useLang();
+  const H = level === 1 ? "h2" : "h3";
   // Bitiş hariç (sonraki Pazartesi 00:00); ekranda Pazar günü görünür.
   const lastDay = new Date(new Date(report.end).getTime() - 1).toISOString();
   return (
     <div className="mail-week" role="group" aria-label={t("mail.week")}>
       <IconButton icon="arrowL" label={t("mail.prevWeek")} onClick={() => onGo(report.prev)} />
-      <h3 className="mail-week-label">
+      <H className="mail-week-label">
         {t("mail.weekLabel", { week: report.week.replace(/^\d{4}-W0?/, ""), year: report.week.slice(0, 4) })}
         <span className="muted">
           {fmtDate(report.start)} – {fmtDate(lastDay)}
         </span>
-      </h3>
+      </H>
       <IconButton
         icon="arrow"
         label={t("mail.nextWeek")}
@@ -160,7 +161,7 @@ function MailboxTable({
 }) {
   const { t } = useLang();
   return (
-    <div className="adm-table-wrap">
+    <div className="adm-table-wrap" tabIndex={0} role="region" aria-label={t("mail.title")}>
       <table className="tbl mail-tbl">
         <thead>
           <tr>
@@ -168,11 +169,11 @@ function MailboxTable({
             <th scope="col" className="num">
               {t("mail.col.sent")}
             </th>
-            <th scope="col">{t("mail.col.lastInWeek")}</th>
-            <th scope="col">{t("mail.col.lastEver")}</th>
             <th scope="col" className="num">
               {t("mail.col.recipients")}
             </th>
+            <th scope="col">{t("mail.col.lastInWeek")}</th>
+            <th scope="col">{t("mail.col.lastEver")}</th>
             <th scope="col">{t("mail.col.scan")}</th>
           </tr>
         </thead>
@@ -194,11 +195,11 @@ function MailboxTable({
                   </button>
                 </th>
                 <td className="num">{unread(m, report.end) ? <span title={t("mail.unread")}>—</span> : m.sent}</td>
-                <td>{fmtDate(m.lastSentInWeek, true)}</td>
-                <td>{fmtDate(m.lastSentEver, true)}</td>
                 <td className="num">
                   {unread(m, report.end) ? <span title={t("mail.unread")}>—</span> : m.uniqueRecipients}
                 </td>
+                <td>{fmtDate(m.lastSentInWeek, true)}</td>
+                <td>{fmtDate(m.lastSentEver, true)}</td>
                 <td>
                   <ScanTag scan={m.scan} errorLabel={errorLabel} />
                 </td>

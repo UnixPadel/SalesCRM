@@ -82,12 +82,22 @@ export function SecretList({ secrets }: { secrets: readonly { name: string; set:
   );
 }
 
-/** Bölüm başlığı: başlık + kısa açıklama + sağda eylem. */
-export function SectionHead({ title, help, children }: { title: string; help?: string; children?: ReactNode }) {
+/** Bölüm başlığı: başlık + kısa açıklama + sağda eylem. `level` 1: bölüm sayfanın kendisidir (Raporlar sekmesi). */
+export function SectionHead({
+  title,
+  help,
+  level = 2,
+  children,
+}: {
+  title: string;
+  help?: string;
+  level?: 1 | 2;
+  children?: ReactNode;
+}) {
   return (
     <div className="adm-head">
       <div>
-        <h2>{title}</h2>
+        {level === 1 ? <h1 className="pl-title">{title}</h1> : <h2>{title}</h2>}
         {help && <p className="muted">{help}</p>}
       </div>
       {children && <div className="adm-head-end">{children}</div>}

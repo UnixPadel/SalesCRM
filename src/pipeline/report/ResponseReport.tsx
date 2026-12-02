@@ -8,6 +8,7 @@ import { downloadCsv, toCsv } from "../list/csv";
 import { Rate, useReportFormat } from "./format";
 import { PeriodFields, usePeriod } from "./period";
 import { useReportParams } from "./reportParams";
+import { NAME_SORT, NumLink, SortTh, useOwnerSort } from "./tableTools";
 import { FilterRow, ReportGate, useReportData } from "./reportData";
 
 const SOURCES = ["meta_form", "google_form", "web_form", "manual", "import"] as const;
@@ -19,11 +20,11 @@ const SOURCES = ["meta_form", "google_form", "web_form", "manual", "import"] as 
  */
 export function ResponseReport() {
   const { t } = useLang();
-  const { num, hours } = useReportFormat();
+  const { hours } = useReportFormat();
   const { ref } = useReference();
   const { nameOf } = useTeamNames();
   const p = usePeriod(ref?.timeZone ?? "Europe/Istanbul");
-  const { params, patch } = useReportParams();
+  const { params, patch, query: fromQuery } = useReportParams();
   const source = params.get("source") ?? "";
   const query = new URLSearchParams();
   if (p.range.from) query.set("from", p.range.from);
@@ -33,6 +34,14 @@ export function ResponseReport() {
   const { report } = data;
 
   const ownerName = (id: string | null) => (id === null ? t("common.pool") : nameOf(id));
+  const { sorted, sort, toggle } = useOwnerSort<ResponseRowDto>(report?.rows ?? [], ownerName, {
+    leads: (r) => r.leads,
+    responded: (r) => r.responded,
+    waiting: (r) => r.waiting,
+    rate24: (r) => r.rate24,
+    avg: (r) => r.avgHours,
+    median: (r) => r.medianHours,
+  });
 
   const filtersRow = (
     <FilterRow loading={data.loading}>
@@ -60,23 +69,38 @@ export function ResponseReport() {
   );
   if (!report) return frame(null);
 
-  const cols = [
-    t("reports.response.col.leads"),
-    t("reports.response.col.responded"),
-    t("reports.response.col.waiting"),
-    t("reports.response.col.rate24"),
-    t("reports.response.col.avg"),
-    t("reports.response.col.median"),
-  ];
+  const { from, to } = p.range;
+  /** Sayının lead'lerini açar; liste raporla aynı tanımı uygular (`rsp`). */
+  const listHref = (ownerId: string | null | undefined, rsp: "leads" | "responded" | "waiting", label: string) =>
+    `#/list?${new URLSearchParams({
+      from: "report",
+      fromQuery,
+      fromLabel: [t("reports.tab.response"), ...(ownerId === undefined ? [] : [ownerName(ownerId)]), label].join(" · "),
+      ...(ownerId === undefined ? {} : { owner: ownerId ?? "pool" }),
+      ...(from || to ? { f_created: `${from ?? ""}..${to ?? ""}` } : {}),
+      ...(source ? { source } : {}),
+      rsp,
+    }).toString()}`;
   // Bekleyen sayısı oranın hemen yanında: 24 saati dolmamış lead orana girmez.
-  const cells = (r: ResponseRowDto): ReactNode[] => [
-    num(r.leads),
-    num(r.responded),
-    num(r.waiting),
-    <Rate key="rate" rate={r.rate24} n={r.within24} of={r.eligible24} />,
-    hours(r.avgHours),
-    hours(r.medianHours),
-  ];
+  const cells = (r: ResponseRowDto, ownerId: string | null | undefined) => {
+    const who = ownerId === undefined ? t("reports.summary.totalRow") : ownerName(ownerId);
+    const link = (rsp: "leads" | "responded" | "waiting", n: number) => {
+      const label = t(`reports.response.col.${rsp}`);
+      return <NumLink href={listHref(ownerId, rsp, label)} n={n} label={`${who}, ${label}`} />;
+    };
+    return (
+      <>
+        <td className="num">{link("leads", r.leads)}</td>
+        <td className="num">{link("responded", r.responded)}</td>
+        <td className="num">{link("waiting", r.waiting)}</td>
+        <td className="num">
+          <Rate rate={r.rate24} n={r.within24} of={r.eligible24} />
+        </td>
+        <td className="num">{hours(r.avgHours)}</td>
+        <td className="num">{hours(r.medianHours)}</td>
+      </>
+    );
+  };
   const exportCsv = () => {
     // CSV'de sayılar biçimsiz: saat 2 ondalık, oran 0–1 arası (Excel'de hesaplanabilsin).
     const raw = (r: ResponseRowDto) => [
@@ -101,7 +125,7 @@ export function ResponseReport() {
       `${t("reports.response.col.median")} (${t("reports.response.hoursUnit")})`,
     ];
     const rows = [
-      ...report.rows.map((r) => [ownerName(r.ownerId), ...raw(r)]),
+      ...sorted.map((r) => [ownerName(r.ownerId), ...raw(r)]),
       [t("reports.summary.totalRow"), ...raw(report.total)],
     ];
     downloadCsv(`ilk-yanit-suresi-${p.today()}.csv`, toCsv(header, rows));
@@ -130,33 +154,23 @@ export function ResponseReport() {
             <table className="sr-tbl">
               <thead>
                 <tr>
-                  <th scope="col">{t("list.col.owner")}</th>
-                  {cols.map((c) => (
-                    <th key={c} scope="col">
-                      {c}
-                    </th>
+                  <SortTh id={NAME_SORT} label={t("list.col.owner")} sort={sort} onSort={toggle} />
+                  {(["leads", "responded", "waiting", "rate24", "avg", "median"] as const).map((id) => (
+                    <SortTh key={id} id={id} label={t(`reports.response.col.${id}`)} sort={sort} onSort={toggle} />
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {report.rows.map((r) => (
+                {sorted.map((r) => (
                   <tr key={r.ownerId ?? "pool"} className={r.ownerId === null ? "pool" : ""}>
                     <th scope="row">{ownerName(r.ownerId)}</th>
-                    {cells(r).map((c, i) => (
-                      <td key={i} className="num">
-                        {c}
-                      </td>
-                    ))}
+                    {cells(r, r.ownerId)}
                   </tr>
                 ))}
                 {report.rows.length > 1 && (
                   <tr className="total">
                     <th scope="row">{t("reports.summary.totalRow")}</th>
-                    {cells(report.total).map((c, i) => (
-                      <td key={i} className="num">
-                        {c}
-                      </td>
-                    ))}
+                    {cells(report.total, undefined)}
                   </tr>
                 )}
               </tbody>

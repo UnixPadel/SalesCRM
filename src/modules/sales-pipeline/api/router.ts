@@ -1,15 +1,16 @@
 import { Router, type Request, type Response } from "express";
 import type { Db } from "../../shared/db";
 import { RuleError, isAppError, type Logger, type Result } from "../../shared/kernel";
-import type {
-  ActionLogQueries,
-  Actor,
-  ActivityWithLead,
-  Notification,
-  NotificationQueries,
-  NtfyChannels,
-  PushSubscriptions,
-  SalesPipeline,
+import {
+  isResponseFilter,
+  type ActionLogQueries,
+  type Actor,
+  type ActivityWithLead,
+  type Notification,
+  type NotificationQueries,
+  type NtfyChannels,
+  type PushSubscriptions,
+  type SalesPipeline,
 } from "../application";
 import { DEFAULT_EUR_RATES, QUALIFICATION_QUESTIONS, isStageCode, type EurRates } from "../domain";
 import { readLostReasons, readStageDefinitions } from "../infrastructure";
@@ -154,7 +155,9 @@ export function createSalesPipelineRouter(deps: RouterDeps): Router {
     if (!a) return;
     // Faz 7g: ortak süzgeç (Lead listesi başlık menüleri, rapor hücresinden açılan liste).
     const limit = Math.min(Number(req.query["limit"]) || 500, 2000);
-    res.json(await pipeline.queries.list({ actor: a, ...parseLeadFilter(req.query, a), limit }));
+    const rsp = req.query["rsp"];
+    const response = isResponseFilter(rsp) ? rsp : undefined;
+    res.json(await pipeline.queries.list({ actor: a, ...parseLeadFilter(req.query, a), response, limit }));
   });
 
   // Pano (Faz 6b): filtreler sorgu parametresi; kolon istatistikleri aynı filtrelenmiş kümeden.

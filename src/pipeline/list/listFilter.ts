@@ -1,6 +1,6 @@
 /**
  * Lead listesi süzgeci (Faz 7g, iş emri §5.4): URL ↔ süzgeç, Excel otomatik süzgecinin sayılı değer listesi,
- * kararlı sıralama. Sunucuya yalnız türetilen bilgiye bakan süzgeçler gider (`contact`, `hot`, `warning`, `scope`,
+ * kararlı sıralama. Sunucuya yalnız türetilen bilgiye bakan süzgeçler gider (`contact`, `hot`, `warning`, `rsp`, `scope`,
  * `campaign`, `q`); sütun süzgeçleri (sorumlu, ülke, kaynak, aşama ve `f_*`) yüklenen kümede uygulanır ki başlık
  * menüsü bütün değerleri sayabilsin (Excel gibi). Saf: React yok.
  */
@@ -8,7 +8,7 @@ import { phoneText } from "../contact/trackingView";
 import type { LeadListDto } from "../../modules/sales-pipeline/api/dto";
 import { COLUMNS, columnById, type ColumnDef, type Ctx } from "./listColumns";
 
-export const SERVER_KEYS = ["contact", "hot", "warning", "rotting", "scope", "campaign", "includeTest"] as const;
+export const SERVER_KEYS = ["contact", "hot", "warning", "rotting", "rsp", "scope", "campaign", "includeTest"] as const;
 /** Arama kutusu (ad, telefon, e-posta, Excel No): yüklenen kümede. */
 export const SEARCH_KEY = "q";
 /** Süzgeç sayılmayan görünüm anahtarları (filtre hatırlama ve sayaç bunları yok sayar). */

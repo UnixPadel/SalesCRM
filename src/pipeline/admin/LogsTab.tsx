@@ -98,7 +98,7 @@ const localStamp = (iso: string) => {
 };
 const groupOf = (action: ActionTypeDto) => Object.keys(GROUPS).find((g) => GROUPS[g]!.includes(action));
 
-export function LogsTab({ lead = "" }: { lead?: string | undefined }) {
+export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; level?: 1 | 2 }) {
   const { t } = useLang();
   const errText = useErrorText();
   const { nameOf } = useTeamNames();
@@ -343,7 +343,7 @@ export function LogsTab({ lead = "" }: { lead?: string | undefined }) {
   const leadTitle = leadId ? page?.items.find((e) => e.targetId === leadId)?.leadName : undefined;
   return (
     <div className="adm-stack">
-      <SectionHead title={t("logs.title")} help={t("logs.help")}>
+      <SectionHead title={t("logs.title")} help={t("logs.help")} level={level}>
         <Button icon="download" onClick={() => void download()} disabled={!page?.items.length} loading={downloading}>
           {t("logs.download")}
         </Button>

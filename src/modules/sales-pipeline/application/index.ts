@@ -45,6 +45,7 @@ export {
   CONTACT_FILTERS,
   LeadQueries,
   isContactFilter,
+  isResponseFilter,
   matchesTracking,
   type Board,
   type BoardInput,
