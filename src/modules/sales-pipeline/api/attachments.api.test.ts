@@ -125,4 +125,45 @@ describe("dosya ekleri", () => {
     const again = await call<ApiErrorDto>("rep1", "DELETE", path, { reason: "tekrar" });
     expect(again.body.code).toBe("attachment.deleted");
   });
+
+  it("küçük kopya ve 304: yetki ve silinmişlik denetlenir; silinen ek 304 dönmez", async () => {
+    const path = `/leads/${leadId}/attachments`;
+    const thumb = Buffer.from([0xff, 0xd8, 0xff, 9, 9, 9]);
+    const body = { fileName: "ekran.png", contentBase64: PNG.toString("base64") };
+    const raw = (who: string | null, p: string, etag?: string) =>
+      fetch(base + "/api/pipeline" + p, {
+        headers: { ...(who ? { "x-test-session": who } : {}), ...(etag ? { "if-none-match": etag } : {}) },
+      });
+
+    const plain = await call<AttachmentDto>("rep1", "POST", path, { ...body, thumbBase64: "bozuk" });
+    expect([plain.status, plain.body.hasThumb]).toEqual([201, false]);
+    expect((await raw("rep1", `/attachments/${plain.body.id}/thumb`)).status).toBe(404);
+
+    const made = await call<AttachmentDto>("rep1", "POST", path, { ...body, thumbBase64: thumb.toString("base64") });
+    expect([made.status, made.body.hasThumb]).toEqual([201, true]);
+    const aid = made.body.id;
+    const listed = await call<AttachmentDto[]>("rep1", "GET", path);
+    expect(listed.body.find((a) => a.id === aid)?.hasThumb).toBe(true);
+
+    for (const [p, bytes, type] of [
+      [`/attachments/${aid}/thumb`, thumb, "image/jpeg"],
+      [`/attachments/${aid}/content`, PNG, "image/png"],
+    ] as const) {
+      const res = await raw("rep1", p);
+      expect([res.status, res.headers.get("content-type")]).toEqual([200, type]);
+      expect(res.headers.get("cache-control")).toBe("private, no-cache");
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(Buffer.from(await res.arrayBuffer()).equals(bytes)).toBe(true);
+      const etag = res.headers.get("etag")!;
+      expect((await raw("rep1", p, etag)).status).toBe(304);
+      expect((await raw("rep1", p, "W/" + etag)).status).toBe(304);
+      expect((await raw("rep1", p, '"baska"')).status).toBe(200);
+      expect((await raw("rep2", p, etag)).status).toBe(403);
+      expect((await raw(null, p, etag)).status).toBe(401);
+    }
+
+    expect((await call("rep1", "DELETE", `/attachments/${aid}`, { reason: "gereksiz" })).status).toBe(200);
+    expect((await raw("rep1", `/attachments/${aid}/thumb`, `"${aid}"`)).status).toBe(422);
+    expect((await raw("rep1", `/attachments/${aid}/content`, `"${aid}"`)).status).toBe(422);
+  });
 });

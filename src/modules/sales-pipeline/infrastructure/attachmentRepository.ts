@@ -1,10 +1,11 @@
 import { queryOne, type Queryable } from "../../shared/db";
 import type { Attachment, AttachmentRepository, StageCode } from "../domain";
 
-/** Lead dosya ekleri (migration 0018 `lead_attachments`). Listeler içerik sütununu okumaz. */
+/** Lead dosya ekleri (migration 0018 `lead_attachments`). Listeler içerik ve küçük kopya metnini okumaz. */
 const COLS =
   "id, lead_id, activity_id, stage_code, file_name, mime_type, size_bytes, uploaded_by, uploaded_at, " +
   "deleted_at, deleted_by, delete_reason";
+const SELECT = `SELECT ${COLS}, thumb_base64 IS NOT NULL AS has_thumb FROM lead_attachments`;
 
 interface AttachmentRow extends Record<string, unknown> {
   id: string;
@@ -14,6 +15,7 @@ interface AttachmentRow extends Record<string, unknown> {
   file_name: string;
   mime_type: string;
   size_bytes: number;
+  has_thumb: boolean;
   uploaded_by: string;
   uploaded_at: Date | string;
   deleted_at: Date | string | null;
@@ -31,6 +33,7 @@ const fromRow = (r: AttachmentRow): Attachment => ({
   fileName: r.file_name,
   mimeType: r.mime_type,
   sizeBytes: Number(r.size_bytes),
+  hasThumb: r.has_thumb,
   uploadedBy: r.uploaded_by,
   uploadedAt: date(r.uploaded_at),
   deletedAt: r.deleted_at === null ? null : date(r.deleted_at),
@@ -40,10 +43,10 @@ const fromRow = (r: AttachmentRow): Attachment => ({
 
 export function pgAttachmentRepository(q: Queryable): AttachmentRepository {
   return {
-    async insert(a, contentBase64) {
+    async insert(a, contentBase64, thumbBase64) {
       await q.query(
-        `INSERT INTO lead_attachments (${COLS}, content_base64)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+        `INSERT INTO lead_attachments (${COLS}, content_base64, thumb_base64)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
         [
           a.id,
           a.leadId,
@@ -58,19 +61,17 @@ export function pgAttachmentRepository(q: Queryable): AttachmentRepository {
           a.deletedBy,
           a.deleteReason,
           contentBase64,
+          thumbBase64,
         ],
       );
     },
     async findById(id) {
-      const r = await queryOne<AttachmentRow>(q, `SELECT ${COLS} FROM lead_attachments WHERE id = $1`, [id]);
+      const r = await queryOne<AttachmentRow>(q, `${SELECT} WHERE id = $1`, [id]);
       return r && fromRow(r);
     },
     async listByLead(leadId) {
       return (
-        await q.query<AttachmentRow>(
-          `SELECT ${COLS} FROM lead_attachments WHERE lead_id = $1 ORDER BY uploaded_at DESC, id DESC`,
-          [leadId],
-        )
+        await q.query<AttachmentRow>(`${SELECT} WHERE lead_id = $1 ORDER BY uploaded_at DESC, id DESC`, [leadId])
       ).map(fromRow);
     },
     async content(id) {
@@ -81,10 +82,18 @@ export function pgAttachmentRepository(q: Queryable): AttachmentRepository {
       );
       return r?.content_base64 ?? undefined;
     },
+    async thumb(id) {
+      const r = await queryOne<{ thumb_base64: string | null }>(
+        q,
+        "SELECT thumb_base64 FROM lead_attachments WHERE id = $1 AND deleted_at IS NULL",
+        [id],
+      );
+      return r?.thumb_base64 ?? undefined;
+    },
     async markDeleted(id, by, reason, at) {
       await q.query(
         `UPDATE lead_attachments
-            SET deleted_at = $2, deleted_by = $3, delete_reason = $4, content_base64 = NULL
+            SET deleted_at = $2, deleted_by = $3, delete_reason = $4, content_base64 = NULL, thumb_base64 = NULL
           WHERE id = $1 AND deleted_at IS NULL`,
         [id, at, by, reason],
       );

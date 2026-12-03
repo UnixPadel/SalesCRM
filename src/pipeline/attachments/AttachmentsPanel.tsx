@@ -81,7 +81,7 @@ function AttachmentRow({
     <li className="att">
       {a.isImage ? (
         <button type="button" className="att-thumb" aria-hidden="true" tabIndex={-1} onClick={onOpen}>
-          <img src={url} alt="" loading="lazy" />
+          <img src={attachmentApi.thumbUrl(a)} alt="" loading="lazy" />
         </button>
       ) : (
         <Icon name="file" size={16} />

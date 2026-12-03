@@ -13,6 +13,8 @@ export interface AttachmentDto {
   /** Tarayıcıda küçük önizlemesi gösterilebilir. */
   isImage: boolean;
   sizeBytes: number;
+  /** Küçük kopyası var (`/attachments/:id/thumb`). */
+  hasThumb: boolean;
   uploadedBy: string;
   uploadedAt: string;
   deletedAt: string | null;
@@ -24,6 +26,8 @@ export interface AddAttachmentBody {
   fileName: string;
   /** Dosya içeriği, base64. */
   contentBase64: string;
+  /** Görselin küçük kopyası, JPEG base64. */
+  thumbBase64?: string | null;
   activityId?: string | null;
 }
 

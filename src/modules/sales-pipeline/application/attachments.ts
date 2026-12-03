@@ -1,5 +1,13 @@
 import { NotFoundError, RuleError, err, ok, type Result } from "../../shared/kernel";
-import { ATTACHMENT_MAX_PER_LEAD, validateDeleteReason, validateUpload, type Attachment } from "../domain";
+import {
+  ATTACHMENT_MAX_PER_LEAD,
+  cleanThumb,
+  isImageAttachment,
+  validateDeleteReason,
+  validateUpload,
+  type Attachment,
+  type Repositories,
+} from "../domain";
 import type { Actor, UseCaseDeps } from "./types";
 import { loadActionableLead } from "./visibility";
 
@@ -12,6 +20,8 @@ export interface AddAttachmentInput {
   actor: Actor;
   fileName: unknown;
   contentBase64: unknown;
+  /** Görselin küçük kopyası (JPEG, base64); yoksa ya da geçersizse dosya küçük kopyasız eklenir. */
+  thumbBase64?: unknown;
   /** Eklendiği görüşme (temas) kaydı; o lead'e ait olmalı. */
   activityId?: string | null;
 }
@@ -22,6 +32,7 @@ export class AddAttachment {
   async execute(input: AddAttachmentInput): Promise<Result<Attachment, RuleError>> {
     const upload = validateUpload(input.fileName, input.contentBase64);
     if (!upload.ok) return upload;
+    const thumb = isImageAttachment(upload.value.mimeType) ? cleanThumb(input.thumbBase64) : null;
     const { uow, clock, ids } = this.deps;
     const out = await uow.run(async (repos): Promise<Result<Attachment, RuleError>> => {
       const loaded = await loadActionableLead(repos, input.leadId, input.actor);
@@ -46,13 +57,14 @@ export class AddAttachment {
         activityId,
         stageCode: lead.currentStage,
         ...upload.value,
+        hasThumb: thumb !== null,
         uploadedBy: input.actor.userId,
         uploadedAt: clock.now(),
         deletedAt: null,
         deletedBy: null,
         deleteReason: null,
       };
-      await repos.attachments.insert(attachment, input.contentBase64 as string);
+      await repos.attachments.insert(attachment, input.contentBase64 as string, thumb);
       await this.deps.actions?.record(
         {
           actor: input.actor,
@@ -109,7 +121,13 @@ export class DeleteAttachment {
         },
         repos,
       );
-      return ok({ ...found, deletedAt: at, deletedBy: input.actor.userId, deleteReason: reason.value });
+      return ok({
+        ...found,
+        hasThumb: false,
+        deletedAt: at,
+        deletedBy: input.actor.userId,
+        deleteReason: reason.value,
+      });
     });
     if (out.ok) {
       this.deps.logger.info("dosya silindi", {
@@ -139,16 +157,38 @@ export class AttachmentQueries {
     });
   }
 
+  /** Ek duruyor ve kişi görebiliyor mu (içerik okunmaz): tarayıcıdaki kopya yeniden kullanılmadan önce sorulur. */
+  check(attachmentId: string, actor: Actor): Promise<Result<Attachment, RuleError>> {
+    return this.deps.uow.run((repos) => this.live(repos, attachmentId, actor));
+  }
+
   /** İndirme: silinmiş ekin içeriği yoktur. */
   content(attachmentId: string, actor: Actor): Promise<Result<AttachmentContent, RuleError>> {
     return this.deps.uow.run(async (repos): Promise<Result<AttachmentContent, RuleError>> => {
-      const found = await repos.attachments.findById(attachmentId);
-      if (!found) return err(new NotFoundError("Attachment", attachmentId));
-      const loaded = await loadActionableLead(repos, found.leadId, actor);
-      if (!loaded.ok) return loaded;
-      const contentBase64 = found.deletedAt ? undefined : await repos.attachments.content(found.id);
+      const found = await this.live(repos, attachmentId, actor);
+      if (!found.ok) return found;
+      const contentBase64 = await repos.attachments.content(attachmentId);
       if (!contentBase64) return err(new RuleError("attachment.deleted", "Bu dosya silinmiş."));
-      return ok({ attachment: found, contentBase64 });
+      return ok({ attachment: found.value, contentBase64 });
     });
+  }
+
+  /** Küçük kopya (JPEG, base64). */
+  thumb(attachmentId: string, actor: Actor): Promise<Result<string, RuleError>> {
+    return this.deps.uow.run(async (repos): Promise<Result<string, RuleError>> => {
+      const found = await this.live(repos, attachmentId, actor);
+      if (!found.ok) return found;
+      const thumb = await repos.attachments.thumb(attachmentId);
+      return thumb ? ok(thumb) : err(new NotFoundError("Attachment thumbnail", attachmentId));
+    });
+  }
+
+  private async live(repos: Repositories, attachmentId: string, actor: Actor): Promise<Result<Attachment, RuleError>> {
+    const found = await repos.attachments.findById(attachmentId);
+    if (!found) return err(new NotFoundError("Attachment", attachmentId));
+    const loaded = await loadActionableLead(repos, found.leadId, actor);
+    if (!loaded.ok) return loaded;
+    if (found.deletedAt) return err(new RuleError("attachment.deleted", "Bu dosya silinmiş."));
+    return ok(found);
   }
 }

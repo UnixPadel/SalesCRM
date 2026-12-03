@@ -272,13 +272,15 @@ export interface ContactLogRepository {
 
 /** Lead dosya ekleri (`lead_attachments`). Listeler içerik taşımaz; içerik ayrı okunur. */
 export interface AttachmentRepository {
-  insert(attachment: Attachment, contentBase64: string): Promise<void>;
+  insert(attachment: Attachment, contentBase64: string, thumbBase64: string | null): Promise<void>;
   findById(id: string): Promise<Attachment | undefined>;
   /** Lead'in ekleri (silinenler dahil), en yeni önce. */
   listByLead(leadId: string): Promise<Attachment[]>;
   /** Silinmemiş ekin içeriği (base64); yoksa ya da silindiyse undefined. */
   content(id: string): Promise<string | undefined>;
-  /** Yumuşak silme: neden yazılır, içerik boşaltılır. */
+  /** Silinmemiş ekin küçük kopyası (JPEG, base64); yoksa undefined. */
+  thumb(id: string): Promise<string | undefined>;
+  /** Yumuşak silme: neden yazılır, içerik ve küçük kopya boşaltılır. */
   markDeleted(id: string, by: string, reason: string, at: Date): Promise<void>;
 }
 

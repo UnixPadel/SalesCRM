@@ -61,6 +61,7 @@ export interface MemoryState {
   /** Dosya ekleri ve içerikleri (id → base64). */
   attachments: Attachment[];
   attachmentContents: Record<string, string>;
+  attachmentThumbs: Record<string, string>;
   outbox: OutboxRow[];
   territories: TerritoryRule[];
   lostReasons: string[];
@@ -81,6 +82,7 @@ export const emptyState = (): MemoryState => ({
   contactLogs: [],
   attachments: [],
   attachmentContents: {},
+  attachmentThumbs: {},
   outbox: [],
   territories: [],
   lostReasons: ["price_too_high", "competitor", "no_response", "unqualified"],
@@ -624,10 +626,11 @@ function reposFor(s: MemoryState): Repositories {
   };
   const lostReasons: LostReasonSource = { activeCodes: async () => [...s.lostReasons] };
   const attachments: AttachmentRepository = {
-    async insert(a, contentBase64) {
+    async insert(a, contentBase64, thumbBase64) {
       if (s.attachments.some((x) => x.id === a.id)) throw new Error("duplicate attachment id");
       s.attachments.push({ ...a });
       s.attachmentContents[a.id] = contentBase64;
+      if (thumbBase64) s.attachmentThumbs[a.id] = thumbBase64;
     },
     async findById(id) {
       const a = s.attachments.find((x) => x.id === id);
@@ -642,13 +645,18 @@ function reposFor(s: MemoryState): Repositories {
     async content(id) {
       return s.attachmentContents[id];
     },
+    async thumb(id) {
+      return s.attachmentThumbs[id];
+    },
     async markDeleted(id, by, reason, at) {
       const a = s.attachments.find((x) => x.id === id);
       if (!a) return;
       a.deletedAt = at;
       a.deletedBy = by;
       a.deleteReason = reason;
+      a.hasThumb = false;
       delete s.attachmentContents[id];
+      delete s.attachmentThumbs[id];
     },
   };
   const products: ProductCatalogRepository = {

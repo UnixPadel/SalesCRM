@@ -33,6 +33,30 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-03",
+    date: "2026-12-03",
+    items: {
+      tr: [
+        {
+          title: "Görseller küçültülerek yüklenir",
+          text: "Eklediğiniz görseller yüklenirken küçültülür, dosya uzantısı değişebilir ve lead sayfası daha hızlı açılır.",
+        },
+      ],
+      en: [
+        {
+          title: "Images are shrunk on upload",
+          text: "Images you add are made smaller, their file extension may change, and lead pages open faster.",
+        },
+      ],
+      ar: [
+        {
+          title: "تصغير الصور عند الرفع",
+          text: "تُصغَّر الصور التي تضيفها عند رفعها، وقد يتغيّر امتداد الملف، وتُفتح صفحة العميل أسرع.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-02-4",
     date: "2026-12-02",
     items: {

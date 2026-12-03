@@ -15,6 +15,8 @@ export interface Attachment {
   fileName: string;
   mimeType: string;
   sizeBytes: number;
+  /** Listede gösterilen küçük kopyası var (yalnız görseller; 2026-12-03 öncesi eklerde yok). */
+  hasThumb: boolean;
   uploadedBy: string;
   uploadedAt: Date;
   deletedAt: Date | null;
@@ -26,6 +28,8 @@ export interface Attachment {
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 /** Bir lead'deki silinmemiş ek sayısı üst sınırı (2026-11-24: her temas ve aşama penceresi dosya istediği için 50 → 200). */
 export const ATTACHMENT_MAX_PER_LEAD = 200;
+/** Küçük kopyanın (JPEG) üst sınırı. */
+export const ATTACHMENT_THUMB_MAX_BYTES = 30 * 1024;
 export const ATTACHMENT_NAME_MAX = 200;
 export const ATTACHMENT_REASON_MIN = 3;
 export const ATTACHMENT_REASON_MAX = 500;
@@ -103,6 +107,16 @@ export function validateUpload(rawName: unknown, contentBase64: unknown): Result
     );
   }
   return ok({ fileName, mimeType, sizeBytes: size });
+}
+
+/**
+ * İstemcinin ürettiği küçük kopya (JPEG, base64). Geçersizse null: küçük kopya olmadan da dosya eklenir. JPEG'in ilk üç
+ * baytı (FF D8 FF) base64'te "/9j/" ile başlar.
+ */
+export function cleanThumb(raw: unknown): string | null {
+  if (typeof raw !== "string" || !raw.startsWith("/9j/")) return null;
+  if (raw.length > Math.ceil(ATTACHMENT_THUMB_MAX_BYTES / 3) * 4) return null;
+  return base64Size(raw) === null ? null : raw;
 }
 
 /** Silme nedeni zorunludur. */

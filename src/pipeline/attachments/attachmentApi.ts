@@ -1,5 +1,6 @@
 import type { AttachmentDto, AttachmentRulesDto } from "../../modules/sales-pipeline/api/dto.attachment";
 import { call } from "../api";
+import { shrinkImage } from "./imageShrink";
 import { extensionOf } from "./viewerKind";
 
 const enc = encodeURIComponent;
@@ -15,15 +16,21 @@ export const fileToBase64 = (file: Blob): Promise<string> =>
 
 export const attachmentApi = {
   list: (leadId: string) => call<AttachmentDto[]>("GET", `/leads/${enc(leadId)}/attachments`),
-  upload: async (leadId: string, file: File, activityId?: string | null) =>
-    call<AttachmentDto>("POST", `/leads/${enc(leadId)}/attachments`, {
+  /** Görseller yüklenmeden önce küçültülür (`imageShrink`); seçim anında değil, hemen Kaydet'e basılsa da kaybolmasın. */
+  upload: async (leadId: string, picked: File, activityId?: string | null) => {
+    const { file, thumb } = await shrinkImage(picked);
+    return call<AttachmentDto>("POST", `/leads/${enc(leadId)}/attachments`, {
       fileName: file.name,
       contentBase64: await fileToBase64(file),
+      thumbBase64: thumb && (await fileToBase64(thumb)),
       activityId: activityId ?? null,
-    }),
+    });
+  },
   remove: (id: string, reason: string) => call<AttachmentDto>("DELETE", `/attachments/${enc(id)}`, { reason }),
   /** İndirme / önizleme adresi (oturum çereziyle). */
   url: (id: string) => `/api/pipeline/attachments/${enc(id)}/content`,
+  /** Listedeki küçük resmin adresi; küçük kopyası olmayan (eski) görselde dosyanın kendisi. */
+  thumbUrl: (a: AttachmentDto) => `/api/pipeline/attachments/${enc(a.id)}/${a.hasThumb ? "thumb" : "content"}`,
 };
 
 /** Dosyaları sırayla yükler; yüklenemeyenlerin adını döner. */

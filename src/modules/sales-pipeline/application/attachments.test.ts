@@ -57,6 +57,23 @@ describe("AddAttachment", () => {
     expect(content.attachment.fileName).toBe("teklif.pdf");
   });
 
+  it("küçük kopya yalnız görselde saklanır; silinince okunamaz, başkası göremez", async () => {
+    const thumbBase64 = Buffer.from([0xff, 0xd8, 0xff, 1, 2, 3]).toString("base64");
+    const lead = await newLead();
+    const pdf = unwrap(await add(lead.id, REP, { thumbBase64 }));
+    expect(pdf.hasThumb).toBe(false);
+    expect(errCode(await sp.attachments.thumb(pdf.id, REP))).toBe("not_found");
+    const img = unwrap(await add(lead.id, REP, { fileName: "a.png", thumbBase64 }));
+    expect(img.hasThumb).toBe(true);
+    expect(unwrap(await sp.attachments.thumb(img.id, REP))).toBe(thumbBase64);
+    expect(errCode(await sp.attachments.thumb(img.id, REP2))).toBe("lead.forbidden");
+    expect(errCode(await sp.attachments.check(img.id, REP))).toBe("ok");
+    expect(errCode(await sp.attachments.check(img.id, REP2))).toBe("lead.forbidden");
+    expect(unwrap(await del(img.id, REP, "gereksiz")).hasThumb).toBe(false);
+    expect(errCode(await sp.attachments.thumb(img.id, REP))).toBe("attachment.deleted");
+    expect(errCode(await sp.attachments.check(img.id, REP))).toBe("attachment.deleted");
+  });
+
   it("görüşmeye bağlanır: aktivite o lead'e ait olmalı", async () => {
     const lead = await newLead();
     const other = await newLead();
