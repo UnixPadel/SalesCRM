@@ -233,7 +233,7 @@ export function useStageMove(
             void confirm(body).then((ok) => {
               if (!ok || lead.customerStatus === status) return;
               contactApi
-                .setStatus(lead.id, status)
+                .setStatus(lead.id, status, { applyStage: false })
                 .then(onChanged)
                 .catch((e) => toast(errText(e), { bad: true }));
             });

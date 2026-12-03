@@ -19,6 +19,7 @@ export const AR_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "err.contact.stage_not_allowed": "لا يمكن الانتقال إلى هذه المرحلة بهذه النتيجة.",
   "err.contact.undo_expired": "انتهت مهلة التراجع.",
   "err.contact.reopen_logged": "سجل التواصل لا يُعاد فتحه؛ تراجع عنه أو احذفه.",
+  "err.status.page_outdated": "الصفحة قديمة ولم تُحفظ الحالة. حدّث الصفحة (F5).",
   "err.lead.customer_status": "حالة العميل غير موجودة في القائمة.",
   "err.warning.code": "رمز تحذير غير معروف.",
   "err.undo.stale": "تغيّرت المرحلة مرة أخرى بعد هذا السجل؛ لم يُتراجع عن المرحلة.",

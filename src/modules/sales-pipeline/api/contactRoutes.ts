@@ -111,7 +111,7 @@ export function registerContactRoutes(r: Router, deps: ContactRouteDeps): void {
         leadId: String(req.params["id"]),
         status: b.status ?? null,
         actor: a,
-        applyStageRule: b.applyStage === true,
+        applyStageRule: typeof b.applyStage === "boolean" ? b.applyStage : "unspecified",
         contact:
           b.contact && typeof b.contact === "object"
             ? {

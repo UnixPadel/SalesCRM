@@ -140,7 +140,9 @@ export function ExcelImportDialog({
       calls.push(["fields", () => pipelineApi.update(l.id, patch.fields as UpdateLeadBody)]);
     if (Object.keys(patch.contact).length)
       calls.push(["contact", () => pipelineApi.updateContact(l.id, patch.contact)]);
-    if (patch.status !== undefined) calls.push(["status", () => contactApi.setStatus(l.id, patch.status ?? null)]);
+    // Excel durumu yazar, aşama üretmez (D10).
+    if (patch.status !== undefined)
+      calls.push(["status", () => contactApi.setStatus(l.id, patch.status ?? null, { applyStage: false })]);
     if (patch.owner !== undefined)
       calls.push(["owner", () => pipelineApi.assign(l.id, { toUserId: patch.owner ?? null })]);
     const errors: string[] = [];

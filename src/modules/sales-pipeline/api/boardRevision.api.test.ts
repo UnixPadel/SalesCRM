@@ -80,7 +80,7 @@ describe("pano revizyonu", () => {
     expect(r.body.lead.currentStage).toBe("CONTACTED");
   });
 
-  it("PUT customer-status: applyStage ile Üzerinde çalışılıyor (temas yoksa 422); bayraksız aşamaya dokunmaz", async () => {
+  it("PUT customer-status: applyStage ile Üzerinde çalışılıyor (temas yoksa 422); applyStage: false aşamaya dokunmaz", async () => {
     const id = await newLead("durum@y.co");
     const noContact = await call<ApiErrorDto>("rep1", "PUT", `/leads/${id}/customer-status`, {
       status: "interested",
@@ -97,12 +97,54 @@ describe("pano revizyonu", () => {
     expect(moved.body).toMatchObject({ currentStage: "QUALIFIED", customerStatus: "interested" });
     expect(moved.body.stageChange).toMatchObject({ from: "NEW", to: "QUALIFIED" });
 
-    // Excel içe aktarma bayrak göndermez: durum aşama üretmez (D10).
+    // Excel içe aktarma `false` gönderir: durum aşama üretmez (D10).
     const other = await newLead("excel@y.co");
     const plain = await call<CustomerStatusResultDto>("rep1", "PUT", `/leads/${other}/customer-status`, {
       status: "buyer_ready",
+      applyStage: false,
     });
     expect(plain.body).toMatchObject({ currentStage: "NEW", customerStatus: "buyer_ready", stageChange: null });
+  });
+
+  it("PUT customer-status: applyStage yoksa (eski ekran) taşıyacak durum yazılmaz; taşımayan durum yazılır", async () => {
+    const id = await newLead("eski@y.co");
+    await call("rep1", "POST", `/leads/${id}/contacts`, { type: "whatsapp", outcome: "awaiting_reply" });
+    for (const status of ["interested", "project_phase", "collecting_prices", "buyer_ready"]) {
+      const old = await call<ApiErrorDto>("rep1", "PUT", `/leads/${id}/customer-status`, { status });
+      expect([old.status, old.body.code]).toEqual([422, "status.page_outdated"]);
+      // Eski ekranın sözlüğünde kod yok: sunucu metni görünür.
+      expect(JSON.stringify(old.body)).toContain("Sayfayı yenileyin (F5)");
+    }
+    const { lead } = (await call<{ lead: LeadDto }>("rep1", "GET", `/leads/${id}`)).body;
+    expect(lead).toMatchObject({ currentStage: "CONTACTED", customerStatus: null });
+
+    for (const status of ["not_interested", null]) {
+      const ok = await call<CustomerStatusResultDto>("rep1", "PUT", `/leads/${id}/customer-status`, { status });
+      expect([ok.status, ok.body.customerStatus, ok.body.currentStage]).toEqual([200, status, "CONTACTED"]);
+    }
+
+    // Lead zaten Üzerinde çalışılıyor'daysa taşınacak yer yok: eski ekran da yazar.
+    const move = { status: "interested", applyStage: true };
+    await call("rep1", "PUT", `/leads/${id}/customer-status`, move);
+    const ahead = await call<CustomerStatusResultDto>("rep1", "PUT", `/leads/${id}/customer-status`, {
+      status: "project_phase",
+    });
+    expect(ahead.body).toMatchObject({ currentStage: "QUALIFIED", customerStatus: "project_phase", stageChange: null });
+  });
+
+  it("Geri al: aşama döner, önceki olumlu durum applyStage: false ile yazılır ve lead yeniden taşınmaz", async () => {
+    const id = await newLead("geri@y.co");
+    await call("rep1", "POST", `/leads/${id}/contacts`, { type: "whatsapp", outcome: "awaiting_reply" });
+    const put = (status: string, applyStage: boolean) =>
+      call<CustomerStatusResultDto>("rep1", "PUT", `/leads/${id}/customer-status`, { status, applyStage });
+    await put("interested", false);
+    expect((await put("project_phase", true)).body.currentStage).toBe("QUALIFIED");
+    expect((await call("rep1", "POST", `/leads/${id}/undo`)).status).toBe(200);
+    expect((await put("interested", false)).body).toMatchObject({
+      currentStage: "CONTACTED",
+      customerStatus: "interested",
+      stageChange: null,
+    });
   });
 
   it("GET /board: katlama bilgisi; old=1 ile uygulanmaz", async () => {

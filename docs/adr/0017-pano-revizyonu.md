@@ -46,6 +46,10 @@ gösterdi), Hot lead (teklif verildi), Won, Lost. Bugüne kadar:
    kapısı (temas kaydı yoksa kanal ve zaman) aynen geçerli.
    *Ek (2026-12-02):* form tablosu ("mail atıldı"), Excel aktarımı/eşitlemesi ve tamamlanan iş de ilk temas sayılır.
    Kural öncesi lead'leri `scripts/fix-board-stages.ts` bir kez taşır (durumu boş olanlar; sinyalsiz, geri alınabilir).
+   *Ek (2026-12-03):* arayüz `applyStage`'i her istekte açıkça gönderir (`true` / `false`). Alan yoksa ekran eski
+   sürümdür: durum lead'i taşıyacaksa hiçbir şey yazılmaz, `status.page_outdated` ("Sayfayı yenileyin") döner. Sunucu
+   kendiliğinden taşımaz, çünkü Excel içe aktarma aynı ucu kullanır (madde 4). Kural öncesi olumlu durumlu 38 lead aynı
+   gün yönetim kararıyla, reklam sinyaliyle taşındı (34 Working on it, 4 Contacted; madde 4'e tek seferlik istisna).
 4. **İçe aktarma ve Excel eşitlemesi müşteri durumunda muaf (D10 korunur; K7).** Bayrak vermezler; durum orada aşama
    üretmez. Geriye
    dönük toplu taşıma yapılmaz. Olumlu durumlu ama geride kalan lead `status_stage_conflict` uyarısı verir; yönetici

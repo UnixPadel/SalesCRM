@@ -21,12 +21,16 @@ import { loadActionableLead } from "./visibility";
  * Pano kuralı (2026-12-01, ADR-0017): `applyStageRule` verilirse (arayüz isteği) olumlu durum lead'i
  * `stageForStatus` hedefine ileri taşır; aşama `ChangeLeadStage` ile değişir (platform olayları, 10 dakikalık "Geri al",
  * aşama kapısı). İçe aktarma ve Excel eşitlemesi bayrağı vermez: durum orada aşama üretmez (D10).
+ *
+ * `"unspecified"` (2026-12-03): istek kuralı söylemiyor, yani ekran eski sürümle açık kalmış. Durum lead'i ileri
+ * taşıyacaksa hiçbir şey yazılmaz, `status.page_outdated` döner; aksi hâlde durum yalnız kaydedilirdi ve lead sessizce
+ * geride kalırdı.
  */
 export interface SetCustomerStatusInput {
   leadId: string;
   status: unknown;
   actor: Actor;
-  applyStageRule?: boolean;
+  applyStageRule?: boolean | "unspecified";
   /** Aşama kapısı: lead'in hiç temas kaydı yoksa geçiş için kanal ve zaman. */
   contact?: StageContactInput | null;
 }
@@ -59,6 +63,16 @@ export class SetCustomerStatus {
       const before = await uow.run((repos) => loadActionableLead(repos, input.leadId, input.actor));
       if (!before.ok) return before;
       const target = before.value.customerStatus === status ? null : stageForStatus(status, before.value.currentStage);
+      if (target && input.applyStageRule === "unspecified") {
+        return err(
+          // Eski ekranın sözlüğünde bu kod yok, bu metin olduğu gibi görünür: iki dilde.
+          new RuleError(
+            "status.page_outdated",
+            "Sayfa eski sürümde, durum kaydedilmedi. Sayfayı yenileyin (F5). / Outdated page, status not saved. Refresh the page (F5).",
+            { leadId: input.leadId },
+          ),
+        );
+      }
       if (target) {
         const changed = await this.stages.change.execute({
           leadId: input.leadId,

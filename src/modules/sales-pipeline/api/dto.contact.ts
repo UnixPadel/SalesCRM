@@ -95,10 +95,11 @@ export interface DeleteContactLogResultDto {
 export interface CustomerStatusBody {
   status: string | null;
   /**
-   * Pano kuralı (2026-12-01): olumlu durum lead'i "Üzerinde çalışılıyor"a taşır. Yalnız arayüz gönderir; Excel içe
-   * aktarma göndermez (durum orada aşama üretmez, D10).
+   * Pano kuralı (2026-12-01): `true` ise olumlu durum lead'i "Üzerinde çalışılıyor"a taşır; Excel içe aktarma, "Geri al"
+   * ve aşama penceresi `false` gönderir (durum orada aşama üretmez, D10). Alan hiç yoksa ekran eski sürümdür: durum
+   * lead'i taşıyacaksa `status.page_outdated` döner (2026-12-03).
    */
-  applyStage?: boolean;
+  applyStage: boolean;
   /** Aşama kapısı: lead'in temas kaydı yoksa kanal ve ISO zaman (`stage.contact_required`). */
   contact?: { type: ActivityTypeDto; occurredAt?: string | null } | null;
 }

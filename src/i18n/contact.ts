@@ -44,6 +44,10 @@ export const CONTACT_DICT = {
     "Temas kaydı yeniden açılmaz; geri alın ya da silin.",
     "A logged contact cannot be reopened; undo or delete it.",
   ],
+  "err.status.page_outdated": [
+    "Sayfa eski sürümde, durum kaydedilmedi. Sayfayı yenileyin (F5).",
+    "This page is outdated, the status was not saved. Refresh the page (F5).",
+  ],
   "err.lead.customer_status": ["Müşteri durumu listede yok.", "This customer status is not in the list."],
   "err.warning.code": ["Bilinmeyen uyarı kodu.", "Unknown warning code."],
   "err.undo.stale": [

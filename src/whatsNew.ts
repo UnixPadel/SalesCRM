@@ -33,6 +33,30 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-03-2",
+    date: "2026-12-03",
+    items: {
+      tr: [
+        {
+          title: "Eski sayfa artık uyarır",
+          text: 'Müşteri durumu seçerken "Sayfayı yenileyin" uyarısı çıkarsa F5\'e basıp durumu yeniden seçin.',
+        },
+      ],
+      en: [
+        {
+          title: "Outdated pages now warn you",
+          text: 'If you see "Refresh the page" when choosing a customer status, press F5 and choose the status again.',
+        },
+      ],
+      ar: [
+        {
+          title: "الصفحة القديمة تنبّهك الآن",
+          text: "إذا ظهر تنبيه «حدّث الصفحة» عند اختيار حالة العميل فاضغط F5 ثم اختر الحالة مرة أخرى.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-03",
     date: "2026-12-03",
     items: {

@@ -62,7 +62,7 @@ export function useStatusChange(
               run: () =>
                 pipelineApi
                   .undo(lead.id)
-                  .then(() => contactApi.setStatus(lead.id, before))
+                  .then(() => contactApi.setStatus(lead.id, before, { applyStage: false }))
                   .then((l) => {
                     toast(t("stage.undone"));
                     onSaved(l);
