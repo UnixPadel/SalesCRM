@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { onTabKey } from "../components/tabKeys";
 import { Button, Empty, Icon, Skeleton } from "../components/ui";
 import { useLang } from "../i18n";
 import type { ActivityTypeDto, TodayDto, TodayItemDto } from "../modules/sales-pipeline/api/dto";
@@ -30,7 +31,11 @@ export function ActivitiesPage({ params }: { params: URLSearchParams }) {
               key={k}
               type="button"
               role="tab"
+              id={`today-tab-${k}`}
               aria-selected={tab === k}
+              aria-controls="today-panel"
+              tabIndex={tab === k ? 0 : -1}
+              onKeyDown={onTabKey}
               className={"tab" + (tab === k ? " on" : "")}
               onClick={() =>
                 setHashParams("activities", new URLSearchParams(k === "history" ? "tab=history" : ""), true)
@@ -41,7 +46,9 @@ export function ActivitiesPage({ params }: { params: URLSearchParams }) {
           ))}
         </div>
       </div>
-      {tab === "history" ? <ContactHistory /> : <TodoList />}
+      <div id="today-panel" className="today-panel" role="tabpanel" aria-labelledby={`today-tab-${tab}`}>
+        {tab === "history" ? <ContactHistory /> : <TodoList />}
+      </div>
     </section>
   );
 }

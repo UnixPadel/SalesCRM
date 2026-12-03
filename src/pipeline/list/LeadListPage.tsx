@@ -278,7 +278,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
     shown,
     serverFiltered: [...new URLSearchParams(serverKey).keys()].some((k) => k !== "limit"),
   };
-  const size = Number(params.get("size")) || 200;
+  const size = Number(params.get("size")) || 100;
   const pages = Math.max(1, Math.ceil(shown.length / size));
   const page = Math.min(pages, Math.max(1, Number(params.get("page")) || 1));
   const pageRows = shown.slice((page - 1) * size, page * size);

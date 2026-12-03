@@ -15,9 +15,6 @@
     --hit-sm: 40px;
     --hit-md: 44px;
   }
-  .afchip {
-    min-block-size: var(--hit-sm);
-  }
   .ll-pen {
     inline-size: var(--hit-sm);
     block-size: var(--hit-sm);
@@ -156,9 +153,8 @@
   .nav-link span.lbl {
     display: block;
     max-inline-size: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-align: center;
+    white-space: normal;
   }
   .nav-link::after {
     inset-block: 0 auto;
@@ -347,6 +343,9 @@
     border: 1px solid var(--border);
     border-radius: var(--r-2);
     background: var(--surface-1);
+    /* Ekranda olmayan kartlar çizilmez; boyu ilk çizime kadar tahmindir. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 148px;
   }
   .ll-card:active {
     background: var(--surface-2);
@@ -377,7 +376,7 @@
   }
   .ll-card-name:focus-visible::after {
     outline: 3px solid var(--focus);
-    outline-offset: 2px;
+    outline-offset: -3px;
   }
   .ll-card .hot {
     color: var(--warn-ink);
@@ -562,10 +561,49 @@
   }
 }
 
+/* "Hareketi azalt": kayma ve büyüme durur; belirme ve renk geçişleri kalır, yükleniyor simgesi dönmeye devam eder. */
 @media (prefers-reduced-motion: reduce) {
-  dialog.modal[open],
-  .gsearch-box {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-property:
+      opacity, color, background-color, border-color, box-shadow, outline-color, fill, stroke !important;
+  }
+  .skel {
     animation: none;
-    transition: none;
+  }
+  @keyframes modal-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* Kişiler: e-posta ve telefon bağlantısı dokunmatikte 44 px; satır boyu değişmez. */
+@media (pointer: coarse) {
+  .people-page td.mono a {
+    display: inline-block;
+    padding-block: 14px;
+    margin-block: -14px;
+  }
+}
+@media (max-width: 400px) {
+  .adm-head-end,
+  .adm-head-end .btn {
+    max-inline-size: 100%;
+  }
+  .adm-head-end .btn {
+    white-space: normal;
   }
 }

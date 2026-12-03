@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { onTabKey } from "../../components/tabKeys";
 import { Empty, Icon, Skeleton } from "../../components/ui";
 import { useLang } from "../../i18n";
 import { setHashParams } from "../../router";
@@ -111,7 +112,9 @@ function AdminTabs({
       id={`adm-tab-${k}`}
       aria-selected={selected}
       aria-controls="adm-panel"
+      tabIndex={selected ? 0 : -1}
       className={className}
+      onKeyDown={onTabKey}
       onClick={() => go(k)}
     >
       {label}
@@ -136,7 +139,9 @@ function AdminTabs({
               id="adm-tab-tech"
               aria-selected={isTech(tab)}
               aria-controls="adm-panel"
+              tabIndex={isTech(tab) ? 0 : -1}
               className="tab adm-tab-tech"
+              onKeyDown={onTabKey}
               onClick={() => !isTech(tab) && go("health")}
             >
               <Icon name="settings" size={15} /> {t("admin.tab.technical")}

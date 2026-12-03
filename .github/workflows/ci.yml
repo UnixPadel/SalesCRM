@@ -38,6 +38,9 @@ jobs:
       - name: Secret scan (secretlint)
         run: npm run secrets
 
+      - name: Contrast (WCAG AA)
+        run: npm run contrast
+
       - name: Tests (vitest)
         run: npm run test
 

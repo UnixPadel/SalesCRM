@@ -1,4 +1,5 @@
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef } from "react";
+import { onTabKey } from "../../components/tabKeys";
 import { useLang } from "../../i18n";
 
 export type ReportTab = "team" | "summary" | "stage" | "response" | "lostCheck" | "logs" | "mail";
@@ -30,30 +31,6 @@ export function ReportTabs({
     on?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [tab]);
 
-  const onKey = (e: KeyboardEvent<HTMLButtonElement>, list: ReportTab[], i: number) => {
-    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
-    const last = list.length - 1;
-    const next =
-      e.key === "Home"
-        ? 0
-        : e.key === "End"
-          ? last
-          : e.key === (rtl ? "ArrowLeft" : "ArrowRight")
-            ? i === last
-              ? 0
-              : i + 1
-            : e.key === (rtl ? "ArrowRight" : "ArrowLeft")
-              ? i === 0
-                ? last
-                : i - 1
-              : null;
-    if (next === null) return;
-    e.preventDefault();
-    const k = list[next]!;
-    onPick(k);
-    document.getElementById(reportTabId(k))?.focus();
-  };
-
   return (
     <div className="report-tabs" ref={root}>
       {groups.map((g) => (
@@ -82,7 +59,7 @@ export function ReportTabs({
                 tabIndex={tab === k || (!g.tabs.includes(tab) && i === 0) ? 0 : -1}
                 className={"tab" + (tab === k ? " on" : "")}
                 onClick={() => onPick(k)}
-                onKeyDown={(e) => onKey(e, g.tabs, i)}
+                onKeyDown={onTabKey}
               >
                 {t(`reports.tab.${k}`)}
               </button>

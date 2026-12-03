@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { localeOf, useLang } from "../i18n";
-import { latestWhatsNewFor, whatsNewFor } from "../whatsNew";
+import { useCrm } from "../state/CrmContext";
+import type { WhatsNewRelease } from "../whatsNew";
 import { Button, Modal } from "./ui";
 
 /** Bu tarayıcıda en son görülen notun kimliği. */
@@ -26,28 +27,52 @@ const markSeen = (latest: string | null) => {
  * (yönetici ya da görüntüleyici) yalnız yöneticilere yazılan notları da görür; satışçıda o notlar pencereyi açmaz.
  */
 export function useWhatsNew(manager: boolean) {
-  const latest = latestWhatsNewFor(manager);
-  // Kimlikler sıralıdır: aynı tarayıcıda önce yönetici daha yeni bir notu gördüyse satışçıya eski not yeniden açılmaz.
-  const [open, setOpen] = useState(() => {
-    const seen = readSeen();
-    return latest !== null && (seen === null || seen < latest);
-  });
+  const { toast } = useCrm();
+  const { t } = useLang();
+  const [open, setOpen] = useState(false);
+  const [releases, setReleases] = useState<readonly WhatsNewRelease[] | null>(null);
+  // Notlar ayrı dosyadır; ilk çizimden sonra iner.
+  const load = useCallback(async () => {
+    const { whatsNewFor } = await import("../whatsNew");
+    const list = whatsNewFor(manager);
+    setReleases(list);
+    return list;
+  }, [manager]);
+  useEffect(() => {
+    load().then(
+      ([latest]) => {
+        // Kimlikler sıralıdır: aynı tarayıcıda önce yönetici daha yeni bir notu gördüyse satışçıya eski not yeniden
+        // açılmaz.
+        const seen = readSeen();
+        if (latest && (seen === null || seen < latest.id)) setOpen(true);
+      },
+      () => undefined,
+    );
+  }, [load]);
   return {
     open,
-    show: () => setOpen(true),
+    releases,
+    show: () => {
+      setOpen(true);
+      if (!releases)
+        load().catch(() => {
+          setOpen(false);
+          toast(t("err.network"), { bad: true });
+        });
+    },
     close: () => {
-      markSeen(latest);
+      markSeen(releases?.[0]?.id ?? null);
       setOpen(false);
     },
   };
 }
 
 /** "Neler yeni" penceresi: en yeni güncelleme açık, öncekiler altta katlı. */
-export function WhatsNewDialog({ manager, onClose }: { manager: boolean; onClose: () => void }) {
+export function WhatsNewDialog({ releases, onClose }: { releases: readonly WhatsNewRelease[]; onClose: () => void }) {
   const { t, lang } = useLang();
   const day = (d: string) =>
     new Date(`${d}T12:00:00Z`).toLocaleDateString(localeOf(lang), { day: "numeric", month: "long", year: "numeric" });
-  const [latest, ...older] = whatsNewFor(manager);
+  const [latest, ...older] = releases;
   if (!latest) return null;
   return (
     <Modal

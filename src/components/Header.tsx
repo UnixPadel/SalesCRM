@@ -111,7 +111,7 @@ export function Header({ route, onNewLead }: { route: Route; onNewLead: () => vo
           onWhatsNew={whatsNew.show}
         />
       </div>
-      {whatsNew.open && <WhatsNewDialog manager={manager} onClose={whatsNew.close} />}
+      {whatsNew.open && whatsNew.releases && <WhatsNewDialog releases={whatsNew.releases} onClose={whatsNew.close} />}
     </header>
   );
 }

@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import {
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useId,
+  useRef,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
 import type { Currency } from "../domain/types";
 import { useLang } from "../i18n";
 import { activeLang, activeLocale } from "../i18n/lang";
@@ -319,6 +327,13 @@ export function Modal({
 
 /* ---------------- form field: label above, inline error below ---------------- */
 
+/** Hatalı alan ekran okuyucuya da hatalı görünür; `aria-invalid` elle verilmişse ona dokunulmaz. */
+function markInvalid(child: ReactNode, invalid: boolean): ReactNode {
+  if (!invalid || !isValidElement<{ "aria-invalid"?: unknown }>(child)) return child;
+  if (child.type !== "input" && child.type !== "select" && child.type !== "textarea") return child;
+  return child.props["aria-invalid"] === undefined ? cloneElement(child, { "aria-invalid": true }) : child;
+}
+
 export function Field({
   label,
   children,
@@ -341,7 +356,7 @@ export function Field({
         {label}
         {badge && <span className="field-badge no-cap">{badge}</span>}
       </span>
-      {children}
+      {markInvalid(children, !!error)}
       {error ? (
         <span className="field-err" id={errorId} role="alert">
           <Icon name="warn" size={14} /> {error}
@@ -378,56 +393,4 @@ export function Empty({
 
 export function Skeleton({ h = 16, w = "100%" }: { h?: number; w?: number | string }) {
   return <span className="skel" style={{ blockSize: h, inlineSize: w }} aria-hidden="true" />;
-}
-
-/* ---------------- zone: a collapsible, colour-coded region of a page/drawer ---------------- */
-
-export type ZoneTone = "slate" | "green" | "blue" | "amber" | "red";
-/**
- * Each zone has its own tone (left bar + icon chip + tinted header) so neighbouring
- * regions read as different things at a glance. Built on <details>, so it collapses natively.
- */
-export function Zone({
-  tone,
-  icon,
-  title,
-  count,
-  meta,
-  extra,
-  defaultOpen = true,
-  id,
-  children,
-}: {
-  tone: ZoneTone;
-  icon: string;
-  title: string;
-  count?: number;
-  meta?: ReactNode;
-  /** Controls rendered inside the header (they stop the click from toggling the zone). */
-  extra?: ReactNode;
-  defaultOpen?: boolean;
-  id?: string;
-  children: ReactNode;
-}) {
-  return (
-    <details className="zone" data-tone={tone} open={defaultOpen} id={id}>
-      <summary className="zone-h">
-        <span className="zone-ic" aria-hidden="true">
-          <Icon name={icon} size={18} />
-        </span>
-        <span className="zone-t">
-          {title}
-          {count != null && <span className="count">{count}</span>}
-        </span>
-        {meta && <span className="zone-m">{meta}</span>}
-        {extra && (
-          <span className="zone-x" onClick={(e) => e.preventDefault()}>
-            {extra}
-          </span>
-        )}
-        <Icon name="chevron" size={16} className="zone-chev" />
-      </summary>
-      <div className="zone-b">{children}</div>
-    </details>
-  );
 }

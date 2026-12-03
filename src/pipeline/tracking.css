@@ -1423,6 +1423,11 @@
   padding: var(--s-4) var(--s-5) var(--s-6);
   overflow: auto;
 }
+.today-panel {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
 .today-page .agroups {
   padding-inline: 0;
 }

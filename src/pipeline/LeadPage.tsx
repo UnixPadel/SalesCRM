@@ -33,7 +33,7 @@ import { useLogContact } from "./contact/useLogContact";
  * Lead detayı (Faz 7g, iş emri §5.2): tek birincil eylem "Temas kaydet"; aşama ikincil menüde. Solda iletişim, temas
  * özeti, müşteri durumu, ürünler, form cevapları; sağda planlı işler ve zaman çizelgesi (aşamalar + temaslar).
  */
-export function LeadPage({ id }: { id: string }) {
+export function LeadPage({ id, onName }: { id: string; onName: (name: string | null) => void }) {
   const { t } = useLang();
   const { toast, user, isAdmin, isViewer } = useCrm();
   const { ref, stageName, reasonName } = useReference();
@@ -43,6 +43,13 @@ export function LeadPage({ id }: { id: string }) {
   const now = useNow(1000);
   const attachments = useAttachments(id);
   const reloadAttachments = attachments.reload;
+
+  // Lead adı sekme başlığına ve sayfa duyurusuna gider (App.tsx); sayfadan çıkınca silinir.
+  const name = detail?.lead.fullName ?? null;
+  useEffect(() => {
+    onName(name);
+    return () => onName(null);
+  }, [name, onName]);
 
   const onChanged = useCallback(
     (lead: LeadDto) => {

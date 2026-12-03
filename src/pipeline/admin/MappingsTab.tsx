@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { onTabKey } from "../../components/tabKeys";
 import { Button, Empty, Field, Modal, Skeleton } from "../../components/ui";
 import { useLang } from "../../i18n";
 import type { FieldMappingDto, FieldMappingsDto, StageMappingDto } from "../../modules/integration-settings/api/dto";
@@ -32,23 +33,29 @@ export function MappingsTab({ providers }: { providers: readonly ProviderOption[
             key={p.provider}
             type="button"
             role="tab"
+            id={`map-tab-${p.provider}`}
             aria-selected={p.provider === current.provider}
+            aria-controls="map-panel"
+            tabIndex={p.provider === current.provider ? 0 : -1}
             className="tab"
+            onKeyDown={onTabKey}
             onClick={() => setProvider(p.provider)}
           >
             {providerName(p.provider)}
           </button>
         ))}
       </div>
-      {current.hasOutbound ? (
-        <StageMappings key={`s:${current.provider}`} provider={current.provider} />
-      ) : (
-        <>
-          <SectionHead title={t("map.stage.title")} />
-          <p className="muted">{t("map.stage.noOutbound")}</p>
-        </>
-      )}
-      <FieldMappings key={`f:${current.provider}`} provider={current.provider} />
+      <div id="map-panel" className="adm-stack" role="tabpanel" aria-labelledby={`map-tab-${current.provider}`}>
+        {current.hasOutbound ? (
+          <StageMappings key={`s:${current.provider}`} provider={current.provider} />
+        ) : (
+          <>
+            <SectionHead title={t("map.stage.title")} />
+            <p className="muted">{t("map.stage.noOutbound")}</p>
+          </>
+        )}
+        <FieldMappings key={`f:${current.provider}`} provider={current.provider} />
+      </div>
     </div>
   );
 }

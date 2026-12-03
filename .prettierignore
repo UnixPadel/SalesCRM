@@ -6,3 +6,4 @@ legacy/
 package-lock.json
 src/seed/leads.json
 *.md
+.claude/worktrees

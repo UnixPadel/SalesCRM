@@ -33,6 +33,42 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-03-8",
+    date: "2026-12-03",
+    items: {
+      tr: [
+        {
+          title: "Sekmede lead'in adı yazar",
+          text: "Lead sayfası açıkken tarayıcı sekmesinde lead'in adı görünür; açık sekmeleri kolayca ayırt edersiniz.",
+        },
+        {
+          title: "Lead Listesi 100 satırla açılır",
+          text: "Liste daha hızlı açılsın diye ilk sayfada 100 satır gelir; alttan 200 ya da 500 seçebilirsiniz.",
+        },
+      ],
+      en: [
+        {
+          title: "Tabs show the lead's name",
+          text: "When a lead page is open, the browser tab shows the lead's name so you can tell tabs apart.",
+        },
+        {
+          title: "Lead List opens with 100 rows",
+          text: "The list now shows 100 rows per page so it opens faster; choose 200 or 500 at the bottom.",
+        },
+      ],
+      ar: [
+        {
+          title: "اسم العميل في علامة التبويب",
+          text: "عند فتح صفحة العميل المحتمل يظهر اسمه في علامة تبويب المتصفح لتميّز الصفحات المفتوحة بسهولة.",
+        },
+        {
+          title: "القائمة تفتح بـ 100 صف",
+          text: "تعرض القائمة 100 صف في الصفحة لتفتح أسرع؛ يمكنك اختيار 200 أو 500 من الأسفل.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-03-7",
     date: "2026-12-03",
     items: {

@@ -182,7 +182,6 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
         (s.code === "QUALIFIED" && isBuyerReady(l) ? " kb-card-ready" : "")
       }
       draggable={!isViewer && (!s.isTerminal || isAdmin)}
-      tabIndex={0}
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = "move";
         e.dataTransfer.setData("text/plain", l.id);
@@ -192,12 +191,15 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
         setDragging(null);
         setOver(null);
       }}
-      onClick={() => navigate("lead", undefined, l.id)}
-      onKeyDown={(e) => e.key === "Enter" && navigate("lead", undefined, l.id)}
-      aria-label={`${l.fullName}, ${t("board.open")}`}
+      // Kartın boş yerine tıklama da lead'i açar; ad gerçek bağlantıdır (klavye, yeni sekmede açma).
+      onClick={(e) => {
+        if (!(e.target as HTMLElement).closest("a, button, select")) navigate("lead", undefined, l.id);
+      }}
     >
       {/* Kart 4 satır (Faz 7g, §5.1): ad · ürün · tek durum çipi · sorumlu ve son temas. */}
-      <div className="card-name">{l.fullName}</div>
+      <a className="card-name" href={`#/lead/${encodeURIComponent(l.id)}`} draggable={false}>
+        {l.fullName}
+      </a>
       {(() => {
         const sub =
           productLine(l.products, productNamesOf(ref?.products), 2) ||
@@ -424,9 +426,11 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
                 className="kb-stage-btn"
                 aria-current={seen === i ? "true" : undefined}
                 onClick={() =>
-                  boardRef.current
-                    ?.querySelectorAll<HTMLElement>(".kb-col")
-                    [i]?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" })
+                  boardRef.current?.querySelectorAll<HTMLElement>(".kb-col")[i]?.scrollIntoView({
+                    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+                    block: "nearest",
+                    inline: "start",
+                  })
                 }
               >
                 {splitStageName(refName(lang, "stage", s)).main}

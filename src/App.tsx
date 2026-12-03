@@ -1,19 +1,37 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Header } from "./components/Header";
+import { PageBoundary } from "./components/PageBoundary";
 import { Toasts } from "./components/Toasts";
 import { Empty, Skeleton } from "./components/ui";
+import { usePageTitle } from "./components/usePageTitle";
 import { useLang } from "./i18n";
 import { LoginPage } from "./pages/LoginPage";
-import { ActivitiesPage } from "./pipeline/ActivitiesPage";
-import { AdminPage } from "./pipeline/admin/AdminPage";
-import { LeadListPage } from "./pipeline/list/LeadListPage";
-import { KanbanPage } from "./pipeline/KanbanPage";
-import { LeadPage } from "./pipeline/LeadPage";
+import {
+  ActivitiesPage,
+  AdminPage,
+  KanbanPage,
+  LeadListPage,
+  LeadPage,
+  PeoplePage,
+  preloadPages,
+  ReportsPage,
+  whenIdle,
+} from "./pages/lazyPages";
 import { NewLeadDialog } from "./pipeline/NewLeadDialog";
-import { PeoplePage } from "./pipeline/PeoplePage";
-import { ReportsPage } from "./pipeline/ReportsPage";
-import { homeRoute, parseHash } from "./router";
+import { homeRoute, parseHash, ROUTES, type Route } from "./router";
 import { useCrm } from "./state/CrmContext";
+
+// Açılacak sayfa, oturum denetimi sürerken inmeye başlar.
+if (location.hash.replace(/^#\/?/, "")) preloadPages([parseHash().route]);
+
+const PAGE_NAME: Record<Exclude<Route, "lead">, string> = {
+  list: "nav.list",
+  pipeline: "nav.board",
+  activities: "nav.today",
+  reports: "nav.reports",
+  contacts: "nav.contacts",
+  admin: "nav.admin",
+};
 
 /**
  * Yönlendirme. Bütün sayfalar yeni satış pipeline'ından (Postgres) gelir: Gelen kutusu, lead detayı, Pano,
@@ -24,6 +42,8 @@ export default function App() {
   const { t } = useLang();
   const [{ route, q, id, params }, setLoc] = useState(parseHash);
   const [newLead, setNewLead] = useState(false);
+  const [leadName, setLeadName] = useState<string | null>(null);
+  const [moved, setMoved] = useState(false);
 
   useEffect(() => {
     const on = () => setLoc(parseHash());
@@ -33,11 +53,28 @@ export default function App() {
 
   // Adressiz açılış (yer imi, ilk giriş) rolün açılış sayfasına gider; geçmişe kayıt eklemez.
   const role = user?.role;
+  const place = `${route}/${id}`;
+  const lastPlace = useRef(place);
   useEffect(() => {
     if (!role || location.hash.replace(/^#\/?/, "")) return;
+    lastPlace.current = `${homeRoute(role)}/`; // açılış: odak taşınmaz
     history.replaceState(null, "", `#/${homeRoute(role)}`);
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   }, [role]);
+
+  // Sayfa değişince klavye odağı içeriğe geçer ve sayfa adı okunur. İlk açılışta, süzgeç değişince ve pencere açıkken
+  // odak yerinde kalır.
+  useEffect(() => {
+    if (lastPlace.current === place) return;
+    lastPlace.current = place;
+    setMoved(true);
+    if (!document.querySelector("dialog[open]")) document.getElementById("main")?.focus({ preventScroll: true });
+  }, [place]);
+  // Öbür sayfalar boş anda iner; menüden geçerken beklenmez.
+  useEffect(() => (role ? whenIdle(() => preloadPages(ROUTES)) : undefined), [role]);
+
+  const pageName = route === "lead" ? leadName : t(PAGE_NAME[route]);
+  usePageTitle(user ? (pageName ?? t("nav.list")) : null);
 
   if (!authChecked) {
     return (
@@ -65,29 +102,43 @@ export default function App() {
       >
         {t("a11y.skipToContent")}
       </a>
+      <div className="sr-only" role="status">
+        {moved ? pageName : ""}
+      </div>
       <Header route={route} onNewLead={() => setNewLead(true)} />
       <main className="page" id="main" tabIndex={-1}>
-        {route === "list" ? (
-          <LeadListPage params={params} />
-        ) : route === "lead" ? (
-          <LeadPage id={id} key={id} />
-        ) : route === "pipeline" ? (
-          <KanbanPage params={params} />
-        ) : route === "activities" ? (
-          <ActivitiesPage params={params} />
-        ) : route === "reports" ? (
-          isMarketing ? (
-            <section className="pl-page">
-              <Empty title={t("reports.denied.title")}>{t("reports.denied.body")}</Empty>
-            </section>
-          ) : (
-            <ReportsPage params={params} />
-          )
-        ) : route === "admin" ? (
-          <AdminPage params={params} />
-        ) : (
-          <PeoplePage initialQuery={q} key={q} />
-        )}
+        <PageBoundary key={route}>
+          <Suspense
+            fallback={
+              <div className="pl-page" aria-busy="true">
+                <Skeleton h={40} w={320} />
+                <Skeleton h={200} />
+              </div>
+            }
+          >
+            {route === "list" ? (
+              <LeadListPage params={params} />
+            ) : route === "lead" ? (
+              <LeadPage id={id} key={id} onName={setLeadName} />
+            ) : route === "pipeline" ? (
+              <KanbanPage params={params} />
+            ) : route === "activities" ? (
+              <ActivitiesPage params={params} />
+            ) : route === "reports" ? (
+              isMarketing ? (
+                <section className="pl-page">
+                  <Empty title={t("reports.denied.title")}>{t("reports.denied.body")}</Empty>
+                </section>
+              ) : (
+                <ReportsPage params={params} />
+              )
+            ) : route === "admin" ? (
+              <AdminPage params={params} />
+            ) : (
+              <PeoplePage initialQuery={q} key={q} />
+            )}
+          </Suspense>
+        </PageBoundary>
       </main>
 
       {newLead && <NewLeadDialog onClose={() => setNewLead(false)} />}

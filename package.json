@@ -20,7 +20,7 @@
     "secrets": "secretlint \"**/*\"",
     "secrets:vapid": "node -e \"const k=require('web-push').generateVAPIDKeys();console.log('VAPID_PUBLIC_KEY='+k.publicKey+'\\nVAPID_PRIVATE_KEY='+k.privateKey)\"",
     "secrets:key": "node -e \"console.log(require('node:crypto').randomBytes(32).toString('base64'))\"",
-    "verify": "npm run lint && npm run format:check && npm run typecheck && npm run arch && npm run secrets && npm run test",
+    "verify": "npm run lint && npm run format:check && npm run typecheck && npm run arch && npm run secrets && npm run contrast && npm run test",
     "contrast": "node scripts/contrast.mjs",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:migrate-legacy": "tsx scripts/migrate-json-to-pg.ts",
@@ -32,6 +32,9 @@
     "db:sync-excel": "tsx scripts/sync-excel.ts"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@fontsource/ibm-plex-sans-arabic": "5.3.0",
+    "compression": "1.8.2",
     "docx-preview": "0.4.1",
     "express": "5.3.0",
     "imapflow": "2.4.3",

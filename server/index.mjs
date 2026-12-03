@@ -6,6 +6,7 @@
 //    server/data/config.json (or CRM_ADMIN_PASSWORD).
 //  - /api/mail/* e-mails exchanged with a customer, read live from a mailbox
 import "./env.mjs";
+import compression from "compression";
 import express from "express";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
@@ -302,6 +303,7 @@ const team = teamDirectory();
 /* ---------------- app ---------------- */
 
 const app = express();
+app.use(compression());
 app.disable("x-powered-by");
 // Clever Cloud yük dengeleyicisi (Sōzu) istemci adresini X-Forwarded-For'un SONUNA ekler: 1 atlamaya güvenilir,
 // req.ip o son adres olur (deneme sınırı bunu kullanır). Yerelde güvenilmez. TRUST_PROXY ile değiştirilebilir.
@@ -793,8 +795,22 @@ app.use("/api", (_req, res) => res.status(404).json({ error: "Bilinmeyen uç nok
 /* ---- production: serve the built app ---- */
 const dist = path.join(__dirname, "..", "dist");
 if (existsSync(dist)) {
-  app.use(express.static(dist));
-  app.use((req, res, next) => (req.method === "GET" ? res.sendFile(path.join(dist, "index.html")) : next()));
+  // /assets dosyalarının adında içerik özeti var: değişmez, bir yıl saklanır. Silinmiş eski parça 404 döner.
+  app.use("/assets", express.static(path.join(dist, "assets"), { immutable: true, maxAge: "1y", fallthrough: false }));
+  // Sayfa ve service worker her açılışta sunucuya sorulur; yeni sürüm hemen görülür.
+  const noCache = { "Cache-Control": "no-cache" };
+  app.use(
+    express.static(dist, {
+      setHeaders: (res, file) => {
+        if (/(index\.html|sw\.js)$/.test(file)) res.set(noCache);
+      },
+    }),
+  );
+  app.use((req, res, next) =>
+    req.method === "GET"
+      ? res.sendFile(path.join(dist, "index.html"), { headers: noCache, cacheControl: false })
+      : next(),
+  );
 } else {
   // Development: the UI is served by Vite. Point people who open the API port at the right place.
   const uiUrl = process.env.UI_URL || "http://localhost:5173";

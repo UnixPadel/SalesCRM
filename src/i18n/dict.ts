@@ -1,5 +1,4 @@
 import { ADMIN_DICT } from "./admin";
-import { AR, AR_REF } from "./ar";
 import { CONTACT_DICT } from "./contact";
 import { localeOf, type Lang } from "./lang";
 import { LIST_DICT } from "./list";
@@ -554,7 +553,6 @@ export const DICT = {
     "Nedeniyle kaybedilen lead'ler; son 30 gün burada, eskileri lead listesinde.",
     "Leads lost with a reason; the last 30 days are here, older ones are in the lead list.",
   ],
-  "board.open": ["Aç", "Open"],
   "board.count": ["{n} lead", "{n, plural, one {# lead} other {# leads}}"],
   "board.filters": ["Filtreler", "Filters"],
   "board.filter.owner": ["Sorumlu", "Owner"],
@@ -721,6 +719,12 @@ export const DICT = {
   "app.name": ["Satış Panosu", "Sales Board"],
   "app.home": ["Unixpadel Satış Panosu, ana sayfa", "Unixpadel Sales Board, home"],
   "a11y.skipToContent": ["İçeriğe geç", "Skip to content"],
+  "page.stale.title": ["Sayfa açılamadı", "The page did not open"],
+  "page.stale.body": [
+    "Yeni bir sürüm yayınlanmış olabilir. Sayfayı yenileyin.",
+    "A new version may be out. Refresh the page.",
+  ],
+  "page.stale.reload": ["Sayfayı yenile", "Refresh the page"],
   "nav.main": ["Ana menü", "Main menu"],
   "nav.today.badge": [
     "{n} gecikmiş veya bugünkü aktivite",
@@ -779,7 +783,14 @@ export const DICT = {
 export type TKey = keyof typeof DICT;
 
 // Arapça sözlük her anahtarı taşımalı: eksik anahtar burada derleme hatası verir.
-AR satisfies Record<TKey, string>;
+/** Arapça ayrı dosyadır; yalnız Arapça seçilince iner. İnene kadar (ya da inemezse) metinler İngilizce görünür. */
+let arabic: { dict: Record<string, string>; ref: Readonly<Record<string, string>> } | null = null;
+export const arabicReady = () => arabic !== null;
+export async function loadArabic(): Promise<void> {
+  if (arabic) return;
+  const { AR, AR_REF } = await import("./ar");
+  arabic = { dict: AR satisfies Record<TKey, string>, ref: AR_REF };
+}
 
 const PLURAL = /\{(\w+), plural,((?:\s*(?:=\d+|\w+) \{(?:[^{}]|\{\w+\})*\})+)\s*\}/g;
 const PLURAL_FORM = /(=\d+|\w+) \{((?:[^{}]|\{\w+\})*)\}/g;
@@ -805,11 +816,7 @@ function plural(lang: Lang, s: string, vars: Record<string, string | number>): s
 
 export function translate(lang: Lang, key: TKey | string, vars: Record<string, string | number> = {}): string {
   const entry = (DICT as Record<string, readonly [string, string]>)[key];
-  let s = entry
-    ? lang === "ar"
-      ? ((AR as Record<string, string>)[key] ?? entry[1])
-      : entry[lang === "tr" ? 0 : 1]
-    : key;
+  let s = entry ? (lang === "ar" ? (arabic?.dict[key] ?? entry[1]) : entry[lang === "tr" ? 0 : 1]) : key;
   if (s.includes(", plural,")) s = plural(lang, s, vars);
   for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
   return s;
@@ -822,6 +829,6 @@ export function refName(
   item: { code: string | number; nameTr: string; nameEn: string },
 ): string {
   if (lang === "tr") return item.nameTr;
-  if (lang === "ar") return AR_REF[`${kind}.${item.code}`] ?? item.nameEn;
+  if (lang === "ar") return arabic?.ref[`${kind}.${item.code}`] ?? item.nameEn;
   return item.nameEn;
 }

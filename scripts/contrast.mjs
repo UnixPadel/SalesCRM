@@ -63,9 +63,15 @@ const PAIRS = [
   ["col-blue", "surface-2", 3],
   ["col-amber", "surface-2", 3],
   ["col-red", "surface-2", 3],
+  // Dolgulu renk zemininde yazı: rozet, sayaç, hata balonu, düğme.
+  ["on-fill", "bad", 4.5],
+  ["on-fill", "ok", 4.5],
+  ["on-fill", "col-slate", 4.5],
+  ["on-fill", "col-green", 4.5],
+  ["on-fill", "col-blue", 4.5],
+  ["on-fill", "col-amber", 4.5],
+  ["on-fill", "col-red", 4.5],
 ];
-const WHITE_ON = { light: ["bad", "ok", "col-slate", "col-green", "col-blue", "col-amber", "col-red"], dark: [] };
-const DARK_ON = { light: [], dark: ["bad", "ok", "col-slate", "col-green", "col-blue", "col-amber", "col-red"] };
 
 let fail = 0;
 for (const [name, t] of Object.entries(themes)) {
@@ -77,8 +83,6 @@ for (const [name, t] of Object.entries(themes)) {
     console.log(`${ok ? "  ok " : "FAIL "} ${label.padEnd(30)} ${r.toFixed(2)}:1 (min ${min})`);
   };
   for (const [f, b, min] of PAIRS) check(`${f} on ${b}`, t[f], t[b], min);
-  for (const b of WHITE_ON[name]) check(`#fff on ${b}`, "#ffffff", t[b], 4.5);
-  for (const b of DARK_ON[name]) check(`#15171a on ${b}`, "#15171a", t[b], 4.5);
 }
 console.log(fail ? `\n${fail} pair(s) fail` : "\nAll pairs pass WCAG AA");
 process.exit(fail ? 1 : 0);

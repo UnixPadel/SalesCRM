@@ -1,8 +1,8 @@
 // Üç dilin sözlük uyumu: Arapçada eksik ya da fazla anahtar olmamalı, her anahtarın yer tutucuları ({n}, {name}…)
 // üç dilde aynı olmalı ve ICU çoğul blokları her sayı için çözülmeli. Çevirmen yer tutucuyu silerse ya da
 // adını çevirirse bu test kırılır.
-import { describe, expect, it } from "vitest";
-import { DICT, translate } from "../src/i18n/dict";
+import { beforeAll, describe, expect, it } from "vitest";
+import { DICT, loadArabic, translate } from "../src/i18n/dict";
 import { LANGS, type Lang } from "../src/i18n/lang";
 import { AR, AR_REF } from "../src/i18n/ar";
 
@@ -19,6 +19,8 @@ function placeholders(s: string): string[] {
   for (const m of flat.matchAll(/\{(\w+)\}/g)) names.add(m[1]!);
   return [...names].sort();
 }
+
+beforeAll(loadArabic);
 
 describe("sözlük uyumu (TR / EN / AR)", () => {
   it("Arapça sözlükte eksik ya da fazla anahtar yok", () => {

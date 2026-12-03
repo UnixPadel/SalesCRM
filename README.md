@@ -331,7 +331,8 @@ arayüzü yeniden eklenmedi).
 - `src/styles.css` başındaki token'lar: 8pt aralık, 1.25 tip ölçeği, sıcak kağıt zemin, kolon tonları
   (slate / yeşil / mavi / amber / kırmızı), açık ve koyu tema.
 - `npm run contrast` tüm renk çiftlerini WCAG AA'ya göre ölçer.
-- Klavye: kartta `Enter` açar; `Ctrl + K` arama. Diyaloglar native `<dialog>` (odak içeride kalır, `Esc` kapatır).
+- Yazı tipi (IBM Plex Sans) programın içinden gelir (`src/fonts.css`, `@fontsource` paketleri); Google'a istek atılmaz.
+- Klavye: kartın adı bağlantıdır, `Enter` açar; `Ctrl + K` arama. Diyaloglar native `<dialog>` (odak içeride kalır, `Esc` kapatır).
 - Hedef: masaüstü ve tablet; telefonda Kanban yatay kaydırma, listeler tek sütun.
 
 Eski tek dosyalık takip sayfası `legacy/` klasöründe duruyor; canlıya alma öncesi silinir (Faz 8).

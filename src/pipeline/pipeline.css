@@ -22,55 +22,6 @@
   flex-direction: column;
   gap: var(--s-2);
 }
-.pl-row {
-  display: grid;
-  grid-template-columns: minmax(0, 2.2fr) 110px 90px minmax(120px, 1fr) minmax(100px, 1fr) 110px;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-3) var(--s-4);
-  min-block-size: var(--hit-lg);
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-radius: var(--r-2);
-  color: inherit;
-  text-decoration: none;
-  transition: border-color var(--dur) var(--ease-out);
-}
-a.pl-row:hover,
-a.pl-row:focus-visible {
-  border-color: var(--brand);
-  outline: none;
-  box-shadow: 0 0 0 2px var(--brand-weak);
-}
-.pl-head {
-  background: transparent;
-  border: 0;
-  min-block-size: 0;
-  padding-block: 0;
-  font-size: var(--t-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-3);
-}
-.pl-main {
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 0;
-}
-.pl-main b {
-  font-size: var(--t-md);
-}
-.pl-main small {
-  color: var(--text-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pl-owner {
-  color: var(--text-2);
-  font-size: var(--t-sm);
-}
 
 /* ---- parçalar ---- */
 .src-badge {
@@ -253,7 +204,6 @@ a.pl-row:focus-visible {
   margin: 0;
   overflow-wrap: anywhere;
 }
-.pl-tel,
 .pl-owner-ctl {
   display: inline-flex;
   flex-wrap: wrap;
@@ -477,12 +427,6 @@ a.pl-row:focus-visible {
 .kb-card.dragging {
   opacity: 0.5;
 }
-.kb-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-  align-items: center;
-}
 .kb-owner {
   font-size: var(--t-xs);
   color: var(--text-3);
@@ -499,32 +443,6 @@ a.pl-row:focus-visible {
   }
   .pl-list {
     padding-inline: var(--s-3);
-  }
-  /* Satır: 1. satırda ad + sayaç (tam genişlik), 2. satırda rozetler ve sorumlu (flex sarması). */
-  .pl-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-2);
-  }
-  .pl-row.pl-head {
-    display: none;
-  }
-  .pl-row > :nth-child(1) {
-    flex: 1 1 calc(100% - 96px);
-    order: 0;
-  }
-  .pl-row > :nth-child(6) {
-    flex: 0 0 88px;
-    order: 1;
-    justify-content: flex-end;
-  }
-  .pl-row > :nth-child(2),
-  .pl-row > :nth-child(3),
-  .pl-row > :nth-child(4),
-  .pl-row > :nth-child(5) {
-    order: 2;
-    flex: 0 0 auto;
   }
   /* Başlık: yalnız simgeler; marka alt yazısı, kullanıcı adı ve düğme metni gizli. */
   .wordmark span,
@@ -640,7 +558,7 @@ a.pl-row:focus-visible {
   padding-inline: 5px;
   border-radius: var(--r-pill);
   background: var(--bad);
-  color: #fff;
+  color: var(--on-fill);
   font-size: 11px;
   font-weight: 700;
   line-height: 18px;
@@ -678,7 +596,7 @@ a.pl-row:focus-visible {
   inline-size: 100%;
   padding: var(--s-2);
   border: 0;
-  border-radius: var(--r-md);
+  border-radius: var(--r-2);
   background: transparent;
   color: inherit;
   text-align: start;
@@ -697,7 +615,7 @@ a.pl-row:focus-visible {
   background: transparent;
 }
 .notif-item.unread .dot {
-  background: var(--accent);
+  background: var(--brand);
 }
 .notif-item.unread .t {
   font-weight: 700;
@@ -761,7 +679,7 @@ a.pl-row:focus-visible {
 }
 .notif-phone-topic code {
   font-size: var(--t-xs);
-  color: var(--text);
+  color: var(--text-1);
   user-select: all;
 }
 
@@ -799,14 +717,6 @@ a.pl-row:focus-visible {
 .act-form textarea {
   resize: vertical;
 }
-.act-done {
-  margin-block-start: var(--s-3);
-}
-.act-done > summary {
-  cursor: pointer;
-  color: var(--text-3);
-  font-size: var(--t-sm);
-}
 .today-page h1 {
   margin: 0;
 }
@@ -839,12 +749,6 @@ a.pl-row:focus-visible {
 .col-head .col-stats b {
   color: var(--text-2);
 }
-.kb-opp {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-1) var(--s-2);
-  margin-block-start: var(--s-1);
-}
 .kb-chip {
   display: inline-flex;
   align-items: center;
@@ -857,9 +761,6 @@ a.pl-row:focus-visible {
   font-weight: 700;
   color: var(--text-1);
 }
-.kb-chip-days {
-  color: var(--text-3);
-}
 .kb-chip.is-late {
   color: var(--warn-ink);
   font-weight: 600;
@@ -867,15 +768,7 @@ a.pl-row:focus-visible {
 .lead-edit input[type="number"] {
   inline-size: 100%;
 }
-.form-3 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s-3);
-}
 @media (max-width: 768px) {
-  .form-3 {
-    grid-template-columns: 1fr;
-  }
   .board-bar .filters select {
     max-inline-size: 46vw;
   }
@@ -931,11 +824,4 @@ a.pl-row:focus-visible {
   .people-page .table-wrap {
     padding: var(--s-3);
   }
-}
-
-/* Nitelikli penceresi: "evet" cevabının altındaki zorunlu ayrıntı alanları (2026-11-19). */
-.qa-block {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
 }

@@ -68,7 +68,9 @@
 }
 
 /* Tablolar yatayda kayar; sayfa kaymaz. */
+/* Konumlu: tablodaki gizli etiketler (.sr-only) tabloyla kayar, sayfayı genişletmez. */
 .adm-table-wrap {
+  position: relative;
   overflow-x: auto;
 }
 .tbl th.adm-rowhead {
