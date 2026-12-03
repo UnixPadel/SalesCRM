@@ -3,6 +3,7 @@ import {
   DEFAULT_SUBJECTS,
   DEFAULT_TIME_ZONE,
   NO_CONTACT_FIELDS,
+  contactedCannotBeNew,
   impliesContact,
   isTerminal,
   planRollback,
@@ -89,6 +90,8 @@ export class ChangeLeadStage {
             target: input.target,
           });
           if (!rollback.ok) return rollback;
+          const allowed = contactedCannotBeNew(rollback.value.revertTo, await repos.activities.listByLead(lead.id));
+          if (!allowed.ok) return allowed;
           const now = clock.now();
           await repos.stageEvents.markUndone(rollback.value.eventIds, now, input.actor.userId);
           await repos.outbox.skipForEvents(rollback.value.eventIds, "undone");

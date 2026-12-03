@@ -75,6 +75,7 @@ export const AR_CORE = {
   "notif.lead_no_reply.none.d": "لم تتواصل مع العميل المحتمل منذ {hours} يوم: {name}",
   "notif.lead_no_reply.contacted.h": "لم يردّ {name} منذ {hours} ساعة، حاول مرة أخرى",
   "notif.lead_no_reply.contacted.d": "لم يردّ {name} منذ {hours} يوم، حاول مرة أخرى",
+  "notif.lead_lost_followup": "خُسر {name} منذ {hours} يوم، تواصل معه مرة أخرى",
   "err.push.disabled": "الإشعارات الفورية معطّلة على هذا الخادم.",
   "err.push.invalid_subscription": "لم يُقبل اشتراك الإشعارات لهذا المتصفح.",
   "notif.owner": "المسؤول: {name}",
@@ -198,6 +199,8 @@ export const AR_CORE = {
   "stage.rollback.confirm": "إعادة",
   "stage.rollback.done": "أُعيد العميل المحتمل إلى «{stage}»",
   "stage.rollback.menu": "إعادة",
+  "err.stage.contacted_not_new":
+    "لا يعود العميل المحتمل الذي لديه سجل تواصل إلى «عميل محتمل جديد». إذا كان السجل خاطئا فتراجع عنه أو احذفه أولا.",
   "err.stage.rollback_unreached": "لا يمكن إعادة العميل المحتمل إلا إلى مرحلة مرّ بها من قبل.",
   "stage.undoneTag": "تم التراجع",
   "dialog.qualified.title": "قيد العمل",

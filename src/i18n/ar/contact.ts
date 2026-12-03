@@ -55,7 +55,7 @@ export const AR_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "contact.help.reply_received": "ردّ العميل أو تحدّثتما.",
   "contact.help.follow_up": "جرى الحديث مع العميل، وسيُعاد التواصل معه لاحقًا.",
   "contact.help.proposal_sent": "أُرسل عرض السعر؛ تصبح المرحلة «عميل محتمل ساخن».",
-  "contact.help.negative": "العميل غير مهتم.",
+  "contact.help.negative": "العميل قال لا. إذا لم يرد فاختر «بانتظار الرد».",
   "contact.help.agreed": "وافق العميل.",
   "contact.channelHelp.call": "اتصال هاتفي",
   "contact.channelHelp.whatsapp": "رسالة أو اتصال عبر واتساب",

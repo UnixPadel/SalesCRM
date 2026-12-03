@@ -198,6 +198,40 @@ describe("pgSweepSource (PGlite)", () => {
       expect(await source.resolveStale(T)).toBe(1);
     });
 
+    it("Kaybedildi zinciri: yalnız Kaybedildi'deki sahipli lead, son geçiş tarihiyle; temas edilince ya da açılınca okundu", async () => {
+      const toLost = async (id: number, when: Date, undone: Date | null = null) =>
+        db.query(
+          `INSERT INTO lead_stage_events (id, lead_id, change_id, stage_code, occurred_at, sequence, actor_user_id, origin, undone_at)
+           VALUES ($1,$2,$1,'LOST',$3,$4,'12','manual',$5)`,
+          [U(8000 + id * 10 + (undone ? 1 : 0)), U(id), when, undone ? 1 : 2, undone],
+        );
+      for (const id of [80, 81, 82]) {
+        await lead({ id, createdAt: ago(300), owner: id === 81 ? null : "12" });
+        await toLost(id, ago(80));
+        if (id !== 82) await db.query("UPDATE leads SET current_stage = 'LOST' WHERE id = $1", [U(id)]);
+      }
+      await toLost(80, ago(200), ago(100)); // geri alınmış eski geçiş sayılmaz
+      const source = pgSweepSource(db);
+      const rows = await source.lostLeads(ago(250), ago(72));
+      expect(rows.map((r) => [r.leadId, r.userId, r.lostAt, r.lastContactAt])).toEqual([[U(80), "12", ago(80), null]]);
+
+      const store = pgNotificationStore(db);
+      const base = { type: "lead_lost_followup" as const, title: "x", body: "{}", createdAt: ago(2), readAt: null };
+      await store.insert({ ...base, id: U(801), userId: "12", leadId: U(80), dedupeKey: "lost:80" });
+      await store.insert({ ...base, id: U(802), userId: "12", leadId: U(82), dedupeKey: "lost:82" });
+      await source.resolveStale(T);
+      const unread = async () =>
+        (
+          await db.query<{ id: string }>(
+            "SELECT id FROM user_notifications WHERE read_at IS NULL AND type = 'lead_lost_followup'",
+          )
+        ).map((r) => r.id);
+      expect(await unread()).toEqual([U(801)]);
+      await contact(8001, 80, ago(1));
+      await source.resolveStale(T);
+      expect(await unread()).toEqual([]);
+    });
+
     it("yeni adım kişinin aynı lead için önceki zincir satırlarını siler; başkasınınkine dokunmaz", async () => {
       const store = pgNotificationStore(db);
       const base = { type: "lead_no_reply" as const, title: "x", body: "{}", createdAt: T, readAt: null };

@@ -105,7 +105,7 @@ describe("aktivite düzenleme", () => {
 
     const logged = await call<LogContactResultDto>("rep1", "POST", `/leads/${id}/contacts`, {
       type: "call",
-      outcome: "negative",
+      outcome: "follow_up",
       note: "Aradım",
     });
     const cid = logged.body.activity.id;

@@ -490,7 +490,8 @@ export type NotificationTypeDto =
   | "lead_untouched"
   | "lead_untouched_manager"
   | "pool_lead"
-  | "lead_no_reply";
+  | "lead_no_reply"
+  | "lead_lost_followup";
 
 export interface NotificationDto {
   id: string;

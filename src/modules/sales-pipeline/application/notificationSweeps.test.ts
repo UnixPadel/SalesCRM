@@ -7,8 +7,10 @@ import {
   InMemorySweepSource,
   NotificationSweeps,
   parseQuietHours,
+  LOST_FOLLOW_UP_STEPS_HOURS,
   NO_REPLY_STEPS_HOURS,
   type DueActivityRow,
+  type LostLeadRow,
   type NoReplyLeadRow,
   type NotificationSweepsDeps,
   type PoolLeadRow,
@@ -368,6 +370,65 @@ describe("genişletilmiş zamanlı bildirimler", () => {
       at(4);
       await sweeps.run();
       expect(chain()).toEqual([]);
+    });
+  });
+
+  describe("Kaybedildi zinciri (2026-12-03)", () => {
+    const lostAt = new Date(NOW.getTime() + 60_000);
+    const lost = (over: Partial<LostLeadRow> = {}): LostLeadRow => ({
+      leadId: "k1",
+      userId: "12",
+      leadName: "Sara Khalil",
+      company: "Khalil Padel",
+      country: "SA",
+      lostAt,
+      lastContactAt: null,
+      ...over,
+    });
+    const at = (h: number, from = lostAt) => clock.set(new Date(from.getTime() + h * H + 60_000));
+    const chain = () => store.rows.filter((r) => r.type === "lead_lost_followup");
+    const body = () => JSON.parse(chain()[0]!.body) as Record<string, unknown>;
+
+    beforeEach(async () => {
+      sweeps = build({ lostFollowUpHours: LOST_FOLLOW_UP_STEPS_HOURS });
+      await sweeps.run(); // kural başlangıcı: NOW
+    });
+
+    it("3, 7, 14, 30 ve 90. günde sorumluya birer kez; 90 günden sonra biter", async () => {
+      source.lost = [lost()];
+      at(24);
+      expect(await sweeps.run()).toBe(0);
+      for (const days of [3, 7, 14, 30, 90]) {
+        at(days * 24);
+        expect(await sweeps.run()).toBe(1);
+        expect(await sweeps.run()).toBe(0);
+        expect(chain()).toHaveLength(1);
+        expect(chain()[0]!.userId).toBe("12");
+        expect(body()).toMatchObject({ hours: days, unit: "d" });
+      }
+      for (const days of [92, 180, 365]) {
+        at(days * 24);
+        expect(await sweeps.run()).toBe(0);
+      }
+    });
+
+    it("yeni temas edilen adım atlanır; yeniden kaybedilen lead'de zincir baştan başlar; eski kayıp için yağmaz", async () => {
+      // "old" 3. günü kural başlamadan önce geçti: o adım yazılmaz, sıradaki adımdan (7. gün) katılır.
+      source.lost = [lost({ leadId: "old", lostAt: hoursAgo(100) })];
+      at(1);
+      expect(await sweeps.run()).toBe(0);
+      source.lost = [lost({ lastContactAt: new Date(lostAt.getTime() + 71 * H) })];
+      at(72);
+      expect(await sweeps.run()).toBe(0);
+      source.lost = [lost()];
+      at(168);
+      expect(await sweeps.run()).toBe(1);
+      expect(body()).toMatchObject({ hours: 7 });
+      const again = new Date(lostAt.getTime() + 200 * H);
+      source.lost = [lost({ lostAt: again })];
+      at(72, again);
+      expect(await sweeps.run()).toBe(1);
+      expect(body()).toMatchObject({ hours: 3 });
     });
   });
 

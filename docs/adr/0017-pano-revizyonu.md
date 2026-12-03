@@ -56,6 +56,14 @@ gösterdi), Hot lead (teklif verildi), Won, Lost. Bugüne kadar:
    çekince durum boşalır. Tersi yapılmaz: elle Kaybedildi durumu değiştirmez; Kaybedildi'deki lead sonradan "İlgili"
    olursa yerinde kalır. Kural öncesi lead'leri `scripts/fix-not-interested.ts` bir kez taşır (tarih son iletişim günü;
    sinyalsiz, bildirimsiz, geri alınabilir).
+   *Ek (2026-12-03, pano ölçütleri; yönetim kararı):* Yeni lead = hiç temas yok; İletişim kuruldu = temas var; Üzerinde
+   çalışılıyor = istekli; Sıcak lead = teklif gitti; Kaybedildi = ilgisiz ya da olumsuz cevap. (a) Temas sonucu "Olumsuz"
+   sabit Kaybedildi'dir, neden ve not zorunlu; cevap gelmemesi Olumsuz değil "Dönüş bekleniyor"dur. (b) Yeni lead'e
+   kaydedilen her temas onu Yeni lead'den çıkarır ("Anlaşma sağlandı" + Kazanıldı seçilmedi → Contacted). (c) Temas kaydı
+   olan lead Yeni lead'e dönmez (`stage.contacted_not_new`; geri al ve yönetici geri çekmesi); önce kayıt geri alınır ya
+   da silinir. (d) Kaybedildi'ye geçişten 3, 7, 14, 30, 90 gün sonra sorumluya hatırlatma (`lead_lost_followup`; 90 son
+   adım). Kural öncesi lead'leri `scripts/fix-board-metrics.ts` bir kez taşır: lead lead incelenmiş liste, sinyalsiz,
+   bildirimsiz, geri alınabilir; yalnız notta geçen temas kayda dönüşür.
 4. **İçe aktarma ve Excel eşitlemesi müşteri durumunda muaf (D10 korunur; K7).** Bayrak vermezler; durum orada aşama
    üretmez. Geriye
    dönük toplu taşıma yapılmaz. Olumlu durumlu ama geride kalan lead `status_stage_conflict` uyarısı verir; yönetici

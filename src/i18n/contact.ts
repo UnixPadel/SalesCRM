@@ -110,7 +110,10 @@ export const CONTACT_DICT = {
     "Teklif iletildi; aşama 'Sıcak lead' olur.",
     "Proposal delivered; stage becomes 'Hot lead'.",
   ],
-  "contact.help.negative": ["Müşteri ilgilenmiyor.", "The customer is not interested."],
+  "contact.help.negative": [
+    "Müşteri istemediğini söyledi. Cevap yoksa 'Dönüş bekleniyor' seçin.",
+    "The customer said no. If there is no answer, choose 'Awaiting reply'.",
+  ],
   "contact.help.agreed": ["Müşteri kabul etti.", "The customer accepted."],
   "contact.channelHelp.call": ["GSM araması", "Phone call"],
   "contact.channelHelp.whatsapp": ["Mesaj ya da WhatsApp araması", "Message or WhatsApp call"],

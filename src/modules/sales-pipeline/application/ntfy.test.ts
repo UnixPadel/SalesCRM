@@ -154,6 +154,9 @@ describe("gönderim", () => {
     expect(ntfyText({ type: "lead_no_reply", body: body({ hours: 3, unit: "d", contacted: true }) }, "en")).toBe(
       "A lead has not replied for 3 days, try again. Tap to open.",
     );
+    expect(ntfyText({ type: "lead_lost_followup", body: body({ hours: 7, unit: "d" }) }, "tr")).toBe(
+      "7 gün önce kaybedilen bir lead'le yeniden iletişime geçin. Açmak için dokunun.",
+    );
     expect(ntfyText({ type: "lead_untouched_manager", body: body({ hours: 25 }) }, "tr")).toBe(
       "Bir lead'e 25 saattir hiç temas edilmedi. Açmak için dokunun.",
     );

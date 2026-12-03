@@ -230,6 +230,7 @@ export async function bootSalesPipeline(opts: BootOptions = {}): Promise<SalesPi
       overdueManagerHours: config.notify.overdueManagerHours,
       untouchedManagerHours: config.notify.untouchedManagerHours,
       noReplyHours: config.notify.noReplyHours,
+      lostFollowUpHours: config.notify.lostFollowUpHours,
       poolLeads: config.notify.poolLeads,
       starts: ruleStarts,
       quietHours: parseQuietHours(config.notify.quietHours),

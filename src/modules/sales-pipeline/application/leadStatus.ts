@@ -121,6 +121,7 @@ export class SetCustomerStatus {
         leadId: input.leadId,
         actor: input.actor,
         changeId: stageChange.changeId,
+        compensates: true,
       });
       if (!undone.ok) {
         this.deps.logger.warn("durum telafisi: aşama geri alınamadı", {

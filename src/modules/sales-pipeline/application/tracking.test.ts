@@ -103,7 +103,7 @@ describe("Temas geçmişi", () => {
     for (let i = 0; i < 7; i++) {
       unwrap(await sp.logContact.execute({ leadId: mine.id, actor: REP, type: "call", outcome: "follow_up" }));
     }
-    unwrap(await sp.logContact.execute({ leadId: other.id, actor: REP2, type: "call", outcome: "negative" }));
+    unwrap(await sp.logContact.execute({ leadId: other.id, actor: REP2, type: "call", outcome: "reply_received" }));
     unwrap(
       await sp.logContact.execute({
         leadId: mine.id,

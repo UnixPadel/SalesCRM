@@ -262,7 +262,7 @@ describe("stageLine", () => {
       return { target: "PROPOSAL", mode: "fixed" };
     }
     if (outcome === "agreed") return { target: "WON", mode: "unchecked" };
-    if (outcome === "negative") return { target: "LOST", mode: "unchecked" };
+    if (outcome === "negative") return { target: "LOST", mode: "fixed" };
     if (current !== "NEW") return null;
     // Selam verdik → İletişim kuruldu (2026-12-01): ilk temas, cevap gelmese de, aşamayı sabit olarak taşır.
     if (["reply_received", "follow_up", "awaiting_reply"].includes(outcome))

@@ -26,6 +26,7 @@ export const NOTIFICATION_TYPES = [
   "lead_untouched_manager",
   "pool_lead",
   "lead_no_reply",
+  "lead_lost_followup",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

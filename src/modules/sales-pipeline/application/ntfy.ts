@@ -24,6 +24,7 @@ import { leadLink, type Notification, type NotificationType, type PushSender } f
 export const NTFY_URGENT_TYPES: ReadonlySet<NotificationType> = new Set<NotificationType>([
   "lead_assigned",
   "lead_no_reply",
+  "lead_lost_followup",
   "lead_untouched_manager",
 ]);
 
@@ -75,6 +76,7 @@ type NtfyText = {
   assigned: string;
   noReplyNone: { h: string; d: string };
   noReplyContacted: { h: string; d: string };
+  lostFollowUp: string;
   untouchedManager: string;
   summary: string;
   test: string;
@@ -92,6 +94,7 @@ const TEXT: Record<PushLang, NtfyText> = {
       h: "Bir lead {n} saattir dönüş vermedi, tekrar deneyin. Açmak için dokunun.",
       d: "Bir lead {n} gündür dönüş vermedi, tekrar deneyin. Açmak için dokunun.",
     },
+    lostFollowUp: "{n} gün önce kaybedilen bir lead'le yeniden iletişime geçin. Açmak için dokunun.",
     untouchedManager: "Bir lead'e {n} saattir hiç temas edilmedi. Açmak için dokunun.",
     summary: "{n} acil hatırlatmanız var. CRM'i açmak için dokunun.",
     test: "Deneme bildirimi: telefonunuz CRM'in acil uyarılarını alıyor.",
@@ -107,6 +110,7 @@ const TEXT: Record<PushLang, NtfyText> = {
       h: "A lead has not replied for {n} h, try again. Tap to open.",
       d: "A lead has not replied for {n} days, try again. Tap to open.",
     },
+    lostFollowUp: "Contact a lead that was lost {n} days ago again. Tap to open.",
     untouchedManager: "No one has contacted a lead for {n} h. Tap to open.",
     summary: "You have {n} urgent reminders. Tap to open the CRM.",
     test: "Test notification: your phone receives the CRM's urgent alerts.",
@@ -122,6 +126,7 @@ const TEXT: Record<PushLang, NtfyText> = {
       h: "عميل محتمل لم يرد منذ {n} ساعة، حاول مرة أخرى. اضغط للفتح.",
       d: "عميل محتمل لم يرد منذ {n} يوم، حاول مرة أخرى. اضغط للفتح.",
     },
+    lostFollowUp: "تواصل مرة أخرى مع عميل محتمل خُسر منذ {n} يوم. اضغط للفتح.",
     untouchedManager: "لم يتواصل أحد مع عميل محتمل منذ {n} ساعة. اضغط للفتح.",
     summary: "لديك {n} تذكيرات عاجلة. اضغط لفتح النظام.",
     test: "إشعار تجريبي: هاتفك يستقبل التنبيهات العاجلة من النظام.",
@@ -148,6 +153,7 @@ export function ntfyText(n: Pick<Notification, "type" | "body">, lang: PushLang)
     const set = b["contacted"] === true ? t.noReplyContacted : t.noReplyNone;
     return (b["unit"] === "d" ? set.d : set.h).replace("{n}", hours);
   }
+  if (n.type === "lead_lost_followup") return t.lostFollowUp.replace("{n}", hours);
   if (n.type === "lead_untouched_manager") return t.untouchedManager.replace("{n}", hours);
   return t.assigned;
 }

@@ -267,6 +267,7 @@ export const FIRST_TOUCH_OUTCOMES: readonly ActivityOutcome[] = ["awaiting_reply
  *
  * Pano revizyonu (2026-12-01, ADR-0017): Yeni lead'e kaydedilen ilk temas, cevap gelsin gelmesin ("aradık açmadı"
  * dahil), lead'i doğrudan "İletişim kuruldu"ya taşır: satır sabittir, "Dönüş alındı mı?" sorusu yok.
+ * "Olumsuz" müşterinin olumsuz cevabıdır: Kaybedildi sabittir, neden ve not zorunludur (2026-12-03).
  */
 export function stageLine(i: {
   outcome: ActivityOutcome;
@@ -277,7 +278,7 @@ export function stageLine(i: {
     return { target: "PROPOSAL", mode: "fixed" };
   }
   if (i.outcome === "agreed") return { target: "WON", mode: "unchecked" };
-  if (i.outcome === "negative") return { target: "LOST", mode: "unchecked" };
+  if (i.outcome === "negative") return { target: "LOST", mode: "fixed" };
   if (i.current === "NEW" && FIRST_TOUCH_OUTCOMES.includes(i.outcome)) return { target: "CONTACTED", mode: "fixed" };
   return null;
 }

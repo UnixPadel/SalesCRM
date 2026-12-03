@@ -111,6 +111,7 @@ const NEXT_PAST_TOLERANCE_MS = CONTACT_RULES.futureToleranceMinutes * 60_000;
 function allowedTargets(outcome: ActivityOutcome, current: StageCode, status: CustomerStatus | null): StageCode[] {
   const line = stageLine({ outcome, current });
   const out: StageCode[] = line ? [line.target] : [];
+  if (current === "NEW" && line?.mode !== "fixed") out.push("CONTACTED");
   const byStatus = stageForStatus(status, current);
   if (byStatus && !out.includes(byStatus)) out.push(byStatus);
   return out;
@@ -175,9 +176,10 @@ export class LogContact {
 
     let stage = quick ? null : (input.stage ?? null);
     const line = stageLine({ outcome: c.outcome, current: lead.currentStage });
-    // Selam verdik → İletişim kuruldu (2026-12-01): Yeni lead'e kaydedilen her temas aşamayı taşır; istemci aşama
-    // göndermese de (hızlı kayıt dahil).
-    if (!stage && line?.mode === "fixed" && line.target === "CONTACTED") stage = { target: "CONTACTED" };
+    // İstemci aşama göndermese de (hızlı kayıt dahil): Yeni lead'e kaydedilen her temas aşamayı taşır (2026-12-01);
+    // "Olumsuz" Kaybedildi'dir, neden ve not yoksa hiçbir şey yazılmaz (2026-12-03).
+    if (!stage && line?.mode === "fixed" && line.target !== "PROPOSAL") stage = { target: line.target };
+    if (!stage && lead.currentStage === "NEW" && line?.mode !== "fixed") stage = { target: "CONTACTED" };
     // Müşteri durumu → pano (2026-12-01): pencerede seçilen olumlu durum lead'i Üzerinde çalışılıyor'a taşır; sonuç
     // daha ileri bir aşama istiyorsa (Teklif, Kazanıldı, Kaybedildi) o kalır. "İlgisiz" (2026-12-03) her hedefin önüne
     // geçer: lead Kaybedildi olur; neden ve not yoksa hiçbir şey yazılmaz.
@@ -255,7 +257,12 @@ export class LogContact {
     // 5. Temas, plan, takip, durum ve atama tek işlemde.
     const compensate = async () => {
       if (changeId === null) return;
-      const undone = await this.stages.undo.execute({ leadId: lead.id, actor: input.actor, changeId });
+      const undone = await this.stages.undo.execute({
+        leadId: lead.id,
+        actor: input.actor,
+        changeId,
+        compensates: true,
+      });
       if (!undone.ok) {
         this.deps.logger.warn("temas telafisi: aşama geri alınamadı", { leadId: lead.id, code: undone.error.code });
       }
@@ -478,7 +485,12 @@ async function revertContactLog(
 ): Promise<boolean> {
   let stageUndone = false;
   if (log.stageChangeId) {
-    const undone = await undoStage.execute({ leadId: log.leadId, actor, changeId: log.stageChangeId });
+    const undone = await undoStage.execute({
+      leadId: log.leadId,
+      actor,
+      changeId: log.stageChangeId,
+      removedLogId: log.id,
+    });
     stageUndone = undone.ok;
   }
   await deps.uow.run(async (repos) => {

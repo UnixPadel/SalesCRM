@@ -155,7 +155,9 @@ describe("UpdateActivity: tamamlanmış temas (yalnız yönetici)", () => {
 
   it("temas kuralları geçerli; plan alanları reddedilir; değişiklik yoksa günlük yazılmaz", async () => {
     const lead = await newLead();
-    const r = unwrap(await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "call", outcome: "negative" }));
+    const r = unwrap(
+      await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "call", outcome: "reply_received" }),
+    );
     const id = r.activity.id;
     expect(errCode(await sp.updateActivity.execute({ activityId: id, actor: ADMIN, customerReplied: true }))).toBe(
       "contact.replied_flag",
@@ -172,13 +174,15 @@ describe("UpdateActivity: tamamlanmış temas (yalnız yönetici)", () => {
       "activity.field_not_editable",
     );
     const before = log.rows.length;
-    unwrap(await sp.updateActivity.execute({ activityId: id, actor: ADMIN, outcome: "negative" }));
+    unwrap(await sp.updateActivity.execute({ activityId: id, actor: ADMIN, outcome: "reply_received" }));
     expect(log.rows.length).toBe(before);
   });
 
   it("tarih değişince tahmini işareti kalkar; değişmeyen eski tarih doğrulanmaz", async () => {
     const lead = await newLead();
-    const r = unwrap(await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "call", outcome: "negative" }));
+    const r = unwrap(
+      await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "call", outcome: "reply_received" }),
+    );
     const row = h.uow.state.activities.find((a) => a.id === r.activity.id)!;
     row.doneAt = new Date("2023-05-01T09:00:00Z");
     row.dateEstimated = true;

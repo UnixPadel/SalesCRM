@@ -55,7 +55,7 @@ const outcomes = (type: "call" | "whatsapp") => ({
   reply_received: row({ target: "CONTACTED", mode: "checked" }),
   follow_up: row({ target: "CONTACTED", mode: "checked_if_replied" }),
   proposal_sent: row({ target: "PROPOSAL", mode: "fixed" }, false),
-  negative: row({ target: "LOST", mode: "unchecked" }, false),
+  negative: row({ target: "LOST", mode: "fixed" }, false),
   agreed: row({ target: "WON", mode: "unchecked" }, false),
   ...(type ? {} : {}),
 });
@@ -190,6 +190,8 @@ describe("dialogState", () => {
     // Onay kutusu olan satırlar (Kazanıldı) cevapsız olmaz.
     const agreed = retarget({ ...base, outcome: "agreed" }, FORM, RULES);
     expect(agreed.stageChecked).toBe(false);
+    // Kazanıldı seçilmese de Yeni lead'den çıkar (2026-12-03).
+    expect(effectiveTarget(agreed, FORM, RULES)).toBe("CONTACTED");
     expect(saveBlockers(agreed, FORM, RULES, at)).toEqual([]);
   });
 

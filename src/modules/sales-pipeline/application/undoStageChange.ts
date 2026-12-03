@@ -1,5 +1,5 @@
 import { NotFoundError, RuleError, err, ok, type Result } from "../../shared/kernel";
-import { planUndo, statusNeedsLost, type Lead, type StageCode } from "../domain";
+import { contactedCannotBeNew, keptAfterUndo, planUndo, statusNeedsLost, type Lead, type StageCode } from "../domain";
 import type { Actor, UseCaseDeps } from "./types";
 import { canAct } from "./visibility";
 
@@ -8,6 +8,10 @@ export interface UndoStageChangeInput {
   actor: Actor;
   /** Faz 7g: yalnız bu değişiklik (temas kaydı ve telafi); son değişiklik başkasıysa `undo.stale`. */
   changeId?: string | undefined;
+  /** Bu değişiklikle birlikte silinecek temas kaydı; "temas var" sayılmaz. */
+  removedLogId?: string | undefined;
+  /** Yarıda kalan işlemin telafisi: lead işlemden önceki haline döner, temas denetimi yapılmaz. */
+  compensates?: boolean | undefined;
 }
 
 export interface UndoStageChangeResult {
@@ -38,6 +42,15 @@ export class UndoStageChange {
         changeId: input.changeId,
       });
       if (!plan.ok) return plan;
+      if (plan.value.revertTo === "NEW" && !input.compensates) {
+        // Aşama penceresinde yazılan temas bu geri almayla silinir; geri kalan temas lead'i Yeni lead'e bırakmaz.
+        const all = await repos.activities.listByLead(lead.id);
+        const allowed = contactedCannotBeNew(
+          plan.value.revertTo,
+          keptAfterUndo(all, plan.value.changeId, input.removedLogId),
+        );
+        if (!allowed.ok) return allowed;
+      }
 
       await repos.stageEvents.markUndone(plan.value.eventIds, now, input.actor.userId);
       await repos.outbox.skipForEvents(plan.value.eventIds, "undone");

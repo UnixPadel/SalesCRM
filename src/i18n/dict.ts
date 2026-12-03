@@ -109,6 +109,10 @@ export const DICT = {
     "{name} {hours} gündür dönüş vermedi, tekrar deneyin",
     "{name} has not replied for {hours} days, try again",
   ],
+  "notif.lead_lost_followup": [
+    "{name} {hours} gün önce kaybedildi, yeniden iletişime geçin",
+    "{name} was lost {hours} days ago, contact them again",
+  ],
   "err.push.disabled": [
     "Anlık bildirimler bu sunucuda kapalı.",
     "Instant notifications are turned off on this server.",
@@ -295,6 +299,10 @@ export const DICT = {
   "err.stage.rollback_unreached": [
     "Lead yalnız daha önce geçtiği bir aşamaya geri çekilebilir.",
     "A lead can only be moved back to a stage it has already been through.",
+  ],
+  "err.stage.contacted_not_new": [
+    "İletişim kaydı olan lead Yeni lead'e dönmez. Kayıt yanlışsa önce onu geri alın ya da silin.",
+    "A lead with a contact entry cannot go back to New lead. If the entry is wrong, undo or delete it first.",
   ],
   "stage.undoneTag": ["geri alındı", "undone"],
   "dialog.qualified.title": ["Üzerinde çalışılıyor", "Working on it"],

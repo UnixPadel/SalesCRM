@@ -7,6 +7,8 @@
  *   - `activity_overdue_manager`  iş `overdueManagerHours` (48) saattir yapılmadı → yöneticilere.
  *   - `lead_no_reply`     lead dönüş vermedi: açılışından `noReplyHours` (2 s, 4 s, 3, 7, 14, 30, 90, 180 gün)
  *                         eşiklerinde → sorumluya. Yeni adım aynı lead'in önceki zincir bildiriminin yerine geçer.
+ *   - `lead_lost_followup`  Kaybedildi'ye taşınan lead'in zinciri: taşındığından `lostFollowUpHours` (3, 7, 14, 30, 90
+ *                         gün; 90 son adım) sonra → sorumluya "yeniden iletişime geçin". Lead yeniden açılınca biter.
  *   - `lead_untouched_manager`  açılışından `untouchedManagerHours` (24) saat sonra satışçı hiç temas kurmadı →
  *                         yöneticilere.
  *   - `pool_lead`         canlı gelen lead ülke kuralı olmadığı için havuza düştü → yöneticilere.
@@ -52,6 +54,8 @@ export const OVERDUE_LOOKBACK_HOURS = 72;
 export const ESCALATION_WINDOW_HOURS = 24;
 /** Dönüş zinciri: lead'in açılışından bu kadar saat sonra (2 s, 4 s, 3, 7, 14, 30, 90, 180 gün). */
 export const NO_REPLY_STEPS_HOURS: readonly number[] = [2, 4, 72, 168, 336, 720, 2160, 4320];
+/** Kaybedildi zinciri: taşındıktan bu kadar saat sonra (3, 7, 14, 30, 90 gün); son adım zincirin sonudur. */
+export const LOST_FOLLOW_UP_STEPS_HOURS: readonly number[] = [72, 168, 336, 720, 2160];
 /** K3: zincir adımından önceki bu kadar saat içinde temas kaydedildiyse adım atlanır. */
 export const RECENT_CONTACT_HOURS = 2;
 /** Gerçek oluşma anı bundan eski havuz lead'i (geç işlenen yedek senkron, ilk tablo eşitlemesi) bildirilmez. */
@@ -87,6 +91,13 @@ export interface NoReplyLeadRow extends LeadRef {
   lastContactAt: Date | null;
 }
 
+export interface LostLeadRow extends LeadRef {
+  userId: string;
+  /** Kaybedildi'ye son geçiş. */
+  lostAt: Date;
+  lastContactAt: Date | null;
+}
+
 export interface PoolLeadRow extends LeadRef {
   source: string;
   createdAt: Date;
@@ -105,6 +116,8 @@ export interface SweepSource {
    * temas yok) lead'ler; açılış `(after, until]`.
    */
   noReplyLeads(after: Date, until: Date): Promise<NoReplyLeadRow[]>;
+  /** Kaybedildi'de, sorumlusu olan, test olmayan lead'ler; Kaybedildi'ye son geçiş `(after, until]`. */
+  lostLeads(after: Date, until: Date): Promise<LostLeadRow[]>;
   /**
    * Canlı gelen (reklam formu ya da form tablosu eşitlemesi), sorumlusu olmayan, açık, test olmayan lead'ler; gerçek
    * oluşma anı `(after, until]`. Excel aktarımı ve elle açılan lead sayılmaz.
@@ -139,6 +152,8 @@ export interface NotificationSweepsDeps {
   untouchedManagerHours?: number;
   /** Dönüş zinciri eşikleri (saat); boş ya da verilmezse zincir kapalı. */
   noReplyHours?: readonly number[];
+  /** Kaybedildi zinciri eşikleri (saat); boş ya da verilmezse kapalı. */
+  lostFollowUpHours?: readonly number[];
   /** Havuza düşen canlı lead için yöneticilere bildirim. */
   poolLeads?: boolean;
   /** Verilmezse bellek içi (her açılışta yeniden başlar; testler). */
@@ -169,6 +184,7 @@ export class NotificationSweeps {
     });
     await this.activities(now);
     await this.noReply(now);
+    await this.lostFollowUp(now);
     await this.untouchedLeads(now);
     await this.poolLeads(now);
     const written = this.written;
@@ -234,37 +250,77 @@ export class NotificationSweeps {
 
   /** Dönüş zinciri: lead'in geçtiği son eşik; dönüş yoksa ve yakın zamanda temas edilmediyse sorumluya. */
   private async noReply(now: Date): Promise<void> {
-    const steps = [...new Set((this.deps.noReplyHours ?? []).filter((h) => h > 0))].sort((a, b) => a - b);
-    const first = steps[0];
-    const last = steps.at(-1);
-    if (first === undefined || last === undefined) return;
-    // K1: eşik kural başladıktan sonra aşılmış olmalı. Son adım ayrıca en çok 24 saat gecikmeyle gider.
-    const start = await this.starts.startedAt("lead_no_reply", now);
-    const after = new Date(
-      Math.max(start.getTime() - last * HOUR, now.getTime() - (last + ESCALATION_WINDOW_HOURS) * HOUR),
-    );
-    for (const l of await this.deps.source.noReplyLeads(after, this.ago(now, first))) {
-      const age = now.getTime() - l.createdAt.getTime();
-      const step = steps.filter((h) => h * HOUR <= age).at(-1);
+    const chain = await this.chain("lead_no_reply", this.deps.noReplyHours, now);
+    if (!chain) return;
+    for (const l of await this.deps.source.noReplyLeads(chain.after, chain.until)) {
+      const step = chain.step(l.createdAt, l.lastContactAt);
       if (step === undefined) continue;
-      const milestone = l.createdAt.getTime() + step * HOUR;
-      if (milestone <= start.getTime()) continue;
-      // K3: adımdan önceki 2 saatte ya da sonrasında temas edildiyse satışçı zaten denedi.
-      if (l.lastContactAt && l.lastContactAt.getTime() > milestone - RECENT_CONTACT_HOURS * HOUR) continue;
       const days = step >= 24 && step % 24 === 0;
-      const n = await this.write("lead_no_reply", l.userId, l, now, `lead_no_reply:${l.leadId}:${step}`, {
+      await this.writeStep("lead_no_reply", l, now, `lead_no_reply:${l.leadId}:${step}`, {
         step,
         hours: days ? step / 24 : step,
         unit: days ? "d" : "h",
         contacted: l.lastContactAt !== null,
       });
-      // K7: yeni adım öncekinin yerine geçer.
-      if (n) {
-        await this.deps.delivery.supersede(n).catch((error: unknown) => {
-          this.deps.logger.error("önceki hatırlatma silinemedi", { leadId: l.leadId, error });
-        });
-      }
     }
+  }
+
+  /** Kaybedildi zinciri (2026-12-03): taşındığı andan sayılır; lead yeniden kaybedilirse zincir baştan başlar. */
+  private async lostFollowUp(now: Date): Promise<void> {
+    const chain = await this.chain("lead_lost_followup", this.deps.lostFollowUpHours, now);
+    if (!chain) return;
+    for (const l of await this.deps.source.lostLeads(chain.after, chain.until)) {
+      const step = chain.step(l.lostAt, l.lastContactAt);
+      if (step === undefined) continue;
+      await this.writeStep(
+        "lead_lost_followup",
+        l,
+        now,
+        `lead_lost_followup:${l.leadId}:${l.lostAt.getTime()}:${step}`,
+        { step, hours: Math.floor(step / 24), unit: "d", lostAt: l.lostAt.toISOString() },
+      );
+    }
+  }
+
+  /**
+   * Hatırlatma zincirinin tarama penceresi ve güncel adımı; eşik yoksa null. K1: eşik kural başladıktan sonra aşılmış
+   * olmalı; son adım ayrıca en çok 24 saat gecikmeyle gider. K3: adımdan önceki 2 saatte ya da sonrasında temas
+   * edildiyse satışçı zaten denedi, adım atlanır.
+   */
+  private async chain(rule: NotificationType, hours: readonly number[] | undefined, now: Date) {
+    const steps = [...new Set((hours ?? []).filter((h) => h > 0))].sort((a, b) => a - b);
+    const first = steps[0];
+    const last = steps.at(-1);
+    if (first === undefined || last === undefined) return null;
+    const start = await this.starts.startedAt(rule, now);
+    return {
+      after: new Date(Math.max(start.getTime() - last * HOUR, now.getTime() - (last + ESCALATION_WINDOW_HOURS) * HOUR)),
+      until: this.ago(now, first),
+      step(from: Date, lastContactAt: Date | null): number | undefined {
+        const age = now.getTime() - from.getTime();
+        const step = steps.filter((h) => h * HOUR <= age).at(-1);
+        if (step === undefined) return undefined;
+        const milestone = from.getTime() + step * HOUR;
+        if (milestone <= start.getTime()) return undefined;
+        if (lastContactAt && lastContactAt.getTime() > milestone - RECENT_CONTACT_HOURS * HOUR) return undefined;
+        return step;
+      },
+    };
+  }
+
+  /** Zincir adımını sorumluya yazar; K7: yeni adım öncekinin yerine geçer. */
+  private async writeStep(
+    type: NotificationType,
+    lead: LeadRef & { userId: string },
+    now: Date,
+    dedupeKey: string,
+    extra: Record<string, unknown>,
+  ): Promise<void> {
+    const n = await this.write(type, lead.userId, lead, now, dedupeKey, extra);
+    if (!n) return;
+    await this.deps.delivery.supersede(n).catch((error: unknown) => {
+      this.deps.logger.error("önceki hatırlatma silinemedi", { leadId: lead.leadId, error });
+    });
   }
 
   private async untouchedLeads(now: Date): Promise<void> {
@@ -387,6 +443,7 @@ const TITLE: Partial<Record<NotificationType, string>> = {
   lead_untouched_manager: "Lead'e hiç temas edilmedi",
   pool_lead: "Havuza yeni lead düştü",
   lead_no_reply: "Lead dönüş vermedi",
+  lead_lost_followup: "Kaybedilen lead'le yeniden iletişime geçin",
 };
 
 /** `QUIET_HOURS` biçimi "21-08"; boş ya da bozuksa null (kapalı). */
@@ -414,6 +471,7 @@ export class InMemorySweepSource implements SweepSource {
   activities: DueActivityRow[] = [];
   untouched: UntouchedLeadRow[] = [];
   noReply: NoReplyLeadRow[] = [];
+  lost: LostLeadRow[] = [];
   pool: PoolLeadRow[] = [];
   resolveCalls = 0;
   async dueActivities(after: Date, until: Date) {
@@ -424,6 +482,9 @@ export class InMemorySweepSource implements SweepSource {
   }
   async noReplyLeads(after: Date, until: Date) {
     return this.noReply.filter((l) => l.createdAt > after && l.createdAt <= until);
+  }
+  async lostLeads(after: Date, until: Date) {
+    return this.lost.filter((l) => l.lostAt > after && l.lostAt <= until);
   }
   async poolLeads(after: Date, until: Date) {
     return this.pool.filter((l) => l.createdAt > after && l.createdAt <= until);

@@ -1,4 +1,5 @@
 import { RuleError, err, ok, type Result } from "../../shared/kernel";
+import type { Activity } from "./activity";
 import type { StageEvent } from "./lead";
 import type { StageCode } from "./stage";
 
@@ -99,4 +100,29 @@ export function rollbackTargets(events: readonly StageEvent[], currentStage: Sta
   const last = [...live].reverse().find((e) => e.stageCode === currentStage);
   const before = last ? live.filter((e) => e.sequence < last.sequence) : live;
   return [...new Set(before.map((e) => e.stageCode))].filter((s) => s !== currentStage);
+}
+
+/** Geri almadan sonra lead'de kalacak aktiviteler: aşama penceresinin ve geri alınan temas kaydının yazdıkları gider. */
+export function keptAfterUndo<T extends Pick<Activity, "createdByChangeId" | "logId">>(
+  activities: readonly T[],
+  changeId: string,
+  removedLogId?: string | null,
+): T[] {
+  return activities.filter(
+    (a) => !(a.createdByChangeId === changeId && a.logId === null) && (!removedLogId || a.logId !== removedLogId),
+  );
+}
+
+/**
+ * İletişim kurulmuş lead Yeni lead'e dönmez (2026-12-03): Yeni lead yalnız hiç temas edilmemiş lead'dir. Temas kaydı
+ * yanlışsa önce o geri alınır ya da silinir. `activities`: lead'de kalacak aktiviteler.
+ */
+export function contactedCannotBeNew(
+  target: StageCode,
+  activities: readonly Pick<Activity, "doneAt">[],
+): Result<true, RuleError> {
+  if (target !== "NEW" || !activities.some((a) => a.doneAt !== null)) return ok(true);
+  return err(
+    new RuleError("stage.contacted_not_new", "İletişim kaydı olan lead Yeni lead'e dönmez; önce kaydı geri alın.", {}),
+  );
 }

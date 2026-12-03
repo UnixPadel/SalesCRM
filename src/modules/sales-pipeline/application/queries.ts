@@ -4,6 +4,8 @@ import {
   DEFAULT_TIME_ZONE,
   aggregateContacts,
   allowedTransitions,
+  contactedCannotBeNew,
+  keptAfterUndo,
   rollbackTargets,
   columnStats,
   feedbackIdentity,
@@ -410,6 +412,9 @@ export class LeadQueries {
         })
         .filter((l) => l.canUndo);
       const stageLog = last ? logs.find((l) => l.stageChangeId === last.changeId) : undefined;
+      const undoAllowed = undo.ok
+        ? contactedCannotBeNew(undo.value.revertTo, keptAfterUndo(activities, undo.value.changeId, stageLog?.id))
+        : undo;
       const tracking = leadTracking(
         lead,
         events,
@@ -429,14 +434,16 @@ export class LeadQueries {
         organization: organization ?? null,
         activities,
         allowedTransitions: allowedTransitions(lead.currentStage),
-        rollbackTargets: actor.isAdmin ? rollbackTargets(events, lead.currentStage) : [],
-        undo: undo.ok
+        rollbackTargets: actor.isAdmin
+          ? rollbackTargets(events, lead.currentStage).filter((s) => contactedCannotBeNew(s, activities).ok)
+          : [],
+        undo: undoAllowed.ok
           ? {
               available: true,
               untilIso: new Date((last?.occurredAt.getTime() ?? 0) + this.deps.undoWindowMs).toISOString(),
               ...(stageLog ? { contactLogId: stageLog.id } : {}),
             }
-          : { available: false, reason: undo.error.code },
+          : { available: false, reason: undoAllowed.error.code },
       });
     });
   }

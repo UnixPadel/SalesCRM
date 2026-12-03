@@ -230,15 +230,16 @@ export function stageLineView(s: DialogState, form: ContactFormDto, rules: Conta
 }
 
 /**
- * Kaydedince istenecek aşama (yoksa null). Kazanıldı / Kaybedildi satırı işaretlenmediyse olumlu durumun aşaması
- * (Üzerinde çalışılıyor) geçerlidir.
+ * Kaydedince istenecek aşama (yoksa null). Kazanıldı satırı işaretlenmediyse olumlu durumun aşaması (Üzerinde
+ * çalışılıyor), o da yoksa Yeni lead için İletişim kuruldu geçerlidir (her temas Yeni lead'den çıkarır, 2026-12-03).
  */
 export function effectiveTarget(s: DialogState, form: ContactFormDto, rules: ContactRules): StageCodeDto | null {
   const line = stageLineView(s, form, rules);
   const fallback = statusDrivenTarget(s, form, rules);
   if (!line) return fallback;
   if (line.mode === "fixed") return line.target;
-  return s.stageChecked ? line.target : fallback;
+  if (s.stageChecked) return line.target;
+  return fallback ?? (form.lead.currentStage === "NEW" && isTerminalStage(line.target) ? "CONTACTED" : null);
 }
 
 /** Sonraki takip alanı gösterilir mi: lead kapalıysa ya da hedef aşama kapatıyorsa hayır. */

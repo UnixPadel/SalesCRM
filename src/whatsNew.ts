@@ -33,6 +33,54 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-03-6",
+    date: "2026-12-03",
+    items: {
+      tr: [
+        {
+          title: "Olumsuz artık Kaybedildi demek",
+          text: "Olumsuz seçince neden ve not yazın, lead Kaybedildi'ye geçer; cevap gelmediyse Dönüş bekleniyor seçin.",
+        },
+        {
+          title: "İletişim kurulan lead geri dönmez",
+          text: "İletişim kaydı olan lead Yeni lead'de kalmaz ve oraya dönmez; kayıt yanlışsa önce onu geri alın.",
+        },
+        {
+          title: "Kaybedilen lead'ler için hatırlatma",
+          text: "Kaybedildi'ye taşıdığınız lead için 3, 7, 14, 30 ve 90 gün sonra yeniden iletişim hatırlatması gelir.",
+        },
+      ],
+      en: [
+        {
+          title: "Negative now means Lost",
+          text: "Choose Negative with a reason and note and the lead moves to Lost; if there is no answer, choose Awaiting reply.",
+        },
+        {
+          title: "Contacted leads do not go back",
+          text: "A lead with a contact entry leaves New lead and cannot return; if the entry is wrong, undo it first.",
+        },
+        {
+          title: "Reminders for lost leads",
+          text: "You get a reminder to contact a lead again 3, 7, 14, 30 and 90 days after it moves to Lost.",
+        },
+      ],
+      ar: [
+        {
+          title: "سلبي يعني الآن خسارة",
+          text: "عند اختيار «سلبي» اكتب السبب وملاحظة فينتقل العميل إلى «تمت الخسارة»، وإن لم يرد فاختر «بانتظار الرد».",
+        },
+        {
+          title: "العميل المتواصل معه لا يعود",
+          text: "العميل الذي لديه سجل تواصل لا يبقى في «عميل محتمل جديد» ولا يعود إليه، وإن كان السجل خاطئا فتراجع عنه أولا.",
+        },
+        {
+          title: "تذكير بالعملاء المفقودين",
+          text: "يصلك تذكير بالتواصل مرة أخرى بعد 3 و7 و14 و30 و90 يوما من نقل العميل إلى «تمت الخسارة».",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-03-5",
     date: "2026-12-03",
     items: {

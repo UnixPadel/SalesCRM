@@ -53,7 +53,7 @@ describe("Kayıp kontrolü raporu (A4)", () => {
   it("yalnız yönetici; çelişkili kayıtlar kuralıyla listelenir", async () => {
     const noContact = await lead();
     const ok = await lead();
-    unwrap(await sp.logContact.execute({ leadId: ok.id, actor: REP, type: "call", outcome: "negative" }));
+    unwrap(await sp.logContact.execute({ leadId: ok.id, actor: REP, type: "call", outcome: "reply_received" }));
     for (const l of [noContact, ok]) {
       unwrap(
         await sp.changeLeadStage.execute({

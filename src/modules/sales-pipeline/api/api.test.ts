@@ -190,7 +190,10 @@ describe("lead akışı: oluştur → aşama → geri al → kazan", () => {
     const rep = await call<ApiErrorDto>("rep1", "POST", `/api/pipeline/leads/${id}/stage`, { target: "CONTACTED" });
     expect(rep.body.code).toBe("stage.terminal");
     const before = await call<LeadDetailDto>("admin", "GET", `/api/pipeline/leads/${id}`);
-    expect(before.body.rollbackTargets).toEqual(["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL"]);
+    expect(before.body.rollbackTargets).toEqual(["CONTACTED", "QUALIFIED", "PROPOSAL"]);
+    // İletişim kaydı olan lead Yeni lead'e dönmez (2026-12-03).
+    const toNew = await call<ApiErrorDto>("admin", "POST", `/api/pipeline/leads/${id}/stage`, { target: "NEW" });
+    expect([toNew.status, toNew.body.code]).toEqual([422, "stage.contacted_not_new"]);
     const back = await call<{ lead: LeadDto; rolledBack: boolean }>(
       "admin",
       "POST",

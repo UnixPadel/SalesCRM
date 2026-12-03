@@ -363,6 +363,47 @@ describe("LogContact", () => {
     expect(h.uow.state.leads[0]?.currentStage).toBe("NEW");
     expect(h.uow.state.activities.filter((a) => a.doneAt !== null)).toHaveLength(0);
   });
+
+  it("'Olumsuz' Kaybedildi'dir: aşama gönderilmese de neden ve not ister; ikisi varsa taşır, geri al Yeni lead'e döner", async () => {
+    const lead = await newLead();
+    const base = { leadId: lead.id, actor: REP, type: "call", outcome: "negative" } as const;
+    expect(errCode(await sp.logContact.execute(base))).toBe("stage.reason_required");
+    expect(errCode(await sp.logContact.execute({ ...base, stage: { target: "CONTACTED" } }))).toBe(
+      "contact.stage_not_allowed",
+    );
+    expect(h.uow.state.activities.filter((a) => a.doneAt !== null)).toHaveLength(0);
+    const r = unwrap(
+      await sp.logContact.execute({
+        ...base,
+        stage: { target: "LOST", lostReasonCode: "competitor", lostNote: "Rakip" },
+      }),
+    );
+    expect(h.uow.state.leads[0]?.currentStage).toBe("LOST");
+    expect(unwrap(await sp.undoLogContact.execute({ logId: r.logId, actor: REP })).stageUndone).toBe(true);
+    expect(h.uow.state.leads[0]?.currentStage).toBe("NEW");
+  });
+
+  it("Yeni lead'de 'Anlaşma sağlandı' Kazanıldı seçilmeden de Yeni lead'den çıkarır", async () => {
+    const lead = await newLead();
+    unwrap(await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "call", outcome: "agreed" }));
+    expect(h.uow.state.leads[0]?.currentStage).toBe("CONTACTED");
+  });
+
+  it("iletişim kaydı olan lead Yeni lead'e dönmez: ne aşama geri almasıyla ne yönetici geri çekmesiyle", async () => {
+    const lead = await newLead();
+    const r = unwrap(
+      await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "call", outcome: "reply_received" }),
+    );
+    expect(errCode(await sp.undoStageChange.execute({ leadId: lead.id, actor: REP }))).toBe("stage.contacted_not_new");
+    expect(errCode(await sp.changeLeadStage.execute({ leadId: lead.id, target: "NEW", actor: ADMIN }))).toBe(
+      "stage.contacted_not_new",
+    );
+    const detail = unwrap(await sp.queries.get(lead.id, ADMIN));
+    expect(detail.rollbackTargets).toEqual([]);
+    expect(detail.undo).toMatchObject({ available: true, contactLogId: r.logId });
+    unwrap(await sp.undoLogContact.execute({ logId: r.logId, actor: REP }));
+    expect(h.uow.state.leads[0]?.currentStage).toBe("NEW");
+  });
 });
 
 describe("UndoLogContact", () => {
@@ -437,6 +478,7 @@ describe("UndoLogContact", () => {
 
   it("aşama geri alma (pano 'Geri al') eskiden açılmış ve temasla tamamlanmış teklif takibini korur", async () => {
     const lead = await newLead();
+    unwrap(await sp.changeLeadStage.execute({ leadId: lead.id, target: "CONTACTED", actor: REP }));
     const moved = unwrap(await sp.changeLeadStage.execute({ leadId: lead.id, target: "PROPOSAL", actor: REP }));
     // Kural 2 kalktı (2026-12-01); eski sürümün aynı changeId ile açtığı takip işi.
     const at = h.clock.now();
@@ -473,7 +515,7 @@ describe("UndoLogContact", () => {
 describe("Aktivite kuralları, durum ve uyarılar", () => {
   it("log'lu satırı yeniden açma contact.reopen_logged; tamamlanmış silme yalnız admin, log'lu satır kayıtla silinir", async () => {
     const lead = await newLead();
-    const r = unwrap(await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "call", outcome: "negative" }));
+    const r = unwrap(await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "call", outcome: "follow_up" }));
     expect(errCode(await sp.setActivityDone.execute({ activityId: r.activity.id, done: false, actor: ADMIN }))).toBe(
       "contact.reopen_logged",
     );

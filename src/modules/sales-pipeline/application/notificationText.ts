@@ -22,6 +22,7 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     lead_untouched_manager: "Lead'e {hours} saattir hiç temas edilmedi: {name}",
     pool_lead: "Havuza yeni lead düştü: {name}",
     lead_no_reply: "Lead'e {hours} saattir dönmediniz: {name}",
+    lead_lost_followup: "{name} {hours} gün önce kaybedildi, yeniden iletişime geçin",
   },
   en: {
     lead_assigned: "New lead assigned: {name}",
@@ -36,6 +37,7 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     lead_untouched_manager: "No contact with lead for {hours} h: {name}",
     pool_lead: "New lead in the shared pool: {name}",
     lead_no_reply: "You have not responded to the lead for {hours} h: {name}",
+    lead_lost_followup: "{name} was lost {hours} days ago, contact them again",
   },
   ar: {
     lead_assigned: "عميل محتمل جديد مُسند إليك: {name}",
@@ -50,6 +52,7 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     lead_untouched_manager: "لا تواصل مع العميل المحتمل منذ {hours} ساعة: {name}",
     pool_lead: "عميل محتمل جديد في المجموعة المشتركة: {name}",
     lead_no_reply: "لم تتواصل مع العميل المحتمل منذ {hours} ساعة: {name}",
+    lead_lost_followup: "خُسر {name} منذ {hours} يوم، تواصل معه مرة أخرى",
   },
 };
 

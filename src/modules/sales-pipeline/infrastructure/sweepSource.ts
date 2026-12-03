@@ -1,5 +1,12 @@
 import type { Queryable } from "../../shared/db";
-import type { DueActivityRow, NoReplyLeadRow, PoolLeadRow, SweepSource, UntouchedLeadRow } from "../application";
+import type {
+  DueActivityRow,
+  LostLeadRow,
+  NoReplyLeadRow,
+  PoolLeadRow,
+  SweepSource,
+  UntouchedLeadRow,
+} from "../application";
 import { REPLY_OUTCOMES } from "../domain";
 
 /**
@@ -11,6 +18,20 @@ const date = (v: Date | string): Date => (v instanceof Date ? v : new Date(v));
 /** Açık aşama, sorumlusu var, test değil, silinmemiş. */
 const LIVE_LEAD =
   "l.current_stage NOT IN ('WON','LOST') AND l.assigned_user_id IS NOT NULL AND NOT l.is_test AND l.deleted_at IS NULL";
+
+/** Kaybedildi'de, sorumlusu var, test değil, silinmemiş. */
+const LOST_LEAD =
+  "l.current_stage = 'LOST' AND l.assigned_user_id IS NOT NULL AND NOT l.is_test AND l.deleted_at IS NULL";
+
+/** Kaybedildi'ye son geçişin anı. */
+const LOST_AT =
+  "(SELECT max(e.occurred_at) FROM lead_stage_events e WHERE e.lead_id = l.id AND e.stage_code = 'LOST' AND e.undone_at IS NULL)";
+
+/** Son temas: temas kaydı ya da tamamlanan iş. */
+const LAST_CONTACT = `greatest(
+  (SELECT max(c.created_at) FROM contact_logs c WHERE c.lead_id = l.id),
+  (SELECT max(a.done_at) FROM activities a WHERE a.lead_id = l.id AND a.done_at IS NOT NULL)
+)`;
 
 /** Kişinin sorumlu olarak aldığı türler (lead devredilince eskisi kapanır); `_manager` türleri lead sahibine bağlı değil. */
 const OWNER_TYPES = "('activity_due','activity_overdue','hot_untouched','lead_untouched','lead_no_reply')";
@@ -103,10 +124,7 @@ export function pgSweepSource(q: Queryable): SweepSource {
       // Dönüş yok: `isReply` sayılan tamamlanmış temas yok. Son temas: temas kaydı ya da tamamlanan iş.
       const rows = await q.query<LeadCols & { created_at: Date | string; last_contact: Date | string | null }>(
         `SELECT l.id AS lead_id, l.assigned_user_id, l.full_name, l.company, l.country, l.created_at,
-                greatest(
-                  (SELECT max(c.created_at) FROM contact_logs c WHERE c.lead_id = l.id),
-                  (SELECT max(a.done_at) FROM activities a WHERE a.lead_id = l.id AND a.done_at IS NOT NULL)
-                ) AS last_contact
+                ${LAST_CONTACT} AS last_contact
            FROM leads l
           WHERE ${LIVE_LEAD} AND NOT l.contact_history_unknown
             AND l.created_at > $1 AND l.created_at <= $2
@@ -121,6 +139,28 @@ export function pgSweepSource(q: Queryable): SweepSource {
         company: r.company,
         country: r.country,
         createdAt: date(r.created_at),
+        lastContactAt: r.last_contact === null ? null : date(r.last_contact),
+      }));
+    },
+
+    async lostLeads(after, until) {
+      const rows = await q.query<LeadCols & { lost_at: Date | string; last_contact: Date | string | null }>(
+        `SELECT * FROM (
+           SELECT l.id AS lead_id, l.assigned_user_id, l.full_name, l.company, l.country,
+                  ${LOST_AT} AS lost_at, ${LAST_CONTACT} AS last_contact
+             FROM leads l WHERE ${LOST_LEAD}
+         ) x
+          WHERE x.lost_at > $1 AND x.lost_at <= $2
+          ORDER BY x.lost_at, x.lead_id`,
+        [after, until],
+      );
+      return rows.map((r): LostLeadRow => ({
+        leadId: r.lead_id,
+        userId: r.assigned_user_id,
+        leadName: r.full_name,
+        company: r.company,
+        country: r.country,
+        lostAt: date(r.lost_at),
         lastContactAt: r.last_contact === null ? null : date(r.last_contact),
       }));
     },
@@ -183,6 +223,18 @@ export function pgSweepSource(q: Queryable): SweepSource {
             )
           RETURNING n.id`,
         [now, [...REPLY_OUTCOMES]],
+      );
+      // Kaybedildi zinciri: satışçı bildirimden sonra temas etti, lead yeniden açıldı / silindi / devredildi.
+      await run(
+        `UPDATE user_notifications n SET read_at = $1
+          WHERE n.read_at IS NULL AND n.created_at <= $1 AND n.type = 'lead_lost_followup'
+            AND NOT EXISTS (
+              SELECT 1 FROM leads l
+               WHERE l.id = n.lead_id AND ${LOST_LEAD} AND l.assigned_user_id = n.user_id
+                 AND NOT EXISTS (SELECT 1 FROM contact_logs c WHERE c.lead_id = l.id AND c.created_at > n.created_at)
+                 AND NOT EXISTS (SELECT 1 FROM activities a WHERE a.lead_id = l.id AND a.done_at > n.created_at)
+            )
+          RETURNING n.id`,
       );
       // Hiç temas edilmedi (yönetici): lead'e dokunuldu, kapandı / silindi.
       await run(

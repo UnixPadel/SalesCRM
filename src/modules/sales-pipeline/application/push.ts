@@ -118,9 +118,9 @@ export class PushNotifier implements PushSender {
       ...pushText(n, lang),
       id: n.id,
       // Yönetici uyarıları ve havuz: cihazda aynı türün öncekinin yerine geçer, üst üste birikmez. Dönüş zinciri:
-      // aynı lead'in önceki hatırlatmasının yerine geçer.
+      // aynı lead'in önceki hatırlatmasının yerine geçer (açık ve kaybedilmiş lead'in zinciri).
       tag:
-        n.type === "lead_no_reply" && n.leadId
+        (n.type === "lead_no_reply" || n.type === "lead_lost_followup") && n.leadId
           ? `crm-no-reply-${n.leadId}`
           : COLLAPSED_PUSH_TYPES.has(n.type)
             ? `crm-${n.type}`
