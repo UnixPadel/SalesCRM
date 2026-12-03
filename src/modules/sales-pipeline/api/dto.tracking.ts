@@ -189,6 +189,27 @@ export interface TeamAverageDto {
   max: number | null;
 }
 
+/** Sabit sürelerde gelen lead: son 24 saat, son 7 ve 30 gün; `perDay` = `d30 / 30` (yuvarlanmamış). */
+export interface IntakeCountsDto {
+  h24: number;
+  d7: number;
+  d30: number;
+  perDay: number;
+}
+
+export interface IntakeOwnerRowDto extends IntakeCountsDto {
+  ownerId: string;
+}
+
+/** Gelen lead tabloları (2026-12-03): dönem süzgecinden bağımsız. */
+export interface TeamIntakeDto {
+  /** Lead listesi `f_created` aralıkları, uçlar dahil: `h24` ISO an, `d7` ve `d30` YYYY-MM-DD. */
+  windows: Record<"h24" | "d7" | "d30", { from: string; to: string }>;
+  rows: IntakeOwnerRowDto[];
+  pool: IntakeCountsDto;
+  total: IntakeCountsDto;
+}
+
 /** GET /reports/team (2026-12-01): lead dağılımı, satışçı karnesi, haftalık lead akışı; yalnız yönetici. */
 export interface TeamReportDto {
   scope: { from: string | null; to: string | null };
@@ -212,6 +233,7 @@ export interface TeamReportDto {
     count: number;
     bySource: Partial<Record<LeadSourceDto, number>>;
   }[];
+  intake: TeamIntakeDto;
   thresholds: { deviation: number; neverReached: number; overdue: number };
 }
 

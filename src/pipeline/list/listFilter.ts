@@ -51,14 +51,16 @@ export function clientFilters(p: URLSearchParams, meId: string | null): Map<stri
 export function matches(l: LeadListDto, col: ColumnDef, f: ColumnFilter, c: Ctx): boolean {
   if (f.text !== undefined) return (col.text?.(l, c) ?? "").toLocaleLowerCase("tr").includes(f.text);
   if (f.values) {
-    // Lead tarihi aralığı ("2026-10-01..2026-10-31", rapordan): takvim günüyle, uçlar dahil.
+    // Lead tarihi aralığı ("2026-10-01..2026-10-31", rapordan): takvim günüyle, uçlar dahil. Uçta saat varsa
+    // ("2026-12-02T11:05:00.000Z", raporun son 24 saati) o anla karşılaştırılır.
     if (col.id === "createdAt") {
       const ranges = [...f.values].filter((v) => v.includes(".."));
       if (ranges.length) {
         const d = c.day(l.createdAt);
         return ranges.some((r) => {
           const [from, to] = r.split("..");
-          return (!from || d >= from) && (!to || d <= to);
+          const at = (edge: string) => (edge.includes("T") ? new Date(l.createdAt).toISOString() : d);
+          return (!from || at(from) >= from) && (!to || at(to) <= to);
         });
       }
     }

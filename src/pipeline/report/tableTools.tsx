@@ -67,18 +67,34 @@ export function SortTh({
   sort,
   onSort,
   rowSpan,
+  sub,
+  className,
 }: {
   id: string;
   label: string;
   sort: SortState;
   onSort: (id: string) => void;
   rowSpan?: number;
+  /** Başlığın altında küçük ek bilgi (ör. ortalamanın süresi). */
+  sub?: string;
+  className?: string;
 }) {
   const on = sort.id === id;
   return (
-    <th scope="col" rowSpan={rowSpan} aria-sort={on ? (sort.desc ? "descending" : "ascending") : undefined}>
+    <th
+      scope="col"
+      rowSpan={rowSpan}
+      className={className}
+      aria-sort={on ? (sort.desc ? "descending" : "ascending") : undefined}
+    >
       <button type="button" className="sort-btn" onClick={() => onSort(id)}>
-        {label}
+        {sub ? (
+          <span>
+            {label} <small className="th-sub">{sub}</small>
+          </span>
+        ) : (
+          label
+        )}
         <Icon name="chevron" size={12} className={"sort-ic" + (on ? " on" : "") + (on && !sort.desc ? " up" : "")} />
       </button>
     </th>

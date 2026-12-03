@@ -293,6 +293,7 @@ export class ReportQueries {
         to: range.value.to ?? null,
         now,
         rates,
+        timeZone: tz,
       });
       return ok({ ...report, scope: { from: input.from ?? null, to: input.to ?? null } });
     });

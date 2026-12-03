@@ -182,6 +182,57 @@ describe("buildTeamReport", () => {
     expect(r.leadFlow[2]!.bySource).toEqual({ web_form: 1 });
   });
 
+  describe("gelen lead (intake)", () => {
+    // NOW = 1 Aralık 15:00 İstanbul. 7 gün: 25 Kasım 00:00'dan; 30 gün: 2 Kasım 00:00'dan; bugün dahil.
+    const leads = [
+      lead("now", "2026-12-01T12:00:00.000Z"),
+      lead("h24", "2026-11-30T12:00:00.000Z"), // tam 24 saat önce: içeride
+      lead("h24-dis", "2026-11-30T11:59:59.999Z"),
+      lead("d7", "2026-11-24T21:00:00Z", { assignedUserId: "rep-2" }), // 25 Kasım 00:00 İstanbul
+      lead("d7-dis", "2026-11-24T20:59:00Z", { assignedUserId: "rep-2" }),
+      lead("d30", "2026-11-01T21:00:00Z", { assignedUserId: null }), // 2 Kasım 00:00 İstanbul
+      lead("d30-dis", "2026-11-01T20:59:00Z", { assignedUserId: "rep-3" }), // yalnız açık lead
+      lead("ice", "2026-11-28T09:00:00Z", { source: "import", assignedUserId: "zz-old", currentStage: "LOST" }),
+      lead("test", "2026-12-01T09:00:00Z", { isTest: true }),
+    ];
+
+    it("sınırlar, toplu aktarım sayılır, test lead'i sayılmaz; açık lead'i olan 0 ile satır alır", () => {
+      const { intake } = build({ leads });
+      expect(intake.windows).toEqual({
+        h24: { from: "2026-11-30T12:00:00.000Z", to: "2026-12-01T12:00:00.000Z" },
+        d7: { from: "2026-11-25", to: "2026-12-01" },
+        d30: { from: "2026-11-02", to: "2026-12-01" },
+      });
+      expect(intake.rows.map((r) => [r.ownerId, r.h24, r.d7, r.d30])).toEqual([
+        ["rep-1", 2, 3, 3],
+        ["rep-2", 0, 1, 2],
+        ["rep-3", 0, 0, 0],
+        ["zz-old", 0, 1, 1],
+      ]);
+      expect(intake.pool).toMatchObject({ h24: 0, d7: 0, d30: 1 });
+      expect(intake.total).toMatchObject({ h24: 2, d7: 5, d30: 7 });
+      expect(intake.rows[0]!.perDay).toBeCloseTo(0.1);
+      expect(intake.total.perDay).toBeCloseTo(7 / 30);
+    });
+
+    it("satırlar + havuz = toplam; dönem süzgeci değiştirmez; aynı 30 günde 'dönemde gelen' ile tutar", () => {
+      const { intake } = build({ leads });
+      for (const k of ["h24", "d7", "d30"] as const)
+        expect(intake.rows.reduce((s, r) => s + r[k], 0) + intake.pool[k]).toBe(intake.total[k]);
+      const other = { from: new Date("2020-01-01T00:00:00Z"), to: new Date("2020-02-01T00:00:00Z") };
+      expect(build({ leads, ...other }).intake).toEqual(intake);
+      const last30 = { from: new Date("2026-11-02T00:00:00+03:00"), to: new Date("2026-12-02T00:00:00+03:00") };
+      expect(build({ leads, ...last30 }).kpis.received).toBe(intake.total.d30);
+    });
+
+    it("gün sınırı verilen saat diliminde", () => {
+      const { windows } = build({ now: new Date("2026-12-01T22:30:00Z") }).intake;
+      expect(windows.d7).toEqual({ from: "2026-11-26", to: "2026-12-02" }); // İstanbul'da 2 Aralık 01:30
+      const utc = build({ now: new Date("2026-12-01T22:30:00Z"), timeZone: "UTC" }).intake;
+      expect(utc.windows.d7).toEqual({ from: "2026-11-25", to: "2026-12-01" });
+    });
+  });
+
   it("deviationOf: ortalama yoksa ya da 0 ise null", () => {
     expect(deviationOf(15, 12)).toBe(0.25);
     expect(deviationOf(3, 0)).toBeNull();

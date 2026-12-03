@@ -33,6 +33,31 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-03-3",
+    date: "2026-12-03",
+    audience: "managers",
+    items: {
+      tr: [
+        {
+          title: "Günde kaç lead geliyor",
+          text: "Raporlar'ın Ekip sekmesinde toplam ve satışçı başına gelen lead'i 24 saat, 7 gün ve 30 gün için görün.",
+        },
+      ],
+      en: [
+        {
+          title: "How many leads arrive daily",
+          text: "The Team tab in Reports now shows leads received in total and per rep for 24 hours, 7 days and 30 days.",
+        },
+      ],
+      ar: [
+        {
+          title: "كم عميلًا محتملًا يصل يوميًا",
+          text: "يعرض تبويب الفريق في التقارير العملاء المحتملين الواردين إجمالًا ولكل مندوب خلال 24 ساعة و7 أيام و30 يومًا.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-03-2",
     date: "2026-12-03",
     items: {

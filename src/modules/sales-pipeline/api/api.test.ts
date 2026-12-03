@@ -580,6 +580,21 @@ describe("raporlar (Faz 6c)", () => {
     const future = await call<TeamReportDto>("viewer", "GET", "/api/pipeline/reports/team?from=2099-01-01");
     expect(future.status).toBe(200);
     expect([future.body.total.received, future.body.total.open]).toEqual([0, r.body.total.open]);
+    // Gelen lead tabloları: dönemden bağımsız, satırlar + havuz = toplam; silinen lead sayılmaz.
+    const d30 = (b: TeamReportDto) => b.intake.total.d30;
+    expect(d30(r.body)).toBeGreaterThan(0);
+    expect(d30(future.body)).toBe(d30(r.body));
+    expect(r.body.intake.rows.reduce((s, x) => s + x.d30, 0) + r.body.intake.pool.d30).toBe(d30(r.body));
+    const extra = await call<{ lead: LeadDto }>("admin", "POST", "/api/pipeline/leads", {
+      fullName: "Silinecek Lead",
+      email: "silinecek-intake@x.co",
+      assignedUserId: "rep-2",
+    });
+    const added = await call<TeamReportDto>("admin", "GET", "/api/pipeline/reports/team");
+    expect([d30(added.body), added.body.intake.total.h24]).toEqual([d30(r.body) + 1, r.body.intake.total.h24 + 1]);
+    const del = await call("admin", "DELETE", `/api/pipeline/leads/${extra.body.lead.id}`, { reason: "deneme" });
+    expect(del.status).toBeLessThan(300);
+    expect(d30((await call<TeamReportDto>("admin", "GET", "/api/pipeline/reports/team")).body)).toBe(d30(r.body));
     expect((await call<ApiErrorDto>("rep1", "GET", "/api/pipeline/reports/team")).body.code).toBe("report.forbidden");
     expect((await call<ApiErrorDto>("admin", "GET", "/api/pipeline/reports/team?from=x")).body.code).toBe(
       "report.range",

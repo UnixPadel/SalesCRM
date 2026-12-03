@@ -1,4 +1,5 @@
 import { shiftWeek, weekRangeOf, type WeekRange } from "../../shared/kernel";
+import { DEFAULT_TIME_ZONE, atLocalHour, calendarDay } from "./activity";
 import type { Lead, LeadSource, StageEvent } from "./lead";
 import { round2 } from "./numbers";
 import { DEFAULT_EUR_RATES, stageSummary, toEur, type EurRates } from "./opportunity";
@@ -16,6 +17,8 @@ export const TEAM_DEVIATION_FLAG = 0.25;
 /** Karnede uyarı etiketi alan eşikler (dahil). */
 export const TEAM_WARN_THRESHOLDS = { neverReached: 5, overdue: 5 } as const;
 export const TEAM_FLOW_WEEKS = 12;
+/** Gelen lead tablolarının gün sayıları (bugün dahil takvim günü). */
+export const TEAM_INTAKE_DAYS = { d7: 7, d30: 30 } as const;
 const DAY_MS = 86_400_000;
 
 export interface UserContactCount {
@@ -41,6 +44,7 @@ export interface TeamReportInput {
   now: Date;
   rates?: EurRates | undefined;
   flowWeeks?: number | undefined;
+  timeZone?: string | undefined;
 }
 
 export interface TeamCounts {
@@ -84,6 +88,27 @@ export interface LeadFlowWeek {
   bySource: Partial<Record<LeadSource, number>>;
 }
 
+/** Sabit sürelerde gelen lead sayısı. */
+export interface IntakeCounts {
+  /** Son 24 saat: şu andan geriye, uçlar dahil. */
+  h24: number;
+  /** Son 7 ve 30 takvim günü, bugün dahil. */
+  d7: number;
+  d30: number;
+  /** `d30 / 30`, yuvarlanmamış: küçük ortalama sıfıra inmesin; ekran biçimler. */
+  perDay: number;
+}
+
+/** Gelen lead (2026-12-03): üstteki dönem süzgecinden bağımsız; lead şu anki sahibine yazılır. */
+export interface TeamIntake {
+  /** Lead listesine iniş aralıkları, uçlar dahil: `h24` ISO an, `d7` ve `d30` YYYY-MM-DD. */
+  windows: Record<"h24" | "d7" | "d30", { from: string; to: string }>;
+  /** Açık lead'i olan ya da son 30 günde lead alan sahipler: ekip sırası, sonra ekip dışı. */
+  rows: ({ ownerId: string } & IntakeCounts)[];
+  pool: IntakeCounts;
+  total: IntakeCounts;
+}
+
 export interface TeamReport {
   kpis: {
     received: number;
@@ -102,6 +127,7 @@ export interface TeamReport {
   total: TeamCounts;
   week: { key: string; start: Date; end: Date };
   leadFlow: LeadFlowWeek[];
+  intake: TeamIntake;
   thresholds: { deviation: number; neverReached: number; overdue: number };
 }
 
@@ -130,6 +156,47 @@ function average(values: readonly number[]): TeamAverage {
 /** Ortalamadan sapma oranı; ortalama yoksa ya da 0 ise null. */
 export const deviationOf = (value: number, avg: number | null): number | null =>
   avg === null || avg <= 0 ? null : round2((value - avg) / avg);
+
+function buildIntake(
+  leads: readonly Lead[],
+  owners: readonly string[],
+  openOf: (ownerId: string) => number,
+  now: Date,
+  timeZone: string,
+): TeamIntake {
+  const h24From = new Date(now.getTime() - DAY_MS);
+  const d7From = atLocalHour(now, 1 - TEAM_INTAKE_DAYS.d7, 0, timeZone);
+  const d30From = atLocalHour(now, 1 - TEAM_INTAKE_DAYS.d30, 0, timeZone);
+  const dayEnd = atLocalHour(now, 1, 0, timeZone);
+  const empty = () => ({ h24: 0, d7: 0, d30: 0 });
+  const byOwner = new Map<string | null, ReturnType<typeof empty>>();
+  const total = empty();
+  for (const l of leads) {
+    const at = l.createdAt;
+    if (at < d30From || at >= dayEnd) continue;
+    let c = byOwner.get(l.assignedUserId);
+    if (!c) byOwner.set(l.assignedUserId, (c = empty()));
+    for (const x of [c, total]) {
+      x.d30++;
+      if (at >= d7From) x.d7++;
+      if (at >= h24From && at <= now) x.h24++;
+    }
+  }
+  const counts = (c = empty()): IntakeCounts => ({ ...c, perDay: c.d30 / TEAM_INTAKE_DAYS.d30 });
+  const today = calendarDay(now, timeZone);
+  return {
+    windows: {
+      h24: { from: h24From.toISOString(), to: now.toISOString() },
+      d7: { from: calendarDay(d7From, timeZone), to: today },
+      d30: { from: calendarDay(d30From, timeZone), to: today },
+    },
+    rows: owners
+      .filter((id) => byOwner.has(id) || openOf(id) > 0)
+      .map((ownerId) => ({ ownerId, ...counts(byOwner.get(ownerId)) })),
+    pool: counts(byOwner.get(null)),
+    total: counts(total),
+  };
+}
 
 export function buildTeamReport(i: TeamReportInput): TeamReport {
   const rates = i.rates ?? DEFAULT_EUR_RATES;
@@ -187,7 +254,8 @@ export function buildTeamReport(i: TeamReportInput): TeamReport {
   const team = i.teamIds ? [...new Set(i.teamIds)] : null;
   const owners = [...byOwner.keys()].filter((k): k is string => k !== null);
   const others = owners.filter((k) => !team?.includes(k)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  const ordered = [...(team ?? []), ...others].filter((id) => hasAny(countsOf(id)));
+  const everyone = [...(team ?? []), ...others];
+  const ordered = everyone.filter((id) => hasAny(countsOf(id)));
   // Ortalamaya giren: aktif ekip üyesi (dizin yoksa herkes) ve lead taşıyan (dönemde almış ya da açık lead'i var).
   const isCounted = (id: string) =>
     (team === null || team.includes(id)) && (countsOf(id).received > 0 || countsOf(id).open > 0);
@@ -255,6 +323,7 @@ export function buildTeamReport(i: TeamReportInput): TeamReport {
     total,
     week: { key: thisWeek.key, start: thisWeek.start, end: thisWeek.end },
     leadFlow,
+    intake: buildIntake(leads, everyone, (id) => countsOf(id).open, i.now, i.timeZone ?? DEFAULT_TIME_ZONE),
     thresholds: {
       deviation: TEAM_DEVIATION_FLAG,
       neverReached: TEAM_WARN_THRESHOLDS.neverReached,

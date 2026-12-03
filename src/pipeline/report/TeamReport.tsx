@@ -9,6 +9,7 @@ import { contactApi } from "../contact/contactApi";
 import { useReference, useTeamNames } from "../hooks";
 import { downloadCsv, toCsv } from "../list/csv";
 import { WhenTag, useNewestFirst } from "./format";
+import { LeadIntake } from "./LeadIntake";
 import { PeriodFields, usePeriod } from "./period";
 import { useReportParams } from "./reportParams";
 import { NAME_SORT, NumLink, SortTh, useOwnerSort } from "./tableTools";
@@ -243,6 +244,14 @@ export function TeamReport() {
         </div>
         <MailKpi trend={trend} failed={trendFailed} num={num} />
       </section>
+
+      <LeadIntake
+        intake={report.intake}
+        timeZone={ref?.timeZone ?? "Europe/Istanbul"}
+        today={p.today()}
+        ownerName={ownerName}
+        listHref={listHref}
+      />
 
       <section aria-labelledby="tm-card">
         <div className="team-head">

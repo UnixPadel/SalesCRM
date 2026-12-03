@@ -116,6 +116,12 @@ describe("listFilter", () => {
     expect(run("f_created=2026-10-12..2026-10-13")).toEqual(["l2", "l3"]);
   });
 
+  it("saatli tarih aralığı (raporun son 24 saati) ana göre süzer, uçlar dahil", () => {
+    expect(run("f_created=2026-10-12T06:00:00.000Z..2026-10-13T06:00:00.000Z")).toEqual(["l2", "l3"]);
+    expect(run("f_created=2026-10-12T06:00:00.001Z..2026-10-13T05:59:59.999Z")).toEqual([]);
+    expect(run("f_created=2026-10-13T00:00:00.000Z..")).toEqual(["l3", "l4"]);
+  });
+
   it("sayılı değer listesi ve kendi süzgeci hariç sayım", () => {
     const counts = valueCounts(ROWS, columnById.get("mail")!, ctx);
     expect(counts.map((c) => [c.value, c.count])).toEqual([

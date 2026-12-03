@@ -2514,9 +2514,45 @@
 .sr-tbl.team-tbl tbody td:is(:nth-child(2), :nth-child(5), :nth-child(6)) {
   border-inline-start: 1px solid var(--border);
 }
+/* Gelen lead tabloları: "Günde ortalama" sütunu renkli zeminde ve kalın; havuz, satışçılardan kalın çizgiyle ayrılır. */
+.intake-ic {
+  flex: none;
+  color: var(--brand);
+}
+.sr-tbl.intake-tbl :is(th, td).avg {
+  background: var(--brand-weak);
+}
+.sr-tbl.intake-tbl td.avg {
+  font-weight: 700;
+}
+.sr-tbl.intake-tbl tr.pool :is(th, td) {
+  border-block-start: 2px solid var(--border-strong);
+}
+.th-sub {
+  display: block;
+  font-size: var(--t-xs);
+  font-weight: 400;
+  color: var(--text-2);
+}
 @media (max-width: 768px) {
   .team-pair {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* Beş sütun telefona kaydırmadan sığar: dar boşluk, küçük başlık, ok yer tutmaz. */
+  .sr-tbl.intake-tbl :is(th, td) {
+    padding-inline: var(--s-1);
+  }
+  .sr-tbl.intake-tbl thead :is(th, .sort-btn) {
+    font-size: var(--t-xs);
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .sr-tbl.intake-tbl tbody th {
+    min-inline-size: 0;
+    max-inline-size: 88px;
+  }
+  .sr-tbl.intake-tbl .sort-ic:not(.on) {
+    display: none;
   }
   .sr-tbl.team-tbl .tm-cols th:first-child {
     box-shadow: none;
