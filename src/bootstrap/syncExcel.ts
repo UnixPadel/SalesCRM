@@ -498,7 +498,8 @@ export async function applyExcelSync(
           country: c.country,
           notes: c.notes,
           campaign: { campaignName: c.campaign },
-          customerStatus: c.status,
+          // "İlgisiz" aşağıda, Kaybedildi ile birlikte yazılır (2026-12-03).
+          customerStatus: c.status === "not_interested" ? null : c.status,
           ...(c.products ? { products: c.products } : {}),
           installSite: c.answers.installSite,
           installTimeline: c.answers.installTimeline,
@@ -524,7 +525,7 @@ export async function applyExcelSync(
           const u = await sp.updateLeadFields.execute({ leadId, fields: p.fields, actor: IMPORT_ACTOR });
           if (!u.ok) fail(p, u.error.code);
         }
-        if (p.status) {
+        if (p.status && p.status !== "not_interested") {
           const s = await sp.setCustomerStatus.execute({ leadId, status: p.status, actor: IMPORT_ACTOR });
           if (!s.ok) fail(p, s.error.code);
         }
@@ -596,6 +597,16 @@ export async function applyExcelSync(
           if (moved.ok) out.stageMoves[p.stage.target] = (out.stageMoves[p.stage.target] ?? 0) + 1;
           else fail(p, moved.error.code);
         }
+      }
+      if ((p.create?.status ?? p.status) === "not_interested") {
+        const s = await sp.setCustomerStatus.execute({
+          leadId,
+          status: "not_interested",
+          actor: IMPORT_ACTOR,
+          fromExcel: true,
+        });
+        if (!s.ok) fail(p, s.error.code);
+        else if (s.value.stageChange) out.stageMoves.LOST = (out.stageMoves.LOST ?? 0) + 1;
       }
     }
   } catch (e) {

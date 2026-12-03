@@ -15,7 +15,7 @@ import { PipelineError, pipelineApi } from "./api";
 import { uploadAll } from "./attachments/attachmentApi";
 import { FilePicker } from "./attachments/FilePicker";
 import { contactApi } from "./contact/contactApi";
-import { stageEvidenceRule } from "./contact/dialogState";
+import { evidenceRule } from "./contact/dialogState";
 import { useErrorText } from "./hooks";
 import {
   ContactedDialog,
@@ -49,9 +49,8 @@ export function useStageMove(
   const [pending, setPending] = useState<{ lead: LeadDto; target: StageCodeDto; needContact: boolean } | null>(null);
   const [contact, setContact] = useState<{ type: ActivityTypeDto; at: string | null }>({ type: "call", at: null });
   const [saving, setSaving] = useState(false);
-  // Aşama penceresinde seçilen dosyalar; aşama değişince lead'e yüklenir (2026-11-19). Dosya zorunluluğu
-  // `stageEvidenceRule` (2026-11-24): Nitelikli / Teklif / Kazanıldı / Kaybedildi'de zorunlu; aşama kapısında
-  // "İletişim kuruldu"ya geçiş temas gibi sayılır (yalnız WhatsApp ve telefonda zorunlu).
+  // Aşama penceresinde seçilen dosyalar; aşama değişince lead'e yüklenir (2026-11-19). Dosya yalnız ilk iletişimde
+  // zorunludur (`evidenceRule`, 2026-12-03): Yeni lead'den çıkarken kanal soruluyorsa ve kanal WhatsApp ya da telefonsa.
   const [files, setFiles] = useState<File[]>([]);
   const [fileTried, setFileTried] = useState(false);
   const fileBtn = useRef<HTMLButtonElement>(null);
@@ -159,7 +158,7 @@ export function useStageMove(
     );
   } else if (pending && ref) {
     const close = () => setPending(null);
-    const evidence = stageEvidenceRule(contact.type, pending.target);
+    const evidence = evidenceRule(pending.needContact ? contact.type : null, pending.lead.currentStage, pending.target);
     const missingFile = evidence.required && !files.length;
     // Gereken dosya yoksa gönderilmez: hata kutuda görünür, odak "Dosya seç" düğmesine gider.
     const tryFile = () => {

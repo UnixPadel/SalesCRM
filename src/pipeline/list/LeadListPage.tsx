@@ -351,7 +351,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
       toast(errText(e), { bad: true });
     }
   };
-  // Olumlu durum Üzerinde çalışılıyor'a taşır, İlgisiz Kaybedildi penceresini açar (2026-12-01): akış CellEditors'ta.
+  // Olumlu durum Üzerinde çalışılıyor'a taşır, İlgisiz Kaybedildi penceresiyle kaydedilir: akış CellEditors'ta.
   const setStatus = (l: LeadListDto, v: string) => editors.current?.setStatus(l, v || null);
   const take = (l: LeadListDto) => saveLead(l, () => pipelineApi.assign(l.id, { toUserId: user!.id }), t("lead.taken"));
   const runAction = (a: Exclude<CellAction, { kind: "pick" }>, l: LeadListDto) =>

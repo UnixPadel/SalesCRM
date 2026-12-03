@@ -15,8 +15,11 @@ import type {
   LeadDuplicateDetailsDto,
   ProductPrefsDto,
 } from "../modules/sales-pipeline/api/dto";
+import { uploadAll } from "./attachments/attachmentApi";
+import { FilePicker } from "./attachments/FilePicker";
+import { contactApi } from "./contact/contactApi";
 import { ProductPrefsForm } from "./contact/LeadSections";
-import { statusStage } from "./contact/dialogState";
+import { evidenceRule, statusStage } from "./contact/dialogState";
 import { StageContactFields } from "./StageDialogs";
 import { useErrorText, useReference, useTeamNames } from "./hooks";
 
@@ -52,7 +55,7 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
     isTest: false,
   });
   const [products, setProducts] = useState<ProductPrefsDto>([]);
-  const { ref, stageName } = useReference();
+  const { ref, stageName, reasonName } = useReference();
   const [dup, setDup] = useState<Duplicate | null>(null);
   // Uyarı formun altında: görünür olsun (uzun formda kaydırılmış kalabilir).
   const dupRef = useRef<HTMLDivElement>(null);
@@ -64,6 +67,14 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
   // Olumlu durumla açılan lead doğrudan Üzerinde çalışılıyor'da açılır (2026-12-01); temas kanal ve zamanla yazılır.
   const [touch, setTouch] = useState<{ type: ActivityTypeDto; at: string | null }>({ type: "call", at: null });
   const stageTarget = ref ? statusStage(ref.contactRules, f.customerStatus || null, "NEW") : null;
+  // "İlgisiz" lead'i Kaybedildi açar (2026-12-03): neden (önseçili) ve not zorunlu. Dosya ilk iletişim kuralıyla istenir.
+  const isLost = stageTarget === "LOST";
+  const [lost, setLost] = useState({ reason: "", note: "" });
+  const lostReason = lost.reason || (ref?.contactRules.statusLostReasons[f.customerStatus] ?? "");
+  const [files, setFiles] = useState<File[]>([]);
+  const [fileTried, setFileTried] = useState(false);
+  const fileBtn = useRef<HTMLButtonElement>(null);
+  const evidence = evidenceRule(isLost ? null : touch.type, "NEW", stageTarget);
   const set =
     (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
       // Kimlik değişince eski mükerrer uyarısı geçersiz (test kutusu da eşleşmeyi değiştirir).
@@ -90,6 +101,10 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
     setDup(null);
     if (!f.fullName.trim()) return setErr({ field: "fullName", text: t("err.lead.name_required") });
     if (!f.email.trim() && !f.phone.trim()) return setErr({ field: "email", text: t("new.contactErr") });
+    if (isLost && !lostReason) return setErr({ field: "lostReason", text: t("dialog.lost.reasonErr") });
+    if (isLost && !lost.note.trim()) return setErr({ field: "lostNote", text: t("dialog.lost.noteErr") });
+    setFileTried(true);
+    if (evidence.required && !files.length) return fileBtn.current?.focus();
     setBusy(true);
     try {
       const r = await pipelineApi.create({
@@ -103,7 +118,8 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
         notes: f.notes,
         isTest: f.isTest,
         ...(confirmAfterClosed ? { confirmAfterClosed: true } : {}),
-        ...(f.customerStatus ? { customerStatus: f.customerStatus as CustomerStatusDto } : {}),
+        // "İlgisiz" açılışta yazılmaz: lead açıldıktan sonra nedeni ve notuyla birlikte yazılır.
+        ...(f.customerStatus && !isLost ? { customerStatus: f.customerStatus as CustomerStatusDto } : {}),
         // Fırsat alanları, ürünler, form cevapları ve sorumlu yalnız yöneticide (sunucu kuralıyla aynı).
         ...(isAdmin
           ? {
@@ -120,10 +136,21 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
       toast(r.personMatched ? `${t("new.created")} · ${t("new.personMatched")}` : t("new.created"));
       if (stageTarget) {
         try {
-          await pipelineApi.changeStage(r.lead.id, {
-            target: stageTarget,
-            contact: { type: touch.type, occurredAt: touch.at ? new Date(touch.at).toISOString() : null },
-          });
+          if (isLost) {
+            await contactApi.setStatus(r.lead.id, f.customerStatus, {
+              applyStage: true,
+              lost: { reasonCode: lostReason, note: lost.note.trim() },
+            });
+          } else {
+            await pipelineApi.changeStage(r.lead.id, {
+              target: stageTarget,
+              contact: { type: touch.type, occurredAt: touch.at ? new Date(touch.at).toISOString() : null },
+            });
+          }
+          if (files.length) {
+            const failed = await uploadAll(r.lead.id, files);
+            if (failed.length) toast(t("attach.failedSaved", { names: failed.join(", ") }), { bad: true });
+          }
           toast(t("stage.changed", { stage: stageName(stageTarget) }));
         } catch (ex) {
           // Lead açıldı; aşama taşınamadıysa nedeni söylenir, lead Yeni lead'de kalır.
@@ -213,7 +240,46 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
         {stageTarget && ref && (
           <>
             <p className="field-h">{t("contact.stageFixed", { stage: stageName(stageTarget) })}</p>
-            <StageContactFields channels={ref.contactChannels} value={touch} disabled={busy} onChange={setTouch} />
+            {isLost ? (
+              <>
+                <Field label={t("dialog.lost.reason")} error={fieldErr("lostReason")}>
+                  <select
+                    value={lostReason}
+                    aria-required="true"
+                    onChange={(e) => setLost((x) => ({ ...x, reason: e.target.value }))}
+                  >
+                    {ref.lostReasons.map((x) => (
+                      <option key={x.code} value={x.code}>
+                        {reasonName(x.code)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={t("dialog.lost.note")} error={fieldErr("lostNote")}>
+                  <textarea
+                    rows={2}
+                    maxLength={500}
+                    value={lost.note}
+                    aria-required="true"
+                    placeholder={t("dialog.lost.notePh")}
+                    onChange={(e) => setLost((x) => ({ ...x, note: e.target.value }))}
+                  />
+                </Field>
+              </>
+            ) : (
+              <StageContactFields channels={ref.contactChannels} value={touch} disabled={busy} onChange={setTouch} />
+            )}
+            <FilePicker
+              files={files}
+              onChange={setFiles}
+              rules={ref.attachments}
+              disabled={busy}
+              boxed
+              required={evidence.required}
+              purpose={t(evidence.purposeKey)}
+              showError={fileTried}
+              buttonRef={fileBtn}
+            />
           </>
         )}
         {isAdmin && (

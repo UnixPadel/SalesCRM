@@ -15,7 +15,7 @@ describe("migration koşucusu + Faz 1–2 şeması (PGlite)", () => {
     const files = readMigrations(MIGRATIONS_DIR);
     expect(files.map((f) => f.version)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
-      32,
+      32, 33,
     ]);
     const first = await migrate(db, files);
     expect(first.applied).toEqual([
@@ -51,10 +51,11 @@ describe("migration koşucusu + Faz 1–2 şeması (PGlite)", () => {
       "0030_stage_names",
       "0031_stage_names_v2",
       "0032_attachment_thumb",
+      "0033_lost_not_interested",
     ]);
     const second = await migrate(db, files);
     expect(second.applied).toEqual([]);
-    expect(second.skipped).toHaveLength(32);
+    expect(second.skipped).toHaveLength(33);
   });
 
   it("yirmi dokuz tablo ve seed verisi var", async () => {
@@ -109,7 +110,7 @@ describe("migration koşucusu + Faz 1–2 şeması (PGlite)", () => {
     ]);
     expect(stages.map((s) => s.name_en)).toEqual(["New lead", "Contacted", "Working on it", "Hot lead", "Won", "Lost"]);
     expect(stages.filter((s) => s.is_terminal).map((s) => s.code)).toEqual(["WON", "LOST"]);
-    expect(await db.query("SELECT code FROM lost_reasons")).toHaveLength(7);
+    expect(await db.query("SELECT code FROM lost_reasons")).toHaveLength(8);
     expect(await db.query("SELECT * FROM territory_rules")).toHaveLength(0);
     expect(await db.query("SELECT id FROM form_field_mappings WHERE provider = 'meta'")).toHaveLength(24);
     expect(await db.query("SELECT id FROM form_field_mappings WHERE provider = 'google'")).toHaveLength(14);

@@ -25,4 +25,5 @@ export const AR_REF: Readonly<Record<string, string>> = {
   "reason.no_response": "لا يردّ",
   "reason.site_permit": "مشكلة في الأرض / التصريح",
   "reason.unqualified": "غير مؤهَّل (خارج الفئة المستهدفة)",
+  "reason.not_interested": "غير مهتم",
 };

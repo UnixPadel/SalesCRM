@@ -310,6 +310,31 @@ describe("LogContact", () => {
     expect(h.uow.state.activities.filter((a) => a.doneAt !== null)).toHaveLength(0);
   });
 
+  it("'İlgisiz' seçilince öteki öneri ezilir, neden ve not zorunlu; eksikse temas da yazılmaz", async () => {
+    const lead = await newLead();
+    const log = (stage: object | undefined) =>
+      sp.logContact.execute({
+        leadId: lead.id,
+        actor: REP,
+        type: "call",
+        outcome: "reply_received",
+        customerStatus: "not_interested",
+        ...(stage ? { stage: stage as { target: "LOST" } } : {}),
+      });
+    expect(errCode(await log(undefined))).toBe("stage.reason_required");
+    expect(errCode(await log({ target: "CONTACTED" }))).toBe("stage.reason_required");
+    expect(errCode(await log({ target: "LOST", lostReasonCode: "not_interested", lostNote: " " }))).toBe(
+      "stage.note_required",
+    );
+    expect(h.uow.state.leads[0]).toMatchObject({ currentStage: "NEW", customerStatus: null });
+    expect(h.uow.state.activities.filter((a) => a.doneAt !== null)).toHaveLength(0);
+    // Geri al: lead açık aşamaya dönerken önceki durum yazılır.
+    const r = unwrap(await log({ target: "LOST", lostReasonCode: "not_interested", lostNote: "İlgilenmiyor" }));
+    expect(h.uow.state.leads[0]).toMatchObject({ currentStage: "LOST", customerStatus: "not_interested" });
+    unwrap(await sp.undoLogContact.execute({ logId: r.logId, actor: REP }));
+    expect(h.uow.state.leads[0]).toMatchObject({ currentStage: "NEW", customerStatus: null });
+  });
+
   it("'İlgisiz' durumu Kaybedildi'ye izin verir", async () => {
     const lead = await newLead();
     const r = await sp.logContact.execute({
@@ -518,15 +543,47 @@ describe("Aktivite kuralları, durum ve uyarılar", () => {
       await sp.setCustomerStatus.execute({ leadId: lead.id, status: "buyer_ready", actor: REP, applyStageRule: true }),
     );
     expect(again).toMatchObject({ currentStage: "QUALIFIED", stageChange: null });
-    const lost = unwrap(
-      await sp.setCustomerStatus.execute({
-        leadId: lead.id,
-        status: "not_interested",
-        actor: REP,
-        applyStageRule: true,
+  });
+
+  it("SetCustomerStatus İlgisiz: Kazanıldı'ya dokunmaz; Kaybedildi'den İlgili'ye dönünce aşama kalır", async () => {
+    const won = await newLead();
+    unwrap(
+      await sp.changeLeadStage.execute({
+        leadId: won.id,
+        target: "WON",
+        actor: ADMIN,
+        value: { amount: 100, currency: "EUR" },
       }),
     );
-    expect(lost).toMatchObject({ currentStage: "QUALIFIED", customerStatus: "not_interested", stageChange: null });
+    expect(
+      unwrap(await sp.setCustomerStatus.execute({ leadId: won.id, status: "not_interested", actor: ADMIN })),
+    ).toMatchObject({ currentStage: "WON", customerStatus: "not_interested", stageChange: null });
+
+    const lead = await newLead(REP, { email: "kayip@example.com" });
+    const set = (status: string, lost?: { reasonCode: string; note: string }) =>
+      sp.setCustomerStatus.execute({
+        leadId: lead.id,
+        status,
+        actor: REP,
+        applyStageRule: true,
+        ...(lost ? { lost } : {}),
+      });
+    unwrap(await set("not_interested", { reasonCode: "competitor", note: "Rakibi seçti" }));
+    expect(unwrap(await set("interested"))).toMatchObject({ currentStage: "LOST", customerStatus: "interested" });
+  });
+
+  it("SetCustomerStatus Excel'den İlgisiz: sabit neden ve notla Kaybedildi; reklam kuyruğuna satır yazılmaz", async () => {
+    const lead = await newLead();
+    const queued = h.uow.state.outbox.length;
+    const r = unwrap(
+      await sp.setCustomerStatus.execute({ leadId: lead.id, status: "not_interested", actor: ADMIN, fromExcel: true }),
+    );
+    expect(r).toMatchObject({ currentStage: "LOST", customerStatus: "not_interested" });
+    expect(h.uow.state.events.find((e) => e.stageCode === "LOST")).toMatchObject({
+      lostReasonCode: "not_interested",
+      lostNote: "Excel'de İlgisiz işaretli.",
+    });
+    expect(h.uow.state.outbox).toHaveLength(queued);
   });
 
   it("SetCustomerStatus kuralsız (içe aktarma, Excel eşitlemesi): durum aşama üretmez (D10)", async () => {

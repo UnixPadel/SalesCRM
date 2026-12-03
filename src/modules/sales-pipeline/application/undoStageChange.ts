@@ -1,5 +1,5 @@
 import { NotFoundError, RuleError, err, ok, type Result } from "../../shared/kernel";
-import { planUndo, type Lead, type StageCode } from "../domain";
+import { planUndo, statusNeedsLost, type Lead, type StageCode } from "../domain";
 import type { Actor, UseCaseDeps } from "./types";
 import { canAct } from "./visibility";
 
@@ -46,12 +46,20 @@ export class UndoStageChange {
       // Aşama kapısının yazdığı temas da gider (aşama penceresinde girilen kanal ve tarih).
       await repos.activities.removeStageContactByChange(plan.value.changeId);
       await repos.leads.updateStage(lead.id, plan.value.revertTo, now);
+      // Açık aşamada "İlgisiz" kalmaz (2026-12-03); önceki durumu "Geri al" düğmesi ya da temas kaydı yazar.
+      const reset = statusNeedsLost(lead.customerStatus, plan.value.revertTo);
+      if (reset) await repos.leads.setCustomerStatus(lead.id, null, now);
       await this.deps.actions?.record(
         { actor: input.actor, action: "stage.undone", lead, details: { to: plan.value.revertTo } },
         repos,
       );
       return ok({
-        lead: { ...lead, currentStage: plan.value.revertTo, updatedAt: now },
+        lead: {
+          ...lead,
+          currentStage: plan.value.revertTo,
+          customerStatus: reset ? null : lead.customerStatus,
+          updatedAt: now,
+        },
         changeId: plan.value.changeId,
         revertedTo: plan.value.revertTo,
       });

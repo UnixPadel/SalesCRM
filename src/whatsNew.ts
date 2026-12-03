@@ -33,6 +33,42 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-03-4",
+    date: "2026-12-03",
+    items: {
+      tr: [
+        {
+          title: "İlgisiz artık Kaybedildi demek",
+          text: "Müşteri durumunu İlgisiz yapınca pencerede not yazın; lead Kaybedildi sütununa geçer, not yazmazsanız İlgisiz kaydedilmez.",
+        },
+        {
+          title: "Ekran görüntüsü yalnız ilk iletişimde",
+          text: "Ekran görüntüsü yalnız Yeni lead'in ilk WhatsApp ya da telefon kaydında zorunlu, sonraki kayıtlarda ve aşamalarda isteğe bağlı.",
+        },
+      ],
+      en: [
+        {
+          title: "Not interested now means Lost",
+          text: "When you choose Not interested, write a note and the lead moves to Lost; without a note nothing is saved.",
+        },
+        {
+          title: "Screenshot only for first contact",
+          text: "A screenshot is required only for a New lead's first WhatsApp or phone contact; later contacts and stages no longer need one.",
+        },
+      ],
+      ar: [
+        {
+          title: "«غير مهتم» يعني «تمت الخسارة»",
+          text: "عند اختيار «غير مهتم» اكتب ملاحظة فينتقل العميل إلى «تمت الخسارة»، ومن دون ملاحظة لا يُحفظ شيء.",
+        },
+        {
+          title: "لقطة الشاشة لأول تواصل فقط",
+          text: "لقطة الشاشة إلزامية فقط لأول تواصل عبر واتساب أو الهاتف مع عميل جديد، واختيارية بعد ذلك.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-03-3",
     date: "2026-12-03",
     audience: "managers",

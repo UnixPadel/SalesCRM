@@ -85,7 +85,7 @@ export const emptyState = (): MemoryState => ({
   attachmentThumbs: {},
   outbox: [],
   territories: [],
-  lostReasons: ["price_too_high", "competitor", "no_response", "unqualified"],
+  lostReasons: ["price_too_high", "competitor", "no_response", "unqualified", "not_interested"],
   catalog: TEST_CATALOG.map((p) => ({ ...p })),
 });
 

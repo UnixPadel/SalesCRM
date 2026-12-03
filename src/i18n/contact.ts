@@ -48,6 +48,10 @@ export const CONTACT_DICT = {
     "Sayfa eski sürümde, durum kaydedilmedi. Sayfayı yenileyin (F5).",
     "This page is outdated, the status was not saved. Refresh the page (F5).",
   ],
+  "err.status.lost_required": [
+    "İlgisiz lead Kaybedildi olur; neden ve not girin.",
+    "A not interested lead becomes Lost; enter a reason and a note.",
+  ],
   "err.lead.customer_status": ["Müşteri durumu listede yok.", "This customer status is not in the list."],
   "err.warning.code": ["Bilinmeyen uyarı kodu.", "Unknown warning code."],
   "err.undo.stale": [
@@ -120,17 +124,13 @@ export const CONTACT_DICT = {
   "customerStatus.none": ["Durum girilmedi", "No status"],
   "customerStatus.label": ["Müşteri durumu", "Customer status"],
   "customerStatus.help": [
-    "İlgili, Proje aşamasında, Fiyat toplama ve Alıcı hazır, lead'i Üzerinde çalışılıyor sütununa taşır; aşama geri gitmez.",
-    "Interested, In project phase, Collecting prices and Buyer ready move the lead to Working on it; the stage never moves back.",
+    "İlgili, Proje aşamasında, Fiyat toplama ve Alıcı hazır, lead'i Üzerinde çalışılıyor sütununa taşır. İlgisiz, not yazılınca Kaybedildi yapar. Aşama geri gitmez.",
+    "Interested, In project phase, Collecting prices and Buyer ready move the lead to Working on it. Not interested, with a note, makes it Lost. The stage never moves back.",
   ],
   "customerStatus.saveMove": ["Durumu kaydet ve taşı", "Save status and move"],
   "customerStatus.stageMoved": ["Müşteri durumu kaydedildi · aşama: {stage}", "Customer status saved · stage: {stage}"],
   "customerStatus.ownerOnly": ["Durumu lead'in sorumlusu değiştirir.", "The lead's owner changes the status."],
   "customerStatus.poolAssigns": ["Değiştirince lead size atanır.", "Changing it assigns the lead to you."],
-  "customerStatus.lostHint": [
-    "Lead'i kaybedildi olarak işaretlemek için Aşama menüsünü kullanın.",
-    "Use the Stage menu to mark the lead as lost.",
-  ],
   "customerStatus.saved": ["Müşteri durumu kaydedildi", "Customer status saved"],
   "answer.installSite": ["Kurulum yeri", "Install site"],
   "answer.installTimeline": ["Kurulum zamanı", "Install timeline"],
@@ -244,10 +244,6 @@ export const CONTACT_DICT = {
   ],
   "contact.needReplyAnswer": ["Dönüş alındı mı: Evet ya da Hayır seçin", "Did the customer reply: pick Yes or No"],
   "contact.stageMove": ["Aşamayı '{stage}' yap", "Move the stage to '{stage}'"],
-  "contact.stageLostAsk": [
-    "Aşamayı 'Kaybedildi' yap (neden sorulur)",
-    "Move the stage to 'Lost' (you'll be asked for a reason)",
-  ],
   "contact.proposalAmount": ["Teklif tutarı (isteğe bağlı)", "Proposal amount (optional)"],
   "contact.assignsOnSave": ["Kaydedince bu lead size atanır.", "Saving assigns this lead to you."],
   "contact.saving": ["Kaydediliyor…", "Saving…"],
@@ -454,7 +450,7 @@ export const CONTACT_DICT = {
     "Required. The reason is shown under the file record.",
   ],
   "attach.deleted": ["Dosya silindi.", "File deleted."],
-  // ---- Zorunlu ekran görüntüsü (2026-11-24): temas ve aşama pencereleri.
+  // ---- Ekran görüntüsü kutusu: temas ve aşama pencereleri (yalnız ilk iletişimde zorunlu, 2026-12-03).
   "attach.required.title": ["Ekran görüntüsü veya dosya ekleyin", "Add a screenshot or file"],
   "attach.required.badge": ["Zorunlu", "Required"],
   "form.notRequired": ["Zorunlu değil", "Not required"],

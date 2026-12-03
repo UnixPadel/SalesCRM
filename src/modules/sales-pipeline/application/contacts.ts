@@ -15,6 +15,7 @@ import {
   stageForStatus,
   stageIndex,
   stageLine,
+  statusNeedsLost,
   suggestNext,
   contactRecordMissing,
   summarizeContacts,
@@ -104,22 +105,14 @@ export interface ContactForm {
 const NEXT_PAST_TOLERANCE_MS = CONTACT_RULES.futureToleranceMinutes * 60_000;
 
 /**
- * Lead için izinli aşama hedefleri: sonuçtan önerilen satır, olumlu durumun hedefi (Üzerinde çalışılıyor, 2026-12-01),
- * ayrıca durum "İlgisiz" ise Kaybedildi.
+ * Lead için izinli aşama hedefleri: sonuçtan önerilen satır ve müşteri durumunun hedefi (olumlu: Üzerinde çalışılıyor,
+ * 2026-12-01; "İlgisiz": Kaybedildi, 2026-12-03).
  */
 function allowedTargets(outcome: ActivityOutcome, current: StageCode, status: CustomerStatus | null): StageCode[] {
   const line = stageLine({ outcome, current });
   const out: StageCode[] = line ? [line.target] : [];
   const byStatus = stageForStatus(status, current);
   if (byStatus && !out.includes(byStatus)) out.push(byStatus);
-  if (
-    status !== null &&
-    (CONTACT_RULES.statusSuggestsLost as readonly string[]).includes(status) &&
-    !isTerminal(current) &&
-    !out.includes("LOST")
-  ) {
-    out.push("LOST");
-  }
   return out;
 }
 
@@ -186,9 +179,12 @@ export class LogContact {
     // göndermese de (hızlı kayıt dahil).
     if (!stage && line?.mode === "fixed" && line.target === "CONTACTED") stage = { target: "CONTACTED" };
     // Müşteri durumu → pano (2026-12-01): pencerede seçilen olumlu durum lead'i Üzerinde çalışılıyor'a taşır; sonuç
-    // daha ileri bir aşama istiyorsa (Teklif, Kazanıldı, Kaybedildi) o kalır.
+    // daha ileri bir aşama istiyorsa (Teklif, Kazanıldı, Kaybedildi) o kalır. "İlgisiz" (2026-12-03) her hedefin önüne
+    // geçer: lead Kaybedildi olur; neden ve not yoksa hiçbir şey yazılmaz.
     const byStatus = statusAfter !== lead.customerStatus ? stageForStatus(statusAfter, lead.currentStage) : null;
-    if (
+    if (byStatus === "LOST") {
+      if (stage?.target !== "LOST") stage = { target: "LOST" };
+    } else if (
       byStatus &&
       !quick &&
       (!stage || (!isTerminal(stage.target) && stageIndex(stage.target) < stageIndex(byStatus)))
@@ -500,8 +496,14 @@ async function revertContactLog(
     }
     if (log.statusChanged) {
       const lead = await repos.leads.findById(log.leadId);
-      if (lead && lead.customerStatus === log.statusAfter) {
-        await repos.leads.setCustomerStatus(lead.id, log.statusBefore, now);
+      // Aşama geri dönerken "İlgisiz" boşaltıldıysa durum yine bu kaydın durumudur.
+      const own =
+        lead &&
+        (lead.customerStatus === log.statusAfter ||
+          (stageUndone && lead.customerStatus === null && statusNeedsLost(log.statusAfter, lead.currentStage)));
+      if (lead && own) {
+        const status = statusNeedsLost(log.statusBefore, lead.currentStage) ? null : log.statusBefore;
+        await repos.leads.setCustomerStatus(lead.id, status, now);
       }
     }
     await repos.contactLogs.remove(log.id);

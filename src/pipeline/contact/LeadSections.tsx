@@ -118,19 +118,16 @@ export function CustomerStatusField({
   lead,
   canSet,
   onSaved,
-  onLost,
 }: {
   lead: LeadDto;
   canSet: boolean;
   onSaved: (l: LeadDto) => void;
-  /** "İlgisiz" seçilince Kaybedildi penceresini açar (2026-12-01). */
-  onLost?: (l: LeadDto) => void;
 }) {
   const { t } = useLang();
   const { ref } = useReference();
   const { isAdmin } = useCrm();
-  // Olumlu durum lead'i Üzerinde çalışılıyor'a taşır (2026-12-01); akış liste hücresiyle ortak.
-  const status = useStatusChange(ref, onSaved, onLost);
+  // Olumlu durum Üzerinde çalışılıyor'a, İlgisiz Kaybedildi'ye taşır; akış liste hücresiyle ortak.
+  const status = useStatusChange(ref, onSaved);
   const busy = status.busy;
   const save = (v: string) => status.change(lead as LeadDto & Partial<Pick<LeadListDto, "contact">>, v || null);
   return (
@@ -153,7 +150,6 @@ export function CustomerStatusField({
             {t("customerStatus.help")}
             {!isAdmin && !lead.assignedUserId ? ` ${t("customerStatus.poolAssigns")}` : ""}
           </span>
-          {lead.customerStatus === "not_interested" && <span className="field-h">{t("customerStatus.lostHint")}</span>}
         </label>
       ) : (
         <>

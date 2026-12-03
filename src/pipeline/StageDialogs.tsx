@@ -347,6 +347,7 @@ export function WonDialog({
 
 export function LostDialog({
   reasons,
+  initialReason,
   saving,
   extra,
   onTry,
@@ -354,6 +355,8 @@ export function LostDialog({
   onConfirm,
 }: {
   reasons: ReferenceDto["lostReasons"];
+  /** Seçili gelecek neden ("İlgisiz" durumundan açılınca); listede yoksa hiçbiri seçili gelmez. */
+  initialReason?: string | undefined;
   saving: boolean;
   /** Pencerenin altına eklenen bölüm (dosya ekleme). */
   extra?: ReactNode;
@@ -363,7 +366,7 @@ export function LostDialog({
   onConfirm: (body: ChangeStageBody) => void;
 }) {
   const { t, lang } = useLang();
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(reasons.some((r) => r.code === initialReason) ? (initialReason ?? "") : "");
   const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
   const err = tried && !code ? t("dialog.lost.reasonErr") : "";

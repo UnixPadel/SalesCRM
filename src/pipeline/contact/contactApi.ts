@@ -30,7 +30,10 @@ export const contactApi = {
   /** Yönetici: temas kaydını nedenle siler (süre sınırı yok). */
   deleteLog: (logId: string, reason: string) =>
     call<DeleteContactLogResultDto>("DELETE", `/contact-logs/${enc(logId)}`, { reason } satisfies DeleteContactLogBody),
-  /** `applyStage` zorunlu: `true` olumlu durumda lead'i Üzerinde çalışılıyor'a taşır; `false` yalnız durumu yazar. */
+  /**
+   * `applyStage` zorunlu: `true` durumun aşamasını da uygular (olumlu → Üzerinde çalışılıyor; İlgisiz → Kaybedildi,
+   * `lost` ister); `false` yalnız durumu yazar, açık lead'i İlgisiz yapamaz.
+   */
   setStatus: (leadId: string, status: string | null, opts: Omit<CustomerStatusBody, "status">) =>
     call<CustomerStatusResultDto>("PUT", `/leads/${enc(leadId)}/customer-status`, {
       status,

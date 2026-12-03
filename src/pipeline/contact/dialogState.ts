@@ -33,8 +33,6 @@ export interface DialogState {
    * (Kazanıldı, Kaybedildi) onay kutusudur, null olmaz.
    */
   stageChecked: boolean | null;
-  /** "İlgisiz" seçilince beliren Kaybedildi satırı. */
-  lostChecked: boolean;
   amount: string;
   currency: string;
   lostReason: string;
@@ -110,7 +108,6 @@ export function initialState(
       nextDueAt: "",
       status: undefined,
       stageChecked: false,
-      lostChecked: false,
       amount: "",
       // Lead'in çalışma para birimi, yoksa sağ üstteki görünüm para birimi.
       currency: form.lead.currency || displayCurrency(),
@@ -134,7 +131,6 @@ export function retarget(s: DialogState, form: ContactFormDto, rules: ContactRul
     ...s,
     replied,
     stageChecked,
-    lostChecked: false,
     planNext: d.next !== null,
     nextType: d.next?.type ?? s.type,
     nextDueAt: d.next?.dueAt ?? "",
@@ -212,25 +208,25 @@ export function statusDrivenTarget(s: DialogState, form: ContactFormDto, rules: 
   return statusStage(rules, s.status, form.lead.currentStage);
 }
 
+/** Müşteri durumu seçimi: "İlgisiz" kayıp nedenini önseçer (2026-12-03); durum değişince önseçim geri alınır. */
+export function setStatus(s: DialogState, status: string | null, rules: ContactRules): DialogState {
+  const preset = status ? rules.statusLostReasons[status] : undefined;
+  const before = s.status ? rules.statusLostReasons[s.status] : undefined;
+  const lostReason = preset ?? (s.lostReason === before ? "" : s.lostReason);
+  return { ...s, status, lostReason };
+}
+
 /**
- * Görünen aşama satırı: sonuçtan önerilen; olumlu durum daha ileri bir açık aşama istiyorsa o (sabit); yoksa
- * "İlgisiz" seçiliyse Kaybedildi önerisi.
+ * Görünen aşama satırı: sonuçtan önerilen; olumlu durum daha ileri bir açık aşama istiyorsa o (sabit). "İlgisiz" her
+ * önerinin önüne geçer: Kaybedildi (sabit, 2026-12-03).
  */
 export function stageLineView(s: DialogState, form: ContactFormDto, rules: ContactRules): StageLineView | null {
   const d = defaultsFor(form, s.type, s.outcome).stage;
   const byStatus = statusDrivenTarget(s, form, rules);
-  if (byStatus && (!d || (!isTerminalStage(d.target) && behind(d.target, byStatus)))) {
+  if (byStatus && (byStatus === "LOST" || !d || (!isTerminalStage(d.target) && behind(d.target, byStatus)))) {
     return { target: byStatus, mode: "fixed" };
   }
-  if (d) return d;
-  if (
-    !isTerminalStage(form.lead.currentStage) &&
-    typeof s.status === "string" &&
-    rules.statusSuggestsLost.includes(s.status)
-  ) {
-    return { target: "LOST", mode: "unchecked" };
-  }
-  return null;
+  return d;
 }
 
 /**
@@ -242,9 +238,7 @@ export function effectiveTarget(s: DialogState, form: ContactFormDto, rules: Con
   const fallback = statusDrivenTarget(s, form, rules);
   if (!line) return fallback;
   if (line.mode === "fixed") return line.target;
-  const checked =
-    line.target === "LOST" && !defaultsFor(form, s.type, s.outcome).stage ? s.lostChecked : s.stageChecked;
-  return checked ? line.target : fallback;
+  return s.stageChecked ? line.target : fallback;
 }
 
 /** Sonraki takip alanı gösterilir mi: lead kapalıysa ya da hedef aşama kapatıyorsa hayır. */
@@ -257,7 +251,7 @@ export function nextBlocked(s: DialogState, form: ContactFormDto, rules: Contact
 
 const amountOk = (v: string) => /^\d+([.,]\d{1,2})?$/.test(v.trim()) && Number(v.replace(",", ".")) > 0;
 
-/** İletişim kaydında dosyanın zorunlu olduğu kanallar (2026-11-24): WhatsApp ve telefon. */
+/** İlk iletişimde dosyanın zorunlu olduğu kanallar: WhatsApp ve telefon. */
 export const FILE_REQUIRED_CHANNELS: readonly ActivityTypeDto[] = ["whatsapp", "call"];
 
 const isLaterStage = (target: StageCodeDto | null): target is StageCodeDto =>
@@ -267,29 +261,23 @@ const channelPurpose = (type: ActivityTypeDto): string =>
   type === "whatsapp" || type === "call" || type === "email" ? `attach.purpose.${type}` : "attach.purpose.contact";
 
 /**
- * İletişim kaydının dosya kuralı (2026-11-24): kutu her kanalda görünür; yalnız WhatsApp ve telefonda zorunludur.
- * Bir pencere = bir kanıt: kayıt aşamayı da değiştiriyorsa ayrıca dosya istenmez. İpucu, aşama ilerliyorsa o aşamanın
- * (Teklif, Kazanıldı…), değilse kanalın metnidir.
+ * Dosya kuralı (2026-12-03): kutu her pencerede görünür, yalnız ilk iletişimde zorunludur. İlk iletişim = lead Yeni
+ * lead'den çıkıyor (İletişim kuruldu ya da onu atlayarak Üzerinde çalışılıyor, Sıcak lead, Kazanıldı), kanal WhatsApp ya
+ * da telefon. Kaybedildi'ye geçişte istenmez. `type` null: pencere temas kaydetmiyor (aşama penceresi, kanal sorulmadı).
+ * İpucu zorunluysa kanalın; değilse aşama ilerliyorsa o aşamanın, yoksa kanalın metnidir.
  */
 export function evidenceRule(
-  type: ActivityTypeDto,
+  type: ActivityTypeDto | null,
+  from: StageCodeDto,
   target: StageCodeDto | null,
 ): { required: boolean; purposeKey: string } {
+  const firstContact = from === "NEW" && target !== null && target !== "NEW" && target !== "LOST";
+  const required = firstContact && type !== null && FILE_REQUIRED_CHANNELS.includes(type);
+  const byStage = isLaterStage(target) && !required;
   return {
-    required: FILE_REQUIRED_CHANNELS.includes(type),
-    purposeKey: isLaterStage(target) ? `attach.purpose.${target}` : channelPurpose(type),
+    required,
+    purposeKey: byStage ? `attach.purpose.${target}` : type ? channelPurpose(type) : "attach.purpose.contact",
   };
-}
-
-/**
- * Aşama penceresinin dosya kuralı: Nitelikli / Teklif / Kazanıldı / Kaybedildi'ye geçişte dosya zorunludur. Aşama
- * kapısında "İletişim kuruldu"ya geçiş temas kaydı gibi sayılır: seçilen kanala göre (`evidenceRule`).
- */
-export function stageEvidenceRule(
-  type: ActivityTypeDto,
-  target: StageCodeDto,
-): { required: boolean; purposeKey: string } {
-  return isLaterStage(target) ? { required: true, purposeKey: `attach.purpose.${target}` } : evidenceRule(type, null);
 }
 
 /**
@@ -306,9 +294,11 @@ export function saveBlockers(
   const out: string[] = [];
   const target = effectiveTarget(s, form, rules);
   // Görüşme notu isteğe bağlıdır (2026-11-25; 2026-11-19'dan beri zorunluydu).
-  if (fileCount !== undefined && fileCount < 1 && evidenceRule(s.type, target).required) out.push("contact.needFile");
-  // "Dönüş alındı mı?" cevapsız bırakılamaz.
-  if (isReplyQuestion(defaultsFor(form, s.type, s.outcome).stage) && s.stageChecked === null) {
+  if (fileCount !== undefined && fileCount < 1 && evidenceRule(s.type, form.lead.currentStage, target).required) {
+    out.push("contact.needFile");
+  }
+  // "Dönüş alındı mı?" cevapsız bırakılamaz (durum aşamayı belirlediyse soru görünmez).
+  if (isReplyQuestion(stageLineView(s, form, rules)) && s.stageChecked === null) {
     out.push("contact.needReplyAnswer");
   }
   if (target === "WON" && !amountOk(s.amount)) out.push("contact.needAmount");

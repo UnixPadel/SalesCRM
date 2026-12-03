@@ -3,7 +3,6 @@ import { calendarDay } from "./activity";
 import type { ContactSummary } from "./contact";
 import type { Lead } from "./lead";
 import { stageForStatus } from "./leadProfile";
-import { isTerminal } from "./stage";
 
 /**
  * Veri uyarıları (Faz 7g, D6, iş emri §3.3.5): Excel'in sarı hücreleri. Saklanmaz, her okumada hesaplanır;
@@ -133,7 +132,6 @@ export function dataWarnings(lead: Lead, contact: ContactSummary, timeZone: stri
   // 2026-12-01 (ADR-0017): olumlu durum ama lead hâlâ geride (kural öncesi ya da içe aktarılmış). Geriye dönük taşıma
   // yapılmaz; yönetici uyarıdan görür ve lead'i tek tek taşır ya da "Kontrol edildi" der.
   if (
-    (status === "not_interested" && !isTerminal(lead.currentStage)) ||
     (status === "buyer_ready" && lead.currentStage === "LOST") ||
     stageForStatus(status, lead.currentStage) !== null
   ) {

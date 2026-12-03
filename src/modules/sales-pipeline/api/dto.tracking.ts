@@ -252,12 +252,13 @@ export interface TrackingReferenceDto {
     repliedFlagOutcomes: ActivityOutcomeDto[];
     repliedDefaultTypes: ActivityTypeDto[];
     statusOutcomes: ActivityOutcomeDto[];
-    statusSuggestsLost: string[];
     /**
      * Pano kuralı (2026-12-01): durum → lead'in ileri taşınacağı aşama (yalnız ileri, kapanmış lead'e dokunmaz; sunucu
      * `stageForStatus` ile aynısını uygular). Listede olmayan durum aşamaya dokunmaz.
      */
     statusStages: Partial<Record<string, StageCodeDto>>;
+    /** Kaybedildi'ye taşıyan durumun önseçili kayıp nedeni (İlgisiz → İlgilenmiyor, 2026-12-03). */
+    statusLostReasons: Partial<Record<string, string>>;
     noNextTargets: StageCodeDto[];
     noteMax: number;
     minContactDate: string;

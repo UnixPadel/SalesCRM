@@ -519,6 +519,8 @@ export async function importExcel(db: Db, snap: ExcelSnapshot, opts: ImportExcel
       } else mode = "create";
     }
 
+    // "İlgisiz" (2026-12-03) lead'i Kaybedildi'ye taşır; durum ve aşama öbür adımlardan sonra birlikte yazılır.
+    const lostByStatus = statusR === "not_interested";
     if (mode === "create") {
       clock.set(now);
       const created = await sp.createLead.execute({
@@ -530,7 +532,7 @@ export async function importExcel(db: Db, snap: ExcelSnapshot, opts: ImportExcel
         country: parseExcelCountry(r.country),
         notes: withNote(r.notes, prod.roofNote),
         campaign: { campaignName: r.campaign || null },
-        customerStatus: statusR === "unknown" ? null : statusR,
+        customerStatus: statusR === "unknown" || lostByStatus ? null : statusR,
         ...(prod.any ? { products: prod.products } : {}),
         installSite: answers.installSite,
         installTimeline: answers.installTimeline,
@@ -588,8 +590,10 @@ export async function importExcel(db: Db, snap: ExcelSnapshot, opts: ImportExcel
         if (u.ok) change();
       }
       if (l.customerStatus === null && statusR && statusR !== "unknown") {
-        await sp.setCustomerStatus.execute({ leadId: l.id, status: statusR, actor: IMPORT_ACTOR });
-        change();
+        if (!lostByStatus) {
+          await sp.setCustomerStatus.execute({ leadId: l.id, status: statusR, actor: IMPORT_ACTOR });
+          change();
+        }
       } else conflict(l.customerStatus, statusR === "unknown" ? null : statusR);
       if (!l.campaign.campaignName && r.campaign) {
         await db.query("UPDATE leads SET campaign_name = $2 WHERE id = $1 AND campaign_name IS NULL", [
@@ -653,7 +657,7 @@ export async function importExcel(db: Db, snap: ExcelSnapshot, opts: ImportExcel
         change();
       }
     }
-    if (derived.next) {
+    if (derived.next && !lostByStatus) {
       const n = derived.next;
       const added = await uow.run(async (repos) => {
         if (await repos.activities.findByLegacyId(n.legacyId)) return false;
@@ -681,7 +685,7 @@ export async function importExcel(db: Db, snap: ExcelSnapshot, opts: ImportExcel
       }
     }
 
-    // ---- Aşama (§6.5; ADR-0017): teklif → PROPOSAL; ilk temas (cevapsız da) → CONTACTED; yalnız ileri. Otomatik LOST/WON yok.
+    // ---- Aşama (§6.5; ADR-0017): teklif → PROPOSAL; ilk temas (cevapsız da) → CONTACTED; yalnız ileri. Otomatik WON yok.
     const target: StageCode | null = derived.proposalAt ? "PROPOSAL" : derived.firstContactAt ? "CONTACTED" : null;
     const when = derived.proposalAt ?? derived.firstContactAt;
     if (target && when && !isTerminal(l.currentStage) && stageIndex(l.currentStage) < stageIndex(target)) {
@@ -697,12 +701,28 @@ export async function importExcel(db: Db, snap: ExcelSnapshot, opts: ImportExcel
         change();
       } else report.leads.failed.push({ no: r.no, code: moved.error.code });
     }
+    if (lostByStatus && (l.customerStatus === null || l.customerStatus === statusR)) {
+      const cur = await uow.run((repos) => repos.leads.findById(l.id));
+      if (cur && (cur.customerStatus === null || !isTerminal(cur.currentStage))) {
+        const s = await sp.setCustomerStatus.execute({
+          leadId: l.id,
+          status: statusR,
+          actor: IMPORT_ACTOR,
+          fromExcel: true,
+        });
+        if (s.ok) {
+          if (s.value.stageChange) bump(report.stages, s.value.stageChange.to);
+          change();
+        } else report.leads.failed.push({ no: r.no, code: s.error.code });
+      }
+    }
     const final = await uow.run((repos) => repos.leads.findById(l.id));
     if (mode === "create" && final) bump(report.newLeadStages, final.currentStage);
     const st = statusR === "unknown" ? null : statusR;
     if (fold(temas.at(-1)?.outcome ?? "") === "anlasma saglandi" || st === "buyer_ready")
       report.candidates.won.push(r.no);
-    if (st === "not_interested" || fold(temas.at(-1)?.outcome ?? "") === "olumsuz") report.candidates.lost.push(r.no);
+    if (final && !isTerminal(final.currentStage) && fold(temas.at(-1)?.outcome ?? "") === "olumsuz")
+      report.candidates.lost.push(r.no);
   }
 
   // ---- Havuz atama (--apply-to-pool): kurallı ülkelerin açık havuz lead'leri; Excel'de sorumlusu olan atlanır.

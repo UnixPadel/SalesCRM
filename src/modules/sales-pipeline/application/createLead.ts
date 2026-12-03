@@ -15,6 +15,7 @@ import {
   parseLeadFields,
   parseLeadFieldsLenient,
   resolveAssignee,
+  statusNeedsLost,
   type LeadFields,
   type CampaignInfo,
   type ConsentInput,
@@ -246,6 +247,10 @@ export class CreateLead {
       }
     }
     const customerStatus = isCustomerStatus(input.customerStatus) ? input.customerStatus : null;
+    // "İlgisiz" lead açık aşamada tutulmaz (2026-12-03): lead açıldıktan sonra `SetCustomerStatus` ile, notla yazılır.
+    if (statusNeedsLost(customerStatus, "NEW")) {
+      return err(new RuleError("status.lost_required", "İlgisiz lead Kaybedildi olur: kayıp nedeni ve not girin.", {}));
+    }
     const rawFields: Record<string, unknown> = {
       courtCount: input.courtCount ?? null,
       courtModel: input.courtModel ?? "",

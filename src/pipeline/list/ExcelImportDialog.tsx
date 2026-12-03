@@ -140,9 +140,12 @@ export function ExcelImportDialog({
       calls.push(["fields", () => pipelineApi.update(l.id, patch.fields as UpdateLeadBody)]);
     if (Object.keys(patch.contact).length)
       calls.push(["contact", () => pipelineApi.updateContact(l.id, patch.contact)]);
-    // Excel durumu yazar, aşama üretmez (D10).
+    // Excel durumu yazar, aşama üretmez (D10); yalnız "İlgisiz" lead'i Kaybedildi yapar, nedeni ve notu sunucu yazar.
     if (patch.status !== undefined)
-      calls.push(["status", () => contactApi.setStatus(l.id, patch.status ?? null, { applyStage: false })]);
+      calls.push([
+        "status",
+        () => contactApi.setStatus(l.id, patch.status ?? null, { applyStage: false, fromExcel: true }),
+      ]);
     if (patch.owner !== undefined)
       calls.push(["owner", () => pipelineApi.assign(l.id, { toUserId: patch.owner ?? null })]);
     const errors: string[] = [];

@@ -11,7 +11,7 @@ import {
   retarget,
   saveBlockers,
   setReplied,
-  stageEvidenceRule,
+  setStatus,
   showsStatus,
   stageLineView,
   statusStage,
@@ -31,13 +31,14 @@ const RULES: ContactRules = {
   repliedFlagOutcomes: ["follow_up", "proposal_sent"],
   repliedDefaultTypes: ["call", "meeting", "site_visit"],
   statusOutcomes: ["reply_received", "negative", "agreed", "proposal_sent"],
-  statusSuggestsLost: ["not_interested"],
   statusStages: {
     interested: "QUALIFIED",
     project_phase: "QUALIFIED",
     collecting_prices: "QUALIFIED",
     buyer_ready: "QUALIFIED",
+    not_interested: "LOST",
   },
+  statusLostReasons: { not_interested: "not_interested" },
   noNextTargets: ["WON", "LOST"],
   noteMax: 4000,
   minContactDate: "2024-01-01",
@@ -118,44 +119,49 @@ describe("dialogState", () => {
     expect(saveBlockers({ ...answered, note: "Fiyat listesi istedi" }, FORM, RULES, at)).toEqual([]);
   });
 
-  it("ekran görüntüsü zorunlu: dosyasız kayıt durur; temasla birlikte aşama değişse de tek dosya yeter", () => {
+  it("ekran görüntüsü yalnız ilk iletişimde zorunlu: Yeni lead'den çıkarken dosyasız kayıt durur", () => {
     const at = Date.parse(FORM.now);
-    const s = { ...initialState(FORM, RULES, { type: "whatsapp" }), note: "Katalog gönderildi" };
-    const answered = { ...s, stageChecked: false };
-    expect(saveBlockers(answered, FORM, RULES, at, 0)).toEqual(["contact.needFile"]);
-    expect(saveBlockers(answered, FORM, RULES, at, 1)).toEqual([]);
-    // "Dönüş alındı: Evet" aşamayı İletişim kuruldu yapar; ayrı bir dosya istenmez.
-    const yes = { ...s, stageChecked: true };
+    const yes = { ...initialState(FORM, RULES, { type: "whatsapp" }), stageChecked: true };
     expect(buildBody(yes, FORM, RULES).stage).toEqual({ target: "CONTACTED" });
+    expect(saveBlockers(yes, FORM, RULES, at, 0)).toEqual(["contact.needFile"]);
     expect(saveBlockers(yes, FORM, RULES, at, 1)).toEqual([]);
-    // Not boş olsa da yalnız dosya eksikliği söylenir.
-    expect(saveBlockers({ ...answered, note: "" }, FORM, RULES, at, 0)).toEqual(["contact.needFile"]);
+    // Lead Yeni lead'de kalıyorsa istenmez.
+    expect(saveBlockers({ ...yes, stageChecked: false }, FORM, RULES, at, 0)).toEqual([]);
+    // Sonraki kayıtlar: lead artık İletişim kuruldu'da.
+    const later = { ...FORM, lead: { ...FORM.lead, currentStage: "CONTACTED" as const } };
+    expect(saveBlockers(yes, later, RULES, at, 0)).toEqual([]);
   });
 
-  it("iletişim kaydında dosya yalnız WhatsApp ve telefonda zorunlu", () => {
-    const at = Date.parse(FORM.now);
-    for (const type of ["email", "meeting", "site_visit"] as const) {
-      const s = { ...initialState(FORM, RULES, { type }), note: "Konuşuldu", stageChecked: true };
-      expect(saveBlockers(s, FORM, RULES, at, 0)).not.toContain("contact.needFile");
-      expect(evidenceRule(type, null).required).toBe(false);
+  it("dosya kuralı: aşama × hedef × kanal tablosu", () => {
+    const stages = ["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "WON", "LOST"] as const;
+    const types = ["call", "whatsapp", "email", "meeting", "site_visit", "other", null] as const;
+    for (const from of stages) {
+      for (const target of [...stages, null]) {
+        for (const type of types) {
+          const expected =
+            from === "NEW" &&
+            (target === "CONTACTED" || target === "QUALIFIED" || target === "PROPOSAL" || target === "WON") &&
+            (type === "call" || type === "whatsapp");
+          expect([from, target, type, evidenceRule(type, from, target).required]).toEqual([
+            from,
+            target,
+            type,
+            expected,
+          ]);
+        }
+      }
     }
-    const call = { ...initialState(FORM, RULES, { type: "call" }), note: "Arandı", stageChecked: false };
-    expect(saveBlockers(call, FORM, RULES, at, 0)).toContain("contact.needFile");
-    expect(evidenceRule("call", null)).toEqual({ required: true, purposeKey: "attach.purpose.call" });
-    expect(evidenceRule("whatsapp", "CONTACTED")).toEqual({ required: true, purposeKey: "attach.purpose.whatsapp" });
-    expect(evidenceRule("email", null).purposeKey).toBe("attach.purpose.email");
-    expect(evidenceRule("meeting", null).purposeKey).toBe("attach.purpose.contact");
-    // Aşama ilerliyorsa ipucu aşamanınkidir; zorunluluk yine kanala bağlıdır.
-    expect(evidenceRule("email", "WON")).toEqual({ required: false, purposeKey: "attach.purpose.WON" });
-    expect(evidenceRule("call", "PROPOSAL")).toEqual({ required: true, purposeKey: "attach.purpose.PROPOSAL" });
   });
 
-  it("aşama penceresi: Nitelikli / Teklif / Kazanıldı / Kaybedildi'de dosya zorunlu; aşama kapısı kanala bakar", () => {
-    for (const target of ["QUALIFIED", "PROPOSAL", "WON", "LOST"] as const) {
-      expect(stageEvidenceRule("email", target)).toEqual({ required: true, purposeKey: `attach.purpose.${target}` });
-    }
-    expect(stageEvidenceRule("email", "CONTACTED").required).toBe(false);
-    expect(stageEvidenceRule("call", "CONTACTED").required).toBe(true);
+  it("dosya ipucu: zorunluysa kanalın, değilse aşamanın ya da kanalın metni", () => {
+    expect(evidenceRule("whatsapp", "NEW", "CONTACTED").purposeKey).toBe("attach.purpose.whatsapp");
+    expect(evidenceRule("call", "NEW", "PROPOSAL").purposeKey).toBe("attach.purpose.call");
+    expect(evidenceRule("call", "CONTACTED", "PROPOSAL").purposeKey).toBe("attach.purpose.PROPOSAL");
+    expect(evidenceRule("email", "NEW", "WON").purposeKey).toBe("attach.purpose.WON");
+    expect(evidenceRule(null, "QUALIFIED", "LOST").purposeKey).toBe("attach.purpose.LOST");
+    expect(evidenceRule("email", "CONTACTED", null).purposeKey).toBe("attach.purpose.email");
+    expect(evidenceRule("meeting", "CONTACTED", null).purposeKey).toBe("attach.purpose.contact");
+    expect(evidenceRule(null, "NEW", "CONTACTED").purposeKey).toBe("attach.purpose.contact");
   });
 
   it("'Dönüş alındı mı?': önseçili değilse cevapsız başlar ve kaydı durdurur; Evet aşamayı taşır, Hayır taşımaz", () => {
@@ -217,21 +223,29 @@ describe("dialogState", () => {
     expect(saveBlockers(future, FORM, RULES, Date.parse(FORM.now))).toContain("contact.futureTime");
   });
 
-  it("müşteri durumu yalnız konuşulan temasta; 'İlgisiz' Kaybedildi satırını önerir", () => {
+  it("müşteri durumu yalnız konuşulan temasta; 'İlgisiz' her önerinin önünde sabit Kaybedildi'dir, not zorunlu", () => {
+    const at = Date.parse(FORM.now);
     const s = initialState(FORM, RULES);
     expect(showsStatus(FORM, s, RULES)).toBe(false);
     const talked = retarget({ ...s, type: "call", outcome: "reply_received" }, FORM, RULES);
     expect(showsStatus(FORM, talked, RULES)).toBe(true);
-    const noLine = { ...FORM, defaults: { whatsapp: { ...outcomes("whatsapp"), reply_received: row(null) } } };
-    const st = { ...retarget({ ...s, outcome: "reply_received" }, noLine, RULES), status: "not_interested" };
-    expect(stageLineView(st, noLine, RULES)).toEqual({ target: "LOST", mode: "unchecked" });
-    expect(effectiveTarget({ ...st, lostChecked: true }, noLine, RULES)).toBe("LOST");
-    expect(
-      buildBody({ ...st, lostChecked: true, lostReason: "competitor", lostNote: " Rakibi seçti " }, noLine, RULES),
-    ).toMatchObject({
-      customerStatus: "not_interested",
-      stage: { target: "LOST", lostReasonCode: "competitor", lostNote: "Rakibi seçti" },
-    });
+    for (const outcome of ["reply_received", "proposal_sent", "negative", "agreed"] as const) {
+      const st = setStatus(retarget({ ...s, outcome }, FORM, RULES), "not_interested", RULES);
+      expect(stageLineView(st, FORM, RULES)).toEqual({ target: "LOST", mode: "fixed" });
+      // Neden önseçili, dosya istenmez; yalnız not eksik.
+      expect(saveBlockers(st, FORM, RULES, at, 0)).toEqual(["contact.needLostNote"]);
+      expect(buildBody({ ...st, lostNote: " Vazgeçti " }, FORM, RULES)).toMatchObject({
+        customerStatus: "not_interested",
+        stage: { target: "LOST", lostReasonCode: "not_interested", lostNote: "Vazgeçti" },
+      });
+    }
+  });
+
+  it("'İlgisiz' önseçtiği nedeni geri alır; elle seçilen neden kalır", () => {
+    const s = setStatus(initialState(FORM, RULES), "not_interested", RULES);
+    expect(s.lostReason).toBe("not_interested");
+    expect(setStatus(s, "interested", RULES).lostReason).toBe("");
+    expect(setStatus({ ...s, lostReason: "competitor" }, "interested", RULES).lostReason).toBe("competitor");
   });
 
   describe("hücreden açılış", () => {
@@ -295,13 +309,15 @@ describe("dialogState", () => {
   });
 
   describe("müşteri durumu → pano (2026-12-01)", () => {
-    it("statusStage: yalnız ileri; kapanmış lead'e ve İlgisiz'e dokunmaz", () => {
+    it("statusStage: yalnız ileri, kapanmış lead'e dokunmaz; İlgisiz her açık aşamadan Kaybedildi", () => {
       expect(statusStage(RULES, "interested", "NEW")).toBe("QUALIFIED");
       expect(statusStage(RULES, "buyer_ready", "CONTACTED")).toBe("QUALIFIED");
       expect(statusStage(RULES, "interested", "QUALIFIED")).toBeNull();
       expect(statusStage(RULES, "interested", "PROPOSAL")).toBeNull();
       expect(statusStage(RULES, "interested", "LOST")).toBeNull();
-      expect(statusStage(RULES, "not_interested", "NEW")).toBeNull();
+      expect(statusStage(RULES, "not_interested", "NEW")).toBe("LOST");
+      expect(statusStage(RULES, "not_interested", "PROPOSAL")).toBe("LOST");
+      expect(statusStage(RULES, "not_interested", "WON")).toBeNull();
       expect(statusStage(RULES, null, "NEW")).toBeNull();
     });
 

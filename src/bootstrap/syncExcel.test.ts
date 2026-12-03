@@ -234,10 +234,17 @@ describe("syncExcel", () => {
     expect(aa.some((x) => x.type === "call" && x.created_by_user_id === REP)).toBe(true);
     expect(aa.some((x) => x.legacy_id === "excel:amro-7:wa_sent")).toBe(true);
 
-    // b (CRM esas): yalnız boş alan doldu (durum, not); aşama ilerlemedi, mail teması kaldı.
+    // b (CRM esas): yalnız boş alan doldu (durum, not), mail teması kaldı. İlgisiz dolunca lead Kaybedildi oldu.
     const [b] = await idOf("b@example.test");
     const lb = await leadRow(b!);
-    expect(lb).toMatchObject({ customer_status: "not_interested", current_stage: "QUALIFIED", notes: "Kesimden önce" });
+    expect(lb).toMatchObject({ customer_status: "not_interested", current_stage: "LOST", notes: "Kesimden önce" });
+    const lostOf = (id: string) =>
+      db.query<{ reason: string; note: string }>(
+        "SELECT lost_reason_code AS reason, lost_note AS note FROM lead_stage_events WHERE lead_id = $1 AND stage_code = 'LOST'",
+        [id],
+      );
+    const excelLost = [{ reason: "not_interested", note: "Excel'de İlgisiz işaretli." }];
+    expect(await lostOf(b!)).toEqual(excelLost);
     expect((await acts(b!)).some((x) => x.legacy_id === "excel:2:mail_sent")).toBe(true);
 
     // c (Excel esas): eski not korunur; ters tarih düzeltildi; dönüş → CONTACTED.
@@ -253,9 +260,12 @@ describe("syncExcel", () => {
     expect(await leadRow(n!)).toMatchObject({
       assigned_user_id: REP,
       customer_status: "not_interested",
+      current_stage: "LOST",
       campaign_name: "Padel Court",
       extra_answers: expect.objectContaining({ excel_no: "amro-1", excel_list: "amro" }),
     });
+    expect(await lostOf(n!)).toEqual(excelLost);
+    expect(await db.query("SELECT 1 FROM outbound_conversion_events")).toEqual([]);
 
     // Kopya gizlendi, asıl lead güncellendi.
     const [d1, d2] = await idOf("dup@example.test");

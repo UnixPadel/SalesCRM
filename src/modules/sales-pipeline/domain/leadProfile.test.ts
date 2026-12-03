@@ -15,8 +15,10 @@ import {
   isHotLead,
   isInstallSite,
   isInstallTimeline,
+  STATUS_LOST_REASONS,
   STATUS_STAGE_RULES,
   stageForStatus,
+  statusNeedsLost,
   timelineHeat,
 } from "./leadProfile";
 import { STAGE_CODES } from "./stage";
@@ -70,21 +72,33 @@ describe("kod listeleri (§3.2 sırası)", () => {
 });
 
 describe("müşteri durumu → pano (2026-12-01, ADR-0017)", () => {
-  it("olumlu dört durum Üzerinde çalışılıyor'a taşır; İlgisiz taşımaz", () => {
+  it("olumlu dört durum Üzerinde çalışılıyor'a, İlgisiz Kaybedildi'ye taşır", () => {
     expect(STATUS_STAGE_RULES).toEqual({
       interested: "QUALIFIED",
       project_phase: "QUALIFIED",
       collecting_prices: "QUALIFIED",
       buyer_ready: "QUALIFIED",
+      not_interested: "LOST",
     });
+    // Kaybedildi'ye taşıyan her durumun önseçili bir kayıp nedeni vardır.
+    expect(STATUS_LOST_REASONS).toEqual({ not_interested: "not_interested" });
   });
 
-  it("yalnız ileri: Yeni lead ve İletişim kuruldu'dan geçer; Üzerinde çalışılıyor ve ilerisinde, kapanmışta ve durum yokken hiçbir şey olmaz", () => {
+  it("olumlu durum yalnız ileri: Yeni lead ve İletişim kuruldu'dan geçer; ötesinde ve durum yokken hiçbir şey olmaz", () => {
     for (const stage of STAGE_CODES) {
       const expected = stage === "NEW" || stage === "CONTACTED" ? "QUALIFIED" : null;
       expect(stageForStatus("interested", stage)).toBe(expected);
-      expect(stageForStatus("not_interested", stage)).toBeNull();
       expect(stageForStatus(null, stage)).toBeNull();
+    }
+  });
+
+  it("İlgisiz her açık aşamadan Kaybedildi'ye geçer; Kazanıldı ve Kaybedildi'ye dokunmaz", () => {
+    for (const stage of STAGE_CODES) {
+      const open = stage !== "WON" && stage !== "LOST";
+      expect(stageForStatus("not_interested", stage)).toBe(open ? "LOST" : null);
+      expect(statusNeedsLost("not_interested", stage)).toBe(open);
+      expect(statusNeedsLost("interested", stage)).toBe(false);
+      expect(statusNeedsLost(null, stage)).toBe(false);
     }
   });
 });

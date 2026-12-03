@@ -8,6 +8,7 @@ import {
   planRollback,
   planStageChange,
   stageIndex,
+  statusNeedsLost,
   validateStageContact,
   type Activity,
   type DomainEvent,
@@ -39,6 +40,8 @@ export interface ChangeLeadStageInput {
    */
   requireContact?: boolean;
   contact?: StageContactInput | null;
+  /** Excel ve toplu düzeltme: reklam platformlarına sinyal (outbox satırı) yazılmaz. */
+  noPlatformEvents?: boolean;
 }
 
 export interface ChangeLeadStageResult {
@@ -92,6 +95,9 @@ export class ChangeLeadStage {
           // O değişikliklerle açılan, henüz yapılmamış otomatik takipler gider; gerçek temas kayıtları kalır.
           for (const id of rollback.value.changeIds) await repos.activities.removeAutoCreatedByChange(id);
           await repos.leads.updateStage(lead.id, rollback.value.revertTo, now);
+          // Açık aşamada "İlgisiz" kalmaz (2026-12-03).
+          const reset = statusNeedsLost(lead.customerStatus, rollback.value.revertTo);
+          if (reset) await repos.leads.setCustomerStatus(lead.id, null, now);
           await this.deps.actions?.record(
             {
               actor: input.actor,
@@ -102,7 +108,12 @@ export class ChangeLeadStage {
             repos,
           );
           return ok({
-            lead: { ...lead, currentStage: rollback.value.revertTo, updatedAt: now },
+            lead: {
+              ...lead,
+              currentStage: rollback.value.revertTo,
+              customerStatus: reset ? null : lead.customerStatus,
+              updatedAt: now,
+            },
             changeId: ids.next(),
             events: [],
             assignedTo: lead.assignedUserId,
@@ -172,7 +183,7 @@ export class ChangeLeadStage {
             undoneAt: null,
           };
           await repos.stageEvents.insert(event);
-          if (!lead.isTest) {
+          if (!lead.isTest && !input.noPlatformEvents) {
             for (const provider of platforms.enabledProviders())
               await repos.outbox.enqueue(event.id, provider, notBefore);
           }

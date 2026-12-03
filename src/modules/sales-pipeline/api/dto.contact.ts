@@ -102,6 +102,10 @@ export interface CustomerStatusBody {
   applyStage: boolean;
   /** Aşama kapısı: lead'in temas kaydı yoksa kanal ve ISO zaman (`stage.contact_required`). */
   contact?: { type: ActivityTypeDto; occurredAt?: string | null } | null;
+  /** "İlgisiz" lead'i Kaybedildi yapar (2026-12-03): neden ve not zorunlu, eksikse hiçbir şey yazılmaz. */
+  lost?: { reasonCode: string; note: string } | null;
+  /** Excel içe aktarma: "İlgisiz" sabit neden ve notla, reklam sinyalsiz Kaybedildi olur. */
+  fromExcel?: boolean;
 }
 
 /** PUT /leads/:id/customer-status yanıtı: lead ve durumla birlikte yapılan aşama değişikliği ("Geri al" için). */

@@ -31,15 +31,29 @@ export const CUSTOMER_STATUS_STYLE: Readonly<Record<CustomerStatus, { tone: Stat
 /**
  * Müşteri durumu → pano (2026-12-01, ADR-0017; ADR-0014 D1'e ek): olumlu durum lead'i "Üzerinde çalışılıyor"a taşır.
  * Yalnız ileri gider: lead o aşamada ya da ilerisindeyse (kapanmışsa da) hiçbir şey olmaz; durum sonradan değişse de
- * aşama geri gitmez. "İlgisiz" burada yok: Kaybedildi neden ve açıklama ister, arayüz pencereyi açar. İçe aktarma ve
- * Excel eşitlemesi bu kuralı uygulamaz (D10).
+ * aşama geri gitmez. İçe aktarma ve Excel eşitlemesi olumlu durumda bu kuralı uygulamaz (D10).
+ *
+ * "İlgisiz" lead'i Kaybedildi'ye taşır (2026-12-03): neden ve not zorunludur, notsuz durum da yazılmaz. Açık aşamada
+ * "İlgisiz" lead olmaz; Excel'den gelen de taşınır (not `EXCEL_LOST_NOTE`). Kazanıldı'ya dokunulmaz.
  */
 export const STATUS_STAGE_RULES: Readonly<Partial<Record<CustomerStatus, StageCode>>> = {
   interested: "QUALIFIED",
   project_phase: "QUALIFIED",
   collecting_prices: "QUALIFIED",
   buyer_ready: "QUALIFIED",
+  not_interested: "LOST",
 };
+
+/** Kaybedildi'ye taşıyan durumun önseçili kayıp nedeni (`lost_reasons`, migration 0033). */
+export const STATUS_LOST_REASONS: Readonly<Partial<Record<CustomerStatus, string>>> = {
+  not_interested: "not_interested",
+};
+/** Excel'den gelen "İlgisiz": not sorulamaz, bu metin yazılır. */
+export const EXCEL_LOST_NOTE = "Excel'de İlgisiz işaretli.";
+
+/** Açık aşamada tutulamayan durum: yalnız Kaybedildi'ye geçişle yazılır, lead yeniden açılırsa boşalır. */
+export const statusNeedsLost = (status: CustomerStatus | null, stage: StageCode): boolean =>
+  status !== null && STATUS_STAGE_RULES[status] === "LOST" && !isTerminal(stage);
 
 /** Bu durum seçilince lead'in geçeceği aşama; geçiş yoksa null. */
 export function stageForStatus(status: CustomerStatus | null, current: StageCode): StageCode | null {

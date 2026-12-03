@@ -112,6 +112,14 @@ export function registerContactRoutes(r: Router, deps: ContactRouteDeps): void {
         status: b.status ?? null,
         actor: a,
         applyStageRule: typeof b.applyStage === "boolean" ? b.applyStage : "unspecified",
+        fromExcel: b.fromExcel === true,
+        lost:
+          b.lost && typeof b.lost === "object"
+            ? {
+                reasonCode: typeof b.lost.reasonCode === "string" ? b.lost.reasonCode : null,
+                note: typeof b.lost.note === "string" ? b.lost.note : null,
+              }
+            : null,
         contact:
           b.contact && typeof b.contact === "object"
             ? {

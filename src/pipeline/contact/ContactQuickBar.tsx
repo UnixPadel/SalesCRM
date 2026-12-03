@@ -8,8 +8,8 @@ type Kind = "whatsapp" | "email" | "call";
 /**
  * Telefon / WhatsApp / e-posta bağlantıları ve tıklanınca altta kalan, modal olmayan kayıt çubuğu (iş emri §5.2,
  * [U-I6]). Bildirim değildir, kaybolmaz. E-posta tek dokunuşla kaydedilir (Excel'de ✔ koymak gibi). WhatsApp ve
- * telefonda ekran görüntüsü zorunlu olduğundan (2026-11-24) "Evet, kaydet…" ve "Açmadı, kaydet…" doğrudan kaydetmez:
- * kanal ve sonuç seçili İletişim kaydet penceresini açar, odak ekran görüntüsü kutusundadır.
+ * telefonun ilk kaydında ekran görüntüsü zorunludur (2026-12-03); bu yüzden "Evet, kaydet…" ve "Açmadı, kaydet…"
+ * doğrudan kaydetmez: kanal ve sonuç seçili İletişim kaydet penceresini açar, odak ekran görüntüsü kutusundadır.
  */
 export function ContactLinks({
   phone,

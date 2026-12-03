@@ -39,8 +39,8 @@ gösterdi), Hot lead (teklif verildi), Won, Lost. Bugüne kadar:
    Working on it'te kalır, sütunun en üstünde ve vurgulu durur. Alıcı hazır da Hot lead'e taşısaydı, teklif bilgisi
    (`proposalFacts`: PROPOSAL olayı ya da teklif teması) teklifsiz lead'leri de sayardı ve Meta'ya "Teklif Gönderildi"
    teklif gitmeden giderdi. `stageForStatus` yalnız ileri gider; lead o aşamada, ilerisinde ya da kapanmışsa
-   hiçbir şey olmaz; durum sonradan değişse de aşama geri gitmez. "İlgisiz" otomatik kayıp yapmaz: arayüz Kaybedildi
-   penceresini açar (neden ve açıklama zorunlu). Uygulayan yollar: `SetCustomerStatus` (`applyStageRule`, yalnız arayüz
+   hiçbir şey olmaz; durum sonradan değişse de aşama geri gitmez. "İlgisiz" için alttaki 2026-12-03 eki geçerlidir.
+   Uygulayan yollar: `SetCustomerStatus` (`applyStageRule`, yalnız arayüz
    isteğinde), `LogContact` (pencerede değişen durum; sonuç daha ileri bir aşama istiyorsa o kalır), yeni lead penceresi
    (açılıştan sonra `ChangeLeadStage`). Hepsi `ChangeLeadStage` ile: platform olayları, 10 dakikalık "Geri al", aşama
    kapısı (temas kaydı yoksa kanal ve zaman) aynen geçerli.
@@ -50,10 +50,18 @@ gösterdi), Hot lead (teklif verildi), Won, Lost. Bugüne kadar:
    sürümdür: durum lead'i taşıyacaksa hiçbir şey yazılmaz, `status.page_outdated` ("Sayfayı yenileyin") döner. Sunucu
    kendiliğinden taşımaz, çünkü Excel içe aktarma aynı ucu kullanır (madde 4). Kural öncesi olumlu durumlu 38 lead aynı
    gün yönetim kararıyla, reklam sinyaliyle taşındı (34 Working on it, 4 Contacted; madde 4'e tek seferlik istisna).
+   *Ek (2026-12-03, İlgisiz = Kaybedildi):* açık lead "İlgisiz" olamaz. `STATUS_STAGE_RULES.not_interested = LOST`;
+   neden ("İlgilenmiyor" önseçili, migration 0033) ve not zorunludur, eksikse hiçbir şey yazılmaz (`status.lost_required`,
+   `stage.reason_required`, `stage.note_required`). Kazanıldı'ya dokunulmaz. "Geri al" önceki durumu yazar; yönetici geri
+   çekince durum boşalır. Tersi yapılmaz: elle Kaybedildi durumu değiştirmez; Kaybedildi'deki lead sonradan "İlgili"
+   olursa yerinde kalır. Kural öncesi lead'leri `scripts/fix-not-interested.ts` bir kez taşır (tarih son iletişim günü;
+   sinyalsiz, bildirimsiz, geri alınabilir).
 4. **İçe aktarma ve Excel eşitlemesi müşteri durumunda muaf (D10 korunur; K7).** Bayrak vermezler; durum orada aşama
    üretmez. Geriye
    dönük toplu taşıma yapılmaz. Olumlu durumlu ama geride kalan lead `status_stage_conflict` uyarısı verir; yönetici
-   tek tek taşır ya da "Kontrol edildi" der.
+   tek tek taşır ya da "Kontrol edildi" der. *İstisna (2026-12-03):* Excel'den gelen "İlgisiz" açık lead'i Kaybedildi yapar
+   (not "Excel'de İlgisiz işaretli.", reklam kuyruğuna satır yazılmaz). Yönetici geri çekip durumu boşalttıysa ve Excel
+   hâlâ İlgisiz diyorsa sonraki eşitleme lead'i yeniden Kaybedildi yapar.
 5. **Working on it için üç soru ve ayrıntılar isteğe bağlı** (K5). Verilirse eski kurallarla doğrulanır (üçü
    "evet"; ayrıntılar üçü birlikte). Aşama penceresi müşteri durumunu sorar (lead'in durumu yoksa "İlgili").
 6. **Pano eskileri katlar** (K2, `BOARD_FOLD`). Kazanıldı / Kaybedildi'de son 30 günde kapananlar gelir, daha eskilerin
@@ -79,7 +87,8 @@ gösterdi), Hot lead (teklif verildi), Won, Lost. Bugüne kadar:
 - Meta'nın optimizasyon hedefi "Nitelikli Lead" artık "ilgi gösterdi" anlamına gelir; sinyal hacmi artar (K6). Canlıya
   almadan önce reklam ajansına haber verilmeli. UnixPadelST'ye yazılan müşteri sayısı da artar (Working on it ve üstü).
 - `status_stage_conflict` uyarısı canlıda kural öncesi "İlgili" lead'lerde çıkar; yönetici listesi büyüyebilir.
-- Dosya kanıtı kuralı (aşama penceresi, 2026-11-24) elle Working on it'e taşımada sürer; durumla otomatik
-  taşımada dosya istenmez (durum değişikliği kayıt altındadır).
+- Dosya kanıtı (2026-12-03, `evidenceRule`) yalnız ilk iletişimde zorunludur: lead New lead'den Contacted, Working on it,
+  Hot lead ya da Won'a geçerken WhatsApp ya da telefon kaydediliyorsa. Öteki her pencerede dosya isteğe bağlıdır;
+  2026-11-24'ün "sonraki her aşamada zorunlu" kuralı kalktı. Kural arayüzdedir, sunucu dosya aramaz.
 - Geri alma: migration 0031 ve 0030'un başındaki UPDATE'ler; kod kuralları tek sabitlerde (`STATUS_STAGE_RULES`,
   `FIRST_TOUCH_OUTCOMES`, `BOARD_FOLD`).

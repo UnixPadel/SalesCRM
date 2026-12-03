@@ -22,6 +22,7 @@ import {
   retarget,
   saveBlockers,
   setReplied,
+  setStatus,
   showsReplied,
   showsStatus,
   stageLineView,
@@ -132,9 +133,8 @@ export function LogContactDialog({
     const target = effectiveTarget(s, form, rules);
     const blocked = nextBlocked(s, form, rules);
     const blockers = saveBlockers(s, form, rules, nowMs, files.length);
-    const evidence = evidenceRule(s.type, target);
+    const evidence = evidenceRule(s.type, form.lead.currentStage, target);
     const statusVisible = showsStatus(form, s, rules);
-    const fromDefaults = form.defaults[s.type]?.[s.outcome]?.stage ?? null;
     const typeLabel = (x: ActivityTypeDto) => t(`activity.type.${x}`);
     const nextText =
       blocked === "closed"
@@ -362,7 +362,7 @@ export function LogContactDialog({
             <span className="field-l">{t("customerStatus.label")}</span>
             <select
               value={s.status === undefined ? (form.lead.customerStatus ?? "") : (s.status ?? "")}
-              onChange={(e) => up({ status: e.target.value || null, lostChecked: false })}
+              onChange={(e) => setS(setStatus(s, e.target.value || null, rules))}
             >
               <option value="">{t("customerStatus.none")}</option>
               {ref.customerStatuses.map((x) => (
@@ -383,7 +383,7 @@ export function LogContactDialog({
                 <Icon name="arrow" size={16} />
                 <span>{t("contact.stageFixed", { stage: stageName(line.target as StageCodeDto) })}</span>
               </p>
-            ) : isReplyQuestion(fromDefaults) ? (
+            ) : isReplyQuestion(line) ? (
               <fieldset className={"qa cd-reply" + (blockers.includes("contact.needReplyAnswer") ? " has-error" : "")}>
                 <legend>{t("contact.replyAsk")} *</legend>
                 <div className="seg" role="radiogroup" aria-required="true">
@@ -407,14 +407,10 @@ export function LogContactDialog({
               <label className="cd-check">
                 <input
                   type="checkbox"
-                  checked={fromDefaults ? s.stageChecked === true : s.lostChecked}
-                  onChange={(e) =>
-                    up(fromDefaults ? { stageChecked: e.target.checked } : { lostChecked: e.target.checked })
-                  }
+                  checked={s.stageChecked === true}
+                  onChange={(e) => up({ stageChecked: e.target.checked })}
                 />
-                {fromDefaults
-                  ? t("contact.stageMove", { stage: stageName(line.target as StageCodeDto) })
-                  : t("contact.stageLostAsk")}
+                {t("contact.stageMove", { stage: stageName(line.target as StageCodeDto) })}
               </label>
             )}
             {(target === "PROPOSAL" || target === "WON") && (
@@ -480,9 +476,6 @@ export function LogContactDialog({
             <Icon name="arrow" size={16} />
             <span>{t("contact.stageFixed", { stage: stageName(target) })}</span>
           </p>
-        )}
-        {statusVisible && s.status === "not_interested" && !line && (
-          <p className="field-h">{t("customerStatus.lostHint")}</p>
         )}
 
         {/* 8. Havuz bilgisi */}

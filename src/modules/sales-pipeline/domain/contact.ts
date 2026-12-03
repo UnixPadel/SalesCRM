@@ -13,7 +13,6 @@ import {
   type ActivityOutcome,
   type ActivityType,
 } from "./activity";
-import type { CustomerStatus } from "./leadProfile";
 import type { Lead } from "./lead";
 import { impliesContact, isTerminal, stageIndex, type StageCode } from "./stage";
 
@@ -219,8 +218,6 @@ export const CONTACT_RULES = {
   repliedDefaultTypes: ["call", "meeting", "site_visit"],
   /** Müşteri durumu alanının göründüğü sonuçlar (+ "Müşteri cevap verdi" işaretliyse). */
   statusOutcomes: ["reply_received", "negative", "agreed", "proposal_sent"],
-  /** Seçilince "Aşamayı 'Kaybedildi' yap" satırını öneren durumlar. */
-  statusSuggestsLost: ["not_interested"],
   /**
    * Sonuca göre sonraki takip kaç gün sonra; null = takip önerilmez. 2026-12-01'den beri hiçbir sonuçta önerilmez:
    * hatırlatmayı dönüş zinciri bildirimleri yapar; satışçı isterse takibi elle planlar.
@@ -243,7 +240,6 @@ export const CONTACT_RULES = {
   repliedFlagOutcomes: readonly ActivityOutcome[];
   repliedDefaultTypes: readonly ActivityType[];
   statusOutcomes: readonly ActivityOutcome[];
-  statusSuggestsLost: readonly CustomerStatus[];
   nextAfterDays: Record<ActivityOutcome, number | null>;
   nextHour: number;
   futureToleranceMinutes: number;

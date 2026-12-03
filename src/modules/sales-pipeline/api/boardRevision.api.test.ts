@@ -67,7 +67,55 @@ describe("pano revizyonu", () => {
       project_phase: "QUALIFIED",
       collecting_prices: "QUALIFIED",
       buyer_ready: "QUALIFIED",
+      not_interested: "LOST",
     });
+    expect(ref.contactRules.statusLostReasons).toEqual({ not_interested: "not_interested" });
+    expect(ref.lostReasons).toContainEqual(expect.objectContaining({ code: "not_interested", nameTr: "İlgilenmiyor" }));
+  });
+
+  it("İlgisiz: nedensiz ya da notsuz yazılmaz; neden ve notla Kaybedildi olur; Geri al açık aşamada İlgisiz bırakmaz", async () => {
+    const id = await newLead("ilgisiz@y.co");
+    const put = <T>(body: Record<string, unknown>) =>
+      call<T>("rep1", "PUT", `/leads/${id}/customer-status`, { status: "not_interested", ...body });
+    const bad: [Record<string, unknown>, string][] = [
+      [{ applyStage: true }, "stage.reason_required"],
+      [{ applyStage: true, lost: { reasonCode: "not_interested", note: "  " } }, "stage.note_required"],
+      [{ applyStage: false, lost: { reasonCode: "not_interested", note: "Not" } }, "status.lost_required"],
+      [{}, "status.page_outdated"],
+    ];
+    for (const [body, code] of bad) {
+      const r = await put<ApiErrorDto>(body);
+      expect([r.status, r.body.code]).toEqual([422, code]);
+    }
+    const read = async () => (await call<{ lead: LeadDto }>("rep1", "GET", `/leads/${id}`)).body.lead;
+    expect(await read()).toMatchObject({ currentStage: "NEW", customerStatus: null });
+
+    const ok = await put<CustomerStatusResultDto>({
+      applyStage: true,
+      lost: { reasonCode: "not_interested", note: "Projeden vazgeçti" },
+    });
+    expect(ok.status).toBe(200);
+    expect(ok.body).toMatchObject({ currentStage: "LOST", customerStatus: "not_interested" });
+    expect(ok.body.stageChange).toMatchObject({ from: "NEW", to: "LOST" });
+
+    expect((await call("rep1", "POST", `/leads/${id}/undo`)).status).toBe(200);
+    expect(await read()).toMatchObject({ currentStage: "NEW", customerStatus: null });
+  });
+
+  it("İlgisiz ile lead açılamaz; yönetici geri çekince durum boşalır", async () => {
+    const create = await call<ApiErrorDto>("rep1", "POST", "/leads", {
+      fullName: "Yetki Deneme",
+      email: "acilis@y.co",
+      customerStatus: "not_interested",
+    });
+    expect([create.status, create.body.code]).toEqual([422, "status.lost_required"]);
+
+    const id = await newLead("gericek@y.co");
+    await call("rep1", "POST", `/leads/${id}/contacts`, { type: "whatsapp", outcome: "awaiting_reply" });
+    const lost = { reasonCode: "not_interested", note: "Cevap: ilgilenmiyorum" };
+    await call("rep1", "PUT", `/leads/${id}/customer-status`, { status: "not_interested", applyStage: true, lost });
+    const back = await call<{ lead: LeadDto }>("admin", "POST", `/leads/${id}/stage`, { target: "CONTACTED" });
+    expect(back.body.lead).toMatchObject({ currentStage: "CONTACTED", customerStatus: null });
   });
 
   it("selam verdik: aşama göndermeden ilk temas İletişim kuruldu'ya taşır", async () => {
@@ -109,7 +157,7 @@ describe("pano revizyonu", () => {
   it("PUT customer-status: applyStage yoksa (eski ekran) taşıyacak durum yazılmaz; taşımayan durum yazılır", async () => {
     const id = await newLead("eski@y.co");
     await call("rep1", "POST", `/leads/${id}/contacts`, { type: "whatsapp", outcome: "awaiting_reply" });
-    for (const status of ["interested", "project_phase", "collecting_prices", "buyer_ready"]) {
+    for (const status of ["interested", "project_phase", "collecting_prices", "buyer_ready", "not_interested"]) {
       const old = await call<ApiErrorDto>("rep1", "PUT", `/leads/${id}/customer-status`, { status });
       expect([old.status, old.body.code]).toEqual([422, "status.page_outdated"]);
       // Eski ekranın sözlüğünde kod yok: sunucu metni görünür.
@@ -118,10 +166,8 @@ describe("pano revizyonu", () => {
     const { lead } = (await call<{ lead: LeadDto }>("rep1", "GET", `/leads/${id}`)).body;
     expect(lead).toMatchObject({ currentStage: "CONTACTED", customerStatus: null });
 
-    for (const status of ["not_interested", null]) {
-      const ok = await call<CustomerStatusResultDto>("rep1", "PUT", `/leads/${id}/customer-status`, { status });
-      expect([ok.status, ok.body.customerStatus, ok.body.currentStage]).toEqual([200, status, "CONTACTED"]);
-    }
+    const none = await call<CustomerStatusResultDto>("rep1", "PUT", `/leads/${id}/customer-status`, { status: null });
+    expect([none.status, none.body.customerStatus, none.body.currentStage]).toEqual([200, null, "CONTACTED"]);
 
     // Lead zaten Üzerinde çalışılıyor'daysa taşınacak yer yok: eski ekran da yazar.
     const move = { status: "interested", applyStage: true };

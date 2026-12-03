@@ -1,8 +1,11 @@
 import { NotFoundError, RuleError, err, ok, type Result } from "../../shared/kernel";
 import {
+  EXCEL_LOST_NOTE,
+  STATUS_LOST_REASONS,
   isCustomerStatus,
   isWarningCode,
   stageForStatus,
+  statusNeedsLost,
   type DomainEvent,
   type Lead,
   type StageCode,
@@ -20,7 +23,10 @@ import { loadActionableLead } from "./visibility";
  *
  * Pano kuralı (2026-12-01, ADR-0017): `applyStageRule` verilirse (arayüz isteği) olumlu durum lead'i
  * `stageForStatus` hedefine ileri taşır; aşama `ChangeLeadStage` ile değişir (platform olayları, 10 dakikalık "Geri al",
- * aşama kapısı). İçe aktarma ve Excel eşitlemesi bayrağı vermez: durum orada aşama üretmez (D10).
+ * aşama kapısı). İçe aktarma ve Excel eşitlemesi bayrağı vermez: olumlu durum orada aşama üretmez (D10).
+ *
+ * "İlgisiz" (2026-12-03) açık lead'e yalnız Kaybedildi'ye geçişle yazılır: neden ve not (`lost`) zorunludur, eksikse
+ * hiçbir şey yazılmaz. `fromExcel`: neden ve not sabittir, reklam sinyali gitmez. Kural verilmeden "İlgisiz" yazılamaz.
  *
  * `"unspecified"` (2026-12-03): istek kuralı söylemiyor, yani ekran eski sürümle açık kalmış. Durum lead'i ileri
  * taşıyacaksa hiçbir şey yazılmaz, `status.page_outdated` döner; aksi hâlde durum yalnız kaydedilirdi ve lead sessizce
@@ -33,6 +39,10 @@ export interface SetCustomerStatusInput {
   applyStageRule?: boolean | "unspecified";
   /** Aşama kapısı: lead'in hiç temas kaydı yoksa geçiş için kanal ve zaman. */
   contact?: StageContactInput | null;
+  /** "İlgisiz" için kayıp nedeni ve not. */
+  lost?: { reasonCode: string | null; note: string | null } | null;
+  /** Excel'den gelen değer: "İlgisiz" sabit neden ve notla, reklam sinyalsiz taşınır; öteki durumlar taşımaz. */
+  fromExcel?: boolean;
 }
 
 /** Durumla birlikte yapılan aşama değişikliği; "Geri al" bu `changeId` ile çağrılır. */
@@ -59,11 +69,23 @@ export class SetCustomerStatus {
 
     // 1. Aşama: kendi işlemiyle ve bütün kurallarıyla; durum yazılamazsa telafi edilir (Temas kaydet ile aynı yol).
     let stageChange: StatusStageChange | null = null;
-    if (input.applyStageRule && this.stages && status !== null) {
+    const lostReason = status === null ? undefined : STATUS_LOST_REASONS[status];
+    const excelLost = input.fromExcel === true && lostReason !== undefined;
+    const rule = excelLost || (input.applyStageRule ?? false);
+    if (status !== null && (rule || lostReason !== undefined)) {
       const before = await uow.run((repos) => loadActionableLead(repos, input.leadId, input.actor));
       if (!before.ok) return before;
-      const target = before.value.customerStatus === status ? null : stageForStatus(status, before.value.currentStage);
-      if (target && input.applyStageRule === "unspecified") {
+      const { currentStage } = before.value;
+      const needsLost = statusNeedsLost(status, currentStage);
+      const target = needsLost || before.value.customerStatus !== status ? stageForStatus(status, currentStage) : null;
+      if (needsLost && (!rule || !this.stages)) {
+        return err(
+          new RuleError("status.lost_required", "İlgisiz lead Kaybedildi olur: kayıp nedeni ve not girin.", {
+            leadId: input.leadId,
+          }),
+        );
+      }
+      if (target && rule === "unspecified") {
         return err(
           // Eski ekranın sözlüğünde bu kod yok, bu metin olduğu gibi görünür: iki dilde.
           new RuleError(
@@ -73,16 +95,24 @@ export class SetCustomerStatus {
           ),
         );
       }
-      if (target) {
+      if (target && rule && this.stages) {
         const changed = await this.stages.change.execute({
           leadId: input.leadId,
           target,
           actor: input.actor,
           requireContact: true,
           contact: input.contact ?? null,
+          ...(target === "LOST"
+            ? {
+                lostReasonCode: excelLost ? (lostReason ?? null) : (input.lost?.reasonCode ?? null),
+                lostNote: excelLost ? EXCEL_LOST_NOTE : (input.lost?.note ?? null),
+                requireLostNote: true,
+                noPlatformEvents: excelLost,
+              }
+            : {}),
         });
         if (!changed.ok) return changed;
-        stageChange = { changeId: changed.value.changeId, from: before.value.currentStage, to: target };
+        stageChange = { changeId: changed.value.changeId, from: currentStage, to: target };
       }
     }
     const compensate = async () => {
