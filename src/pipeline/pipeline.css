@@ -528,7 +528,8 @@ a.pl-row:focus-visible {
   }
   /* Başlık: yalnız simgeler; marka alt yazısı, kullanıcı adı ve düğme metni gizli. */
   .wordmark span,
-  .usermenu summary > span,
+  .usermenu summary > span:not(.avatar),
+  .usermenu summary > .ic,
   .nav-link .lbl {
     display: none;
   }

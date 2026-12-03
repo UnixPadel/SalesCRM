@@ -94,6 +94,21 @@
   display: none;
 }
 
+/* ---- Başlık daraldıkça dil düğmesi küçülür: önce ok, en dar telefonda simge çekilir (kod kalır) ---- */
+@media (max-width: 900px) {
+  .pickmenu-bar .pickmenu-btn > .ic:last-child {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .pickmenu-bar .pickmenu-btn > .ic:first-child {
+    display: none;
+  }
+  .hdr .hdr-end {
+    gap: 0;
+  }
+}
+
 /* =====================================================================
    TELEFON
    ===================================================================== */
@@ -227,6 +242,13 @@
     max-inline-size: 40%;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  /* ---- Dil: yalnız simge ve kod ---- */
+  .pickmenu-bar .pickmenu-btn {
+    gap: var(--s-1);
+    justify-content: center;
+    min-inline-size: var(--hit-lg);
   }
 
   /* ---- Kullanıcı menüsü ve açılır paneller ---- */

@@ -20,6 +20,7 @@ export const DICT = {
   "nav.contacts": ["Kişiler", "Contacts"],
   "nav.newLead": ["Yeni lead", "New lead"],
   "currency.display": ["Görünüm para birimi", "Display currency"],
+  "currency.label": ["Görünüm para birimi: {code}", "Display currency: {code}"],
   "currency.display.hint": [
     "Tutarlar bu para biriminde, güncel kurla gösterilir. Çalışma para birimi olan müşteriler kendi biriminde kalır.",
     "Amounts are shown in this currency at the current rate. Customers with a working currency keep their own.",

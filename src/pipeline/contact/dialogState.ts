@@ -109,7 +109,7 @@ export function initialState(
       status: undefined,
       stageChecked: false,
       amount: "",
-      // Lead'in çalışma para birimi, yoksa sağ üstteki görünüm para birimi.
+      // Lead'in çalışma para birimi, yoksa hesap menüsündeki görünüm para birimi.
       currency: form.lead.currency || displayCurrency(),
       lostReason: "",
       lostNote: "",

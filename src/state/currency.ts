@@ -1,5 +1,5 @@
 /**
- * Görünüm para birimi ve kurlar (2026-11-20). Sağ üstteki seçiciyle kişi tutarları hangi para biriminde göreceğini
+ * Görünüm para birimi ve kurlar (2026-11-20). Hesap menüsündeki seçiciyle kişi tutarları hangi para biriminde göreceğini
  * seçer (tarayıcıda saklanır, kişisel kolaylık). Kurlar `/reference.eurRates`ten gelir ("1 birim = X EUR", TCMB'den
  * otomatik güncellenir). Lead'in kendi çalışma para birimi varsa o lead'in tutarları onda gösterilir.
  *

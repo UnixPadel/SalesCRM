@@ -141,7 +141,7 @@ export function ReportsPage({ params }: { params: URLSearchParams }) {
  */
 function StageReport() {
   const { t, lang } = useLang();
-  // Tutarlar sağ üstteki görünüm para biriminde; değişince yeniden çizilir.
+  // Tutarlar hesap menüsündeki görünüm para biriminde; değişince yeniden çizilir.
   useDisplayCurrency();
   const { stageName, reasonName } = useReference();
   const { pct } = useReportFormat();

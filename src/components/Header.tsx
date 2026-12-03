@@ -7,6 +7,7 @@ import { pipelineApi } from "../pipeline/api";
 import { useReference, useTodayCount } from "../pipeline/hooks";
 import { useCrm, type Theme } from "../state/CrmContext";
 import { setDisplayCurrency, useDisplayCurrency } from "../state/currency";
+import { ChoiceMenu } from "./ChoiceMenu";
 import { LangMenu } from "./LangMenu";
 import { WhatsNewDialog, useWhatsNew } from "./WhatsNew";
 import { Avatar, Button, Icon, IconButton } from "./ui";
@@ -96,7 +97,7 @@ export function Header({ route, onNewLead }: { route: Route; onNewLead: () => vo
             {t("nav.newLead")}
           </Button>
         )}
-        <CurrencySwitch />
+        <LangMenu variant="bar" />
         <NotificationsBell />
         <UserMenu
           name={user?.name ?? ""}
@@ -179,7 +180,7 @@ function UserMenu({
           <Icon name={cur.icon} /> {t("theme.label", { name: t(`theme.${cur.key}`) })}{" "}
           <span className="muted">{t("theme.next", { name: t(`theme.${next.key}`) })}</span>
         </button>
-        <LangMenu />
+        <CurrencyMenu />
         <button
           className="menu-item"
           onClick={() => {
@@ -378,24 +379,24 @@ function GlobalSearch() {
   );
 }
 
-/** Görünüm para birimi (2026-11-20): bütün tutarlar bu birimde, güncel kurla gösterilir. Çalışma para birimi olan
- * lead'in tutarları kendi biriminde kalır. Seçim tarayıcıda saklanır. */
-function CurrencySwitch() {
+/** Görünüm para birimi (2026-11-20; 2026-12-03'ten beri hesap menüsünde): bütün tutarlar bu birimde, güncel kurla
+ * gösterilir. Çalışma para birimi olan lead'in tutarları kendi biriminde kalır. Seçim tarayıcıda saklanır. */
+function CurrencyMenu() {
   const { t } = useLang();
   const { ref } = useReference();
   const current = useDisplayCurrency();
   const list = ref?.currencies ?? ["EUR", "USD", "TRY", "GBP"];
   const options = list.includes(current) ? list : [current, ...list];
   return (
-    <label className="hdr-cur" title={t("currency.display.hint")}>
-      <span className="sr-only">{t("currency.display")}</span>
-      <select value={current} onChange={(e) => setDisplayCurrency(e.target.value)} aria-label={t("currency.display")}>
-        {options.map((c) => (
-          <option key={c} value={c}>
-            {c}
-          </option>
-        ))}
-      </select>
-    </label>
+    <ChoiceMenu
+      variant="menu"
+      icon="money"
+      label={t("currency.label", { code: current })}
+      title={t("currency.display.hint")}
+      listLabel={t("currency.display")}
+      options={options.map((c) => ({ value: c, label: c }))}
+      value={current}
+      onChange={setDisplayCurrency}
+    />
   );
 }

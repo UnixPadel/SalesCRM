@@ -33,6 +33,30 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-03-5",
+    date: "2026-12-03",
+    items: {
+      tr: [
+        {
+          title: "Dil ve para birimi yer değiştirdi",
+          text: "Dili artık üst çubukta zilin yanından, görünüm para birimini adınıza tıklayınca açılan menüden değiştirin.",
+        },
+      ],
+      en: [
+        {
+          title: "Language and currency swapped places",
+          text: "Change the language next to the bell in the top bar, and the display currency in the menu under your name.",
+        },
+      ],
+      ar: [
+        {
+          title: "تبادل موقعي اللغة والعملة",
+          text: "غيّر اللغة من الشريط العلوي بجانب الجرس، وعملة العرض من القائمة التي تظهر عند الضغط على اسمك.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-03-4",
     date: "2026-12-03",
     items: {

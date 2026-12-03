@@ -24,7 +24,7 @@ export function money(v: number, cur: Currency = "EUR", compact = false) {
   }
   return `${sign(cur)}${Math.round(v).toLocaleString(activeLocale())}`;
 }
-/** Sunucunun EUR toplamını görünüm para biriminde yazar (sağ üst seçici). */
+/** Sunucunun EUR toplamını görünüm para biriminde yazar (hesap menüsündeki seçici). */
 export const eur = (v: number, compact = false) => {
   const to = displayCurrency();
   const c = convert(v, "EUR", to);

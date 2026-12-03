@@ -13,6 +13,7 @@ export const AR_CORE = {
   "nav.contacts": "جهات الاتصال",
   "nav.newLead": "عميل جديد",
   "currency.display": "عملة العرض",
+  "currency.label": "عملة العرض: {code}",
   "currency.display.hint": "تُعرض المبالغ بهذه العملة وبالسعر الحالي. العملاء الذين لديهم عملة تعامل يبقون بعملتهم.",
   "common.cancel": "إلغاء",
   "common.save": "حفظ",
