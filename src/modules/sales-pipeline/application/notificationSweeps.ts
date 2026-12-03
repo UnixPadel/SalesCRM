@@ -7,8 +7,8 @@
  *   - `activity_overdue_manager`  iş `overdueManagerHours` (48) saattir yapılmadı → yöneticilere.
  *   - `lead_no_reply`     lead dönüş vermedi: açılışından `noReplyHours` (2 s, 4 s, 3, 7, 14, 30, 90, 180 gün)
  *                         eşiklerinde → sorumluya. Yeni adım aynı lead'in önceki zincir bildiriminin yerine geçer.
- *   - `lead_lost_followup`  Kaybedildi'ye taşınan lead'in zinciri: taşındığından `lostFollowUpHours` (3, 7, 14, 30, 90
- *                         gün; 90 son adım) sonra → sorumluya "yeniden iletişime geçin". Lead yeniden açılınca biter.
+ *   - `lead_lost_followup`  Kaybedildi'ye taşınan lead'in zinciri: taşındığından `lostFollowUpHours` (3, 7, 14, 30, 60,
+ *                         90 gün; 90 son adım) sonra → sorumluya "yeniden iletişime geçin". Lead yeniden açılınca biter.
  *   - `lead_untouched_manager`  açılışından `untouchedManagerHours` (24) saat sonra satışçı hiç temas kurmadı →
  *                         yöneticilere.
  *   - `pool_lead`         canlı gelen lead ülke kuralı olmadığı için havuza düştü → yöneticilere.
@@ -54,8 +54,8 @@ export const OVERDUE_LOOKBACK_HOURS = 72;
 export const ESCALATION_WINDOW_HOURS = 24;
 /** Dönüş zinciri: lead'in açılışından bu kadar saat sonra (2 s, 4 s, 3, 7, 14, 30, 90, 180 gün). */
 export const NO_REPLY_STEPS_HOURS: readonly number[] = [2, 4, 72, 168, 336, 720, 2160, 4320];
-/** Kaybedildi zinciri: taşındıktan bu kadar saat sonra (3, 7, 14, 30, 90 gün); son adım zincirin sonudur. */
-export const LOST_FOLLOW_UP_STEPS_HOURS: readonly number[] = [72, 168, 336, 720, 2160];
+/** Kaybedildi zinciri: taşındıktan bu kadar saat sonra (3, 7, 14, 30, 60, 90 gün); son adım zincirin sonudur. */
+export const LOST_FOLLOW_UP_STEPS_HOURS: readonly number[] = [72, 168, 336, 720, 1440, 2160];
 /** K3: zincir adımından önceki bu kadar saat içinde temas kaydedildiyse adım atlanır. */
 export const RECENT_CONTACT_HOURS = 2;
 /** Gerçek oluşma anı bundan eski havuz lead'i (geç işlenen yedek senkron, ilk tablo eşitlemesi) bildirilmez. */

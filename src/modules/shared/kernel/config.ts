@@ -183,7 +183,7 @@ export interface NotifyConfig {
   noReplyHours: number[];
   /**
    * Kaybedildi zinciri: lead Kaybedildi'ye taşındıktan bu saatlerde sorumlusuna hatırlatma
-   * (NOTIFY_LOST_FOLLOWUP_HOURS, virgüllü; "0" = kapalı). Varsayılan 3, 7, 14, 30, 90 gün.
+   * (NOTIFY_LOST_FOLLOWUP_HOURS, virgüllü; "0" = kapalı). Varsayılan 3, 7, 14, 30, 60, 90 gün.
    */
   lostFollowUpHours: number[];
   /** Havuza düşen canlı lead için yöneticilere bildirim (NOTIFY_POOL_LEADS=0 kapatır). */
@@ -263,7 +263,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
       lostFollowUpHours:
         (env["NOTIFY_LOST_FOLLOWUP_HOURS"] ?? "").trim() === "0"
           ? []
-          : numList(env["NOTIFY_LOST_FOLLOWUP_HOURS"], [72, 168, 336, 720, 2160]),
+          : numList(env["NOTIFY_LOST_FOLLOWUP_HOURS"], [72, 168, 336, 720, 1440, 2160]),
       poolLeads: env["NOTIFY_POOL_LEADS"] !== "0",
       managerIds: list(env["NOTIFY_MANAGER_IDS"]),
       quietHours: (env["NOTIFY_QUIET_HOURS"] ?? "").trim(),

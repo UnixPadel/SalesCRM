@@ -33,6 +33,30 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-03-7",
+    date: "2026-12-03",
+    items: {
+      tr: [
+        {
+          title: "Kaybedilen lead'e 60. gün hatırlatması",
+          text: "Kaybedildi'ye taşıdığınız lead için artık 60 gün sonra da yeniden iletişim hatırlatması gelir.",
+        },
+      ],
+      en: [
+        {
+          title: "Day 60 reminder for lost leads",
+          text: "You now also get a reminder to contact a lead again 60 days after it moves to Lost.",
+        },
+      ],
+      ar: [
+        {
+          title: "تذكير اليوم 60 للعملاء المفقودين",
+          text: "يصلك الآن أيضا تذكير بالتواصل مرة أخرى بعد 60 يوما من نقل العميل إلى «تمت الخسارة».",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-03-6",
     date: "2026-12-03",
     items: {

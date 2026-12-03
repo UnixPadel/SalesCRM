@@ -4,7 +4,7 @@ CRM'in acil bildirimleri telefonunuzda **ntfy** uygulamasıyla sesli çalar. And
 Rahatsız Etmeyin açıkken de çalacak şekilde ayarlanabilir. Uygulama ücretsizdir.
 
 **Hangi bildirimler gelir:** size yeni bir lead atandığında, lead'e 2 ve 4 saat içinde dönmediğinizde (dönüş
-zinciri), Kaybedildi'ye taşıdığınız lead için 3, 7, 14, 30 ve 90 gün sonra ve yöneticiyseniz bir lead'e 24 saat hiç temas edilmediğinde. Diğer bildirimler yalnız CRM'deki zile düşer.
+zinciri), Kaybedildi'ye taşıdığınız lead için 3, 7, 14, 30, 60 ve 90 gün sonra ve yöneticiyseniz bir lead'e 24 saat hiç temas edilmediğinde. Diğer bildirimler yalnız CRM'deki zile düşer.
 
 **Gizlilik:** mesajlarda müşterinin adı, telefonu ya da e-postası yoktur; yalnız "bir lead bekliyor" gibi kısa bir
 cümle ve CRM bağlantısı vardır. Bağlantıyı açmak için CRM'e giriş yapmanız gerekir.

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { FixedClock, SequentialIdGenerator, silentLogger } from "../../shared/kernel";
+import { FixedClock, loadConfig, SequentialIdGenerator, silentLogger } from "../../shared/kernel";
 import { RESUBMIT_SUBJECT } from "./createLead";
 import { InMemoryNotificationStore, NotificationDelivery, type Notification, type PushSender } from "./notifications";
 import {
@@ -394,11 +394,15 @@ describe("genişletilmiş zamanlı bildirimler", () => {
       await sweeps.run(); // kural başlangıcı: NOW
     });
 
-    it("3, 7, 14, 30 ve 90. günde sorumluya birer kez; 90 günden sonra biter", async () => {
+    it("ayardaki varsayılan günler zincirle aynıdır", () => {
+      expect(loadConfig({}).notify.lostFollowUpHours).toEqual(LOST_FOLLOW_UP_STEPS_HOURS);
+    });
+
+    it("3, 7, 14, 30, 60 ve 90. günde sorumluya birer kez; 90 günden sonra biter", async () => {
       source.lost = [lost()];
       at(24);
       expect(await sweeps.run()).toBe(0);
-      for (const days of [3, 7, 14, 30, 90]) {
+      for (const days of [3, 7, 14, 30, 60, 90]) {
         at(days * 24);
         expect(await sweeps.run()).toBe(1);
         expect(await sweeps.run()).toBe(0);
