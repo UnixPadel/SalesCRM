@@ -819,6 +819,28 @@ describe("Fırsat alanları ve pano (Faz 6b)", () => {
     expect(h.uow.state.leads[0]?.courtCount).toBeNull();
   });
 
+  it("formdan gelen lead'in notunu satışçı değiştiremez (form mesajı); yönetici değiştirir", async () => {
+    const lead = unwrap(await manual()).lead;
+    for (const form of [
+      { source: "web_form" as const, platformLeadId: "w-1", extraAnswers: {} },
+      { source: "import" as const, platformLeadId: "sheet:abc", extraAnswers: {} },
+      { source: "import" as const, platformLeadId: "excel:1", extraAnswers: { platform_source: "meta_form" } },
+    ]) {
+      Object.assign(h.uow.state.leads[0]!, form, { notes: "Formdaki mesaj" });
+      const rep = await sp.updateLeadFields.execute({
+        leadId: lead.id,
+        fields: { notes: "üstüne yazdım" },
+        actor: REP,
+      });
+      expect(!rep.ok && rep.error.code, form.platformLeadId).toBe("lead.form_note_admin_only");
+      expect(h.uow.state.leads[0]!.notes).toBe("Formdaki mesaj");
+    }
+    expect(
+      unwrap(await sp.updateLeadFields.execute({ leadId: lead.id, fields: { notes: "düzeltildi" }, actor: ADMIN }))
+        .notes,
+    ).toBe("düzeltildi");
+  });
+
   it("Faz 7e: satışçı yalnız notu değiştirir; fırsat alanları, kimlik ve kuruluş yöneticiye ait (admin_only)", async () => {
     const lead = unwrap(await manual()).lead;
     const note = unwrap(

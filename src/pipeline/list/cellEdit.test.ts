@@ -7,6 +7,9 @@ import { COLUMNS } from "./listColumns";
 const lead = (over: Partial<LeadListDto> = {}): LeadListDto =>
   ({
     id: "l1",
+    source: "manual",
+    platformLeadId: null,
+    extraAnswers: {},
     fullName: "Lead 1",
     email: null,
     phoneE164: null,
@@ -51,6 +54,16 @@ describe("cellPerms", () => {
     expect(cellPerms(lead(), who({ repsEditProducts: false })).canEditProducts).toBe(false);
     expect(cellPerms(lead({ assignedUserId: null }), who()).canEditProducts).toBe(false);
     expect(cellPerms(lead({ assignedUserId: null }), who({ isAdmin: true })).canEditProducts).toBe(true);
+  });
+
+  it("not: formdan gelen lead'de yalnız yönetici; elle açılanda satışçı da", () => {
+    const form = lead({ source: "web_form" });
+    expect(cellPerms(lead(), who()).canEditNote).toBe(true);
+    expect(cellPerms(form, who()).canEditNote).toBe(false);
+    expect(cellPerms(form, who({ isAdmin: true })).canEditNote).toBe(true);
+    expect(cellPerms(lead(), who({ isViewer: true })).canEditNote).toBe(false);
+    expect(cellAction("note", form, cellPerms(form, who()))).toBeNull();
+    expect(cellAction("note", form, cellPerms(form, who({ isAdmin: true })))).toEqual({ kind: "form", form: "note" });
   });
 });
 

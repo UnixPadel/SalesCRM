@@ -33,6 +33,30 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-07-2",
+    date: "2026-12-07",
+    items: {
+      tr: [
+        {
+          title: "Form notları korunuyor",
+          text: "Formdan gelen lead'in Notlar alanını yalnızca yönetici değiştirir; kendi notunuzu İletişim kaydet ile yazın.",
+        },
+      ],
+      en: [
+        {
+          title: "Form notes are protected",
+          text: "Only the admin can change the Notes of a lead that came from a form; write your own note with Log contact.",
+        },
+      ],
+      ar: [
+        {
+          title: "ملاحظات النموذج محمية",
+          text: "المدير فقط يغيّر ملاحظات العميل المحتمل القادم من نموذج؛ اكتب ملاحظتك عبر تسجيل تواصل.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-07",
     date: "2026-12-07",
     items: {

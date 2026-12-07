@@ -10,6 +10,7 @@ import type {
   ReferenceDto,
   StageCodeDto,
 } from "../../modules/sales-pipeline/api/dto";
+import { isFormLead } from "../../modules/sales-pipeline/domain/formLead";
 
 export type CellForm = "note" | "products" | "contact" | "plan" | "warnings";
 
@@ -29,18 +30,22 @@ export interface CellPerms {
   /** Yönetici (görüntüleyici değil). */
   admin: boolean;
   canEditProducts: boolean;
+  /** Not: formdan gelen lead'de yalnız yönetici (2026-12-07, `isFormLead`). */
+  canEditNote: boolean;
 }
 
 export function cellPerms(
-  l: Pick<LeadListDto, "assignedUserId">,
+  l: Pick<LeadListDto, "assignedUserId" | "source" | "platformLeadId" | "extraAnswers">,
   who: { userId: string | null; isAdmin: boolean; isViewer: boolean; repsEditProducts: boolean },
 ): CellPerms {
   const admin = who.isAdmin && !who.isViewer;
   const own = who.userId !== null && l.assignedUserId === who.userId;
+  const canAct = !who.isViewer && (who.isAdmin || !l.assignedUserId || own);
   return {
-    canAct: !who.isViewer && (who.isAdmin || !l.assignedUserId || own),
+    canAct,
     admin,
     canEditProducts: admin || (!who.isViewer && who.repsEditProducts && own),
+    canEditNote: admin || (canAct && !isFormLead(l)),
   };
 }
 
@@ -87,7 +92,7 @@ export function cellAction(colId: string, l: LeadListDto, p: CellPerms): CellAct
     case "stage":
       return act(isTerminalLead(l) ? null : PICK);
     case "note":
-      return act(form("note"));
+      return p.canEditNote ? form("note") : null;
     case "products":
       return p.canEditProducts ? form("products") : null;
     case "owner":

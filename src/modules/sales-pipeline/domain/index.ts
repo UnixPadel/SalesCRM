@@ -16,6 +16,7 @@ export * from "./contact";
 export * from "./dataQuality";
 export * from "./trackingReport";
 export * from "./leadOrigin";
+export * from "./formLead";
 export * from "./lostConsistency";
 export * from "./responseReport";
 export * from "./teamReport";

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { ContactAggregateRow } from "./contact";
 import type { Lead, StageEvent } from "./lead";
-import { EMPTY_CAMPAIGN, emptyTrackingFields } from "./lead";
+import { AD_SOURCES, EMPTY_CAMPAIGN, LEAD_SOURCES, emptyTrackingFields } from "./lead";
 import { isLegacyImport } from "./leadOrigin";
+import { isFormLead } from "./formLead";
 import { buildLostCheckReport, checkLostRecord, type LostFacts } from "./lostConsistency";
 import type { StageCode } from "./stage";
 
@@ -201,5 +202,25 @@ describe("isLegacyImport", () => {
     expect(isLegacyImport(l({ source: "import", platformLeadId: "sheet:abc" }))).toBe(false);
     expect(isLegacyImport(l({ source: "meta_form", extraAnswers: { excel_no: 5 } }))).toBe(false);
     expect(isLegacyImport(l({ source: "manual" }))).toBe(false);
+  });
+});
+
+describe("isFormLead", () => {
+  const f = (source: string, platformLeadId: string | null = null, extraAnswers: Record<string, unknown> = {}) =>
+    isFormLead({ source, platformLeadId, extraAnswers });
+  it("reklam ve site formu, form tablosu ve platformla eşleşmiş aktarım form lead'idir; elle açılan ve Excel değil", () => {
+    expect(f("meta_form")).toBe(true);
+    expect(f("google_form")).toBe(true);
+    expect(f("web_form")).toBe(true);
+    expect(f("import", "sheet:abc")).toBe(true);
+    expect(f("import", "excel:satis:3", { platform_source: "meta_form" })).toBe(true);
+    expect(f("import", "excel:satis:3")).toBe(false);
+    expect(f("import", null, { platform_source: "manual" })).toBe(false);
+    expect(f("manual")).toBe(false);
+    expect(f("manual", null, { platform_source: "web_form" })).toBe(false);
+  });
+
+  it("kaynak kümesi AD_SOURCES ile aynı (formLead.ts bağımlılıksız, kümeyi kendisi tutar)", () => {
+    for (const s of LEAD_SOURCES) expect(f(s), s).toBe((AD_SOURCES as readonly string[]).includes(s));
   });
 });

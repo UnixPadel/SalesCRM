@@ -1,5 +1,12 @@
 import { RuleError, err, type Result } from "../../shared/kernel";
-import { PROVENANCE_KEYS, WARNINGS_CLEARED_BY, checkCatalogRefs, parseLeadFields, type Lead } from "../domain";
+import {
+  PROVENANCE_KEYS,
+  WARNINGS_CLEARED_BY,
+  checkCatalogRefs,
+  isFormLead,
+  parseLeadFields,
+  type Lead,
+} from "../domain";
 import type { Actor, UseCaseDeps } from "./types";
 import { requireFieldAccess } from "./permissions";
 import { loadActionableLead } from "./visibility";
@@ -29,7 +36,8 @@ export interface UpdateLeadFieldsInput {
 /**
  * Fırsat ve serbest metin alanlarını düzenler (Faz 6b). Aşamayı, sorumluyu ve kimlik alanlarını (e-posta,
  * telefon) değiştirmez; bunlar kendi komutlarıyla değişir. Lead'i görebilen satışçı yalnız **notu** değiştirir
- * (Faz 7e); diğer alanlar yöneticiye aittir (`admin_only`).
+ * (Faz 7e); diğer alanlar yöneticiye aittir (`admin_only`). Formdan gelen lead'in notu (form mesajı) da yöneticinindir
+ * (2026-12-07, `isFormLead`); satışçı kendi notunu temas kaydına yazar.
  */
 export class UpdateLeadFields {
   constructor(private readonly deps: UseCaseDeps) {}
@@ -47,6 +55,15 @@ export class UpdateLeadFields {
       const lead = await loadActionableLead(repos, input.leadId, input.actor);
       if (!lead.ok) return lead;
       if (Object.keys(fields).length === 0) return lead;
+      if (!input.actor.isAdmin && "notes" in fields && isFormLead(lead.value)) {
+        return err(
+          new RuleError(
+            "lead.form_note_admin_only",
+            "Formdan gelen lead'in notunu yalnız yönetici değiştirir; notunuzu temas kaydına yazın.",
+            { leadId: lead.value.id },
+          ),
+        );
+      }
       // Ürün tercihlerini satışçı yalnız kendi lead'inde girer; havuz lead'ini önce üstlenir (açık soru 1 cevabı).
       if (!input.actor.isAdmin && "products" in fields && lead.value.assignedUserId !== input.actor.userId) {
         return err(

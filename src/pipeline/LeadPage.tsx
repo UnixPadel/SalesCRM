@@ -3,6 +3,7 @@ import { Button, Empty, Icon, Skeleton, StatusTag, fmtDate, leadMoney, relDays }
 import { localeOf, useLang } from "../i18n";
 import type { ActivityDto, LeadDto, StageCodeDto, StageEventDto } from "../modules/sales-pipeline/api/dto";
 import type { AttachmentDto } from "../modules/sales-pipeline/api/dto.attachment";
+import { isFormLead } from "../modules/sales-pipeline/domain/formLead";
 import { navigate } from "../router";
 import { useCrm } from "../state/CrmContext";
 import { useDisplayCurrency } from "../state/currency";
@@ -140,6 +141,8 @@ export function LeadPage({ id, onName }: { id: string; onName: (name: string | n
   const canAct = !isViewer && (isAdmin || !lead.assignedUserId || lead.assignedUserId === user?.id);
   // Müşteri bilgileri (kişi, kuruluş, fırsat alanları) yalnız yönetici (Faz 7e); satışçı notu değiştirir.
   const canEditCustomer = isAdmin;
+  // Formdan gelen lead'in notu (form mesajı) yöneticinindir (2026-12-07); satışçı notunu temas kaydına yazar.
+  const canEditNote = canAct && (canEditCustomer || !isFormLead(lead));
   const undoLeft = undo.available && undo.untilIso ? Math.max(0, new Date(undo.untilIso).getTime() - now) : 0;
   const mmss = `${Math.floor(undoLeft / 60_000)}:${String(Math.floor((undoLeft % 60_000) / 1000)).padStart(2, "0")}`;
 
@@ -372,7 +375,7 @@ export function LeadPage({ id, onName }: { id: string; onName: (name: string | n
           <div className="panel">
             <h2 className="sec-h">
               {t("lead.project")}
-              {canAct && !editing && (
+              {canEditNote && !editing && (
                 <span className="end">
                   <Button size="sm" icon="edit" onClick={() => setEditing(true)}>
                     {canEditCustomer ? t("lead.edit") : t("lead.editNotes")}

@@ -518,6 +518,7 @@ function notificationDto(n: Notification): NotificationDto {
 const STATUS: Record<string, number> = {
   not_found: 404,
   admin_only: 403,
+  "lead.form_note_admin_only": 403,
   "lead.forbidden": 403,
   "lead.duplicate": 409,
   "lead.duplicate_closed": 409,

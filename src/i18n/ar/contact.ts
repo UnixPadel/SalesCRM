@@ -38,6 +38,8 @@ export const AR_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "err.catalog.duplicate_id": "في الملف رقم المنتج نفسه مرتين.",
   "err.catalog.duplicate_name": "في الملف اسم المنتج نفسه مرتين.",
   "err.lead.products_owner_only": "مسؤول العميل المحتمل هو من يُدخل المنتجات؛ استلم العميل المحتمل أولًا.",
+  "err.lead.form_note_admin_only":
+    "المدير فقط يستطيع تغيير ملاحظة العميل المحتمل القادم من نموذج؛ اكتب ملاحظتك في سجل التواصل.",
   "err.lead.install_site": "مكان التركيب غير موجود في القائمة.",
   "err.lead.install_timeline": "موعد التركيب غير موجود في القائمة.",
   "err.lead.customer_profile": "ملف العميل غير موجود في القائمة.",

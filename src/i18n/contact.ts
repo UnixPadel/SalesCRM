@@ -84,6 +84,10 @@ export const CONTACT_DICT = {
     "Ürünleri lead'in sorumlusu girer; önce lead'i üstlenin.",
     "The lead's owner enters the products; take the lead first.",
   ],
+  "err.lead.form_note_admin_only": [
+    "Formdan gelen lead'in notunu yalnızca yönetici değiştirir; notunuzu temas kaydına yazın.",
+    "Only the admin can change a form lead's note; write your note in a contact log.",
+  ],
   "err.lead.install_site": ["Kurulum yeri listede yok.", "Install site is not in the list."],
   "err.lead.install_timeline": ["Kurulum zamanı listede yok.", "Install timeline is not in the list."],
   "err.lead.customer_profile": ["Müşteri profili listede yok.", "Customer profile is not in the list."],
