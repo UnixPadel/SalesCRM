@@ -71,9 +71,22 @@ describe("kural 1: takipsiz", () => {
     expect(s).toEqual({
       openActivities: 2,
       nextActivity: { id: "soon", type: "meeting", subject: "Keşif", dueAt: new Date("2026-03-02T08:00:00Z") },
+      followUp: null,
       rotting: false,
     });
-    expect(summarizeActivities("QUALIFIED", [])).toEqual({ openActivities: 0, nextActivity: null, rotting: true });
+    expect(summarizeActivities("QUALIFIED", [])).toEqual({
+      openActivities: 0,
+      nextActivity: null,
+      followUp: null,
+      rotting: true,
+    });
+  });
+
+  it("zincir hatırlatması varsa takipsiz değil; açık iş varken zincir gösterilmez", () => {
+    const followUp = { at: new Date("2026-03-10T08:00:00Z"), source: "no_reply" as const, hours: 168 };
+    expect(isRotting("CONTACTED", 0, true)).toBe(false);
+    expect(summarizeActivities("CONTACTED", [], followUp)).toMatchObject({ followUp, rotting: false });
+    expect(summarizeActivities("CONTACTED", [act({})], followUp)).toMatchObject({ followUp: null, rotting: false });
   });
 });
 

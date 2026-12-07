@@ -2,8 +2,10 @@ import { NotFoundError, RuleError, err, ok, type Result } from "../../shared/ker
 import {
   BOARD_FOLD,
   DEFAULT_TIME_ZONE,
+  activeTasks,
   aggregateContacts,
   allowedTransitions,
+  followUpOf,
   contactedCannotBeNew,
   keptAfterUndo,
   rollbackTargets,
@@ -22,6 +24,7 @@ import {
   type Activity,
   type ActivitySummary,
   type ColumnStats,
+  type FollowUpChains,
   type Lead,
   type LeadAttribution,
   type Organization,
@@ -62,7 +65,13 @@ function groupByLead<T extends { leadId: string }>(rows: readonly T[]): Map<stri
 export async function withSummaries(
   repos: Repositories,
   leads: readonly Lead[],
-  opts: { isAdmin?: boolean | undefined; timeZone?: string | undefined } = {},
+  opts: {
+    isAdmin?: boolean | undefined;
+    timeZone?: string | undefined;
+    /** Zincir tarihi için (2026-12-07); verilmezse `followUp` hep null. */
+    chains?: FollowUpChains | undefined;
+    now?: Date | undefined;
+  } = {},
 ): Promise<LeadListItem[]> {
   const ids = leads.map((l) => l.id);
   const [open, events, aggregates] = await Promise.all([
@@ -74,18 +83,26 @@ export async function withSummaries(
   const eventsByLead = groupByLead<StageEvent>(events);
   const aggByLead = groupByLead<ContactAggregateRow>(aggregates);
   const tz = opts.timeZone ?? DEFAULT_TIME_ZONE;
+  const now = opts.now ?? new Date();
   return leads.map((l) => {
     const evs = eventsByLead.get(l.id) ?? [];
     const t = leadTracking(l, evs, aggByLead.get(l.id) ?? [], tz);
+    const followUp = followUpOf(l, evs, t.contact.replied, opts.chains, now);
     return {
       ...l,
-      ...summarizeActivities(l.currentStage, actsByLead.get(l.id) ?? []),
+      ...summarizeActivities(l.currentStage, activeTasks(l, actsByLead.get(l.id) ?? [], evs), followUp),
       ...stageSummary(l, evs),
       ...t,
       warnings: opts.isAdmin === false ? visibleWarnings(t.warnings, false) : t.warnings,
     };
   });
 }
+
+/** `withSummaries` seçenekleri use-case bağımlılıklarından: izleyen, saat dilimi, zincirler, şimdi. */
+export const summaryOpts = (
+  deps: Pick<UseCaseDeps, "timeZone" | "followUpChains" | "clock">,
+  actor: Pick<Actor, "isAdmin">,
+) => ({ isAdmin: actor.isAdmin, timeZone: deps.timeZone, chains: deps.followUpChains, now: deps.clock.now() });
 
 /** Ortak lead süzgecinin temas değerleri (iş emri §4.2); `no_reply` = ulaşıldı ve dönüş yok. */
 export const CONTACT_FILTERS = ["never", "legacy", "contacted", "no_reply", "replied"] as const;
@@ -327,7 +344,7 @@ export class LeadQueries {
         limit: input.limit,
       });
       const leads = input.response ? await byResponse(repos, listed, input.response) : listed;
-      const items = await withSummaries(repos, leads, { isAdmin: input.actor.isAdmin, timeZone: this.deps.timeZone });
+      const items = await withSummaries(repos, leads, summaryOpts(this.deps, input.actor));
       return items.filter((l) => matchesTracking(l, input, input.actor.isAdmin));
     });
   }
@@ -350,7 +367,7 @@ export class LeadQueries {
           campaign: input.campaign,
           installTimeline: input.hot ? hotTimelines : undefined,
         }),
-        { isAdmin: input.actor.isAdmin, timeZone: this.deps.timeZone },
+        summaryOpts(this.deps, input.actor),
       );
       const filtered = leads.filter((l) => matchesTracking(l, input, input.actor.isAdmin));
       const now = this.deps.clock.now();
@@ -424,7 +441,11 @@ export class LeadQueries {
       return ok({
         lead: {
           ...lead,
-          ...summarizeActivities(lead.currentStage, activities),
+          ...summarizeActivities(
+            lead.currentStage,
+            activeTasks(lead, activities, events),
+            followUpOf(lead, events, tracking.contact.replied, this.deps.followUpChains, now),
+          ),
           ...stageSummary(lead, events),
           ...tracking,
           warnings: actor.isAdmin ? tracking.warnings : visibleWarnings(tracking.warnings, false),

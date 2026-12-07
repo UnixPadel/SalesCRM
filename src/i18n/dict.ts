@@ -357,8 +357,30 @@ export const DICT = {
   "activity.upcoming": ["Yaklaşan", "Upcoming"],
   "activity.rotting": ["Takipsiz", "No next step"],
   "activity.rottingHint": [
-    "Planlı adım yok; bir aktivite planlanana kadar lead takipsiz sayılır.",
-    "No step is planned; the lead counts as having no next step until an activity is scheduled.",
+    "Planlı iş ve sıradaki zincir hatırlatması yok; bir iş planlanana kadar lead takipsiz sayılır.",
+    "No task is planned and no chain reminder is due; the lead counts as having no next step until a task is scheduled.",
+  ],
+  // Hatırlatma zinciri sonraki adımda (2026-12-07).
+  "followUp.noReply": ["{n}. gün hatırlatması", "Day {n} reminder"],
+  "followUp.noReplyHours": ["{n}. saat hatırlatması", "Hour {n} reminder"],
+  "followUp.lost": ["Yeniden iletişim · {n}. gün", "Re-contact · day {n}"],
+  "followUp.hint": [
+    "Otomatik hatırlatma zinciri. Tarihi değiştirmek için tıklayın; neden değiştirdiğinizi not edin.",
+    "Automatic reminder chain. Click to change the date and note why you changed it.",
+  ],
+  "followUp.change": ["Takip tarihini değiştir", "Change follow-up date"],
+  "followUp.chainNow": ["Zincirdeki tarih: {d}", "Chain date: {d}"],
+  "followUp.paused": [
+    "Seçtiğiniz tarihe kadar zincir hatırlatması gelmez; o gün hatırlatılırsınız.",
+    "No chain reminders until the date you pick; you'll be reminded that day.",
+  ],
+  "followUp.note": ["Neden bu tarih?", "Why this date?"],
+  "followUp.notePh": ["Örn. müşteri bu tarihte görüşmek istedi", "E.g. the customer asked to talk on this date"],
+  "followUp.subject": ["Takip", "Follow-up"],
+  "followUp.saved": ["Takip tarihi değişti", "Follow-up date changed"],
+  "err.activity.note_required": [
+    "Takip tarihini değiştirmek için not yazın.",
+    "Write a note to change the follow-up date.",
   ],
   "activity.none": ["Açık aktivite yok.", "No open activities."],
   "activity.doneList": ["Tamamlananlar ({n})", "Completed ({n})"],

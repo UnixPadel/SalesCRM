@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, Empty, Icon, Skeleton, StatusTag, eur, leadMoney, relDays } from "../components/ui";
+import { Button, Empty, Icon, Skeleton, StatusTag, eur, fmtDate, leadMoney, relDays } from "../components/ui";
 import { countryOptions } from "../domain/constants";
 import { refName, useLang } from "../i18n";
 import type { ColumnStatsDto, LeadListDto, ReferenceDto, StageCodeDto } from "../modules/sales-pipeline/api/dto";
 import { navigate, setHashParams } from "../router";
 import { useCrm } from "../state/CrmContext";
 import { useDisplayCurrency } from "../state/currency";
-import { ACTIVITY_ICON, dueState } from "./activityBits";
+import { ACTIVITY_ICON, dueState, followUpLabel } from "./activityBits";
 import { STAGE_TONE } from "./bits";
 import { pipelineApi } from "./api";
 import { CustomerStatusTag } from "./contact/LeadSections";
@@ -223,6 +223,11 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
           >
             <Icon name={ACTIVITY_ICON[l.nextActivity.type]} size={13} />
             {t("board.nextAt", { d: relDays(l.nextActivity.dueAt) })}
+          </span>
+        ) : l.followUp ? (
+          <span className="kb-next" title={`${followUpLabel(l.followUp, t)} · ${fmtDate(l.followUp.at, true)}`}>
+            <Icon name="bell" size={13} />
+            {t("board.nextAt", { d: relDays(l.followUp.at) })}
           </span>
         ) : null}
         {l.hot && (

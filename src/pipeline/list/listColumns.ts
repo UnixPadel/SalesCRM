@@ -64,6 +64,8 @@ export interface ColumnDef {
 const YES = "yes";
 const NO = "no";
 const OVERDUE = "overdue";
+/** Sonraki adım zincirin hatırlatması (2026-12-07). */
+const CHAIN = "chain";
 const LEGACY = "legacy";
 const NONE = "none";
 const yn = (b: boolean) => (b ? YES : NO);
@@ -342,14 +344,29 @@ export const COLUMNS: ColumnDef[] = [
     param: "f_next",
     kind: "values",
     // "overdue": en yakın işinin vadesi geçmiş (Ekip karnesindeki "gecikmiş işi olan lead" ile aynı tanım).
+    // "chain": planlı iş yok, zincirin sonraki hatırlatması var; "no": ikisi de yok (takipsiz ya da kapanmış).
     values: (l, c) =>
-      l.nextActivity && new Date(l.nextActivity.dueAt).getTime() < c.now ? [YES, OVERDUE] : [yn(!!l.nextActivity)],
+      l.nextActivity
+        ? new Date(l.nextActivity.dueAt).getTime() < c.now
+          ? [YES, OVERDUE]
+          : [YES]
+        : [l.followUp ? CHAIN : NO],
     valueLabel: (v, c) =>
-      v === YES ? c.t("list.has") : v === OVERDUE ? c.t("activity.overdue") : c.t("activity.rotting"),
-    order: [YES, OVERDUE, NO],
-    sort: (l) => l.nextActivity?.dueAt ?? "~",
+      v === YES
+        ? c.t("list.has")
+        : v === OVERDUE
+          ? c.t("activity.overdue")
+          : v === CHAIN
+            ? c.t("list.chain")
+            : c.t("activity.rotting"),
+    order: [YES, OVERDUE, CHAIN, NO],
+    sort: (l) => l.nextActivity?.dueAt ?? l.followUp?.at ?? "~",
     csv: (l, c) =>
-      l.nextActivity ? `${c.t(`activity.type.${l.nextActivity.type}`)} ${ddmm(l.nextActivity.dueAt, c)}` : "",
+      l.nextActivity
+        ? `${c.t(`activity.type.${l.nextActivity.type}`)} ${ddmm(l.nextActivity.dueAt, c)}`
+        : l.followUp
+          ? `${c.t("list.chain")} ${ddmm(l.followUp.at, c)}`
+          : "",
   },
   {
     id: "note",

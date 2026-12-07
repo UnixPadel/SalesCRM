@@ -142,7 +142,7 @@ function FormEditor({
   };
 
   return (
-    <Modal title={t(TITLE[form])} onClose={requestClose}>
+    <Modal title={t(form === "plan" && lead.followUp ? "followUp.change" : TITLE[form])} onClose={requestClose}>
       <p className="cd-sub">{lead.fullName}</p>
       <div onChange={markDirty}>
         {form === "note" && <LeadFieldsForm lead={lead} notesOnly hideHint onSaved={saved} onCancel={requestClose} />}
@@ -151,6 +151,7 @@ function FormEditor({
           <AddActivityForm
             leadId={lead.id}
             startOpen
+            followUp={lead.followUp}
             onCancel={requestClose}
             onAdded={() => {
               onClose();

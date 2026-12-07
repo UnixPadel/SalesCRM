@@ -6,7 +6,7 @@ import type { AttachmentDto } from "../modules/sales-pipeline/api/dto.attachment
 import { navigate } from "../router";
 import { useCrm } from "../state/CrmContext";
 import { useDisplayCurrency } from "../state/currency";
-import { ACTIVITY_ICON, ActivityItem, AddActivityForm } from "./activityBits";
+import { ACTIVITY_ICON, ActivityItem, AddActivityForm, FollowUpRow } from "./activityBits";
 import { PipelineError, pipelineApi } from "./api";
 import { AttachmentChips, AttachmentsPanel, useAttachments } from "./attachments/AttachmentsPanel";
 import { Age, Country, SourceBadge, StageTag } from "./bits";
@@ -469,7 +469,10 @@ export function LeadPage({ id, onName }: { id: string; onName: (name: string | n
                 ))}
               </div>
             )}
-            {openActs.length === 0 && !lead.rotting && <p className="muted">{t("activity.none")}</p>}
+            {lead.followUp && (
+              <FollowUpRow leadId={lead.id} followUp={lead.followUp} canEdit={canAct} onChanged={() => reload()} />
+            )}
+            {openActs.length === 0 && !lead.rotting && !lead.followUp && <p className="muted">{t("activity.none")}</p>}
             {canAct && <AddActivityForm leadId={lead.id} onAdded={() => reload()} />}
           </div>
           <AttachmentsPanel

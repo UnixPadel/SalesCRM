@@ -367,6 +367,7 @@ export function createSalesPipelineRouter(deps: RouterDeps): Router {
       subject: b.subject ?? null,
       dueAt,
       notes: b.notes ?? null,
+      replacesFollowUp: b.replacesFollowUp === true,
       actor: a,
     });
     if (!result.ok) return sendError(res, result.error);

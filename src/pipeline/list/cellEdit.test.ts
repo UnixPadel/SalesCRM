@@ -98,7 +98,7 @@ describe("cellAction", () => {
     expect(cellAction("count", met, REP)).toEqual({ kind: "log", preset: {} });
   });
 
-  it("sonraki adım: plan varsa onu tamamlar, yoksa plan formu; kapanmış lead'de pasif", () => {
+  it("sonraki adım: plan varsa onu tamamlar, yoksa plan formu (zincir tarihini değiştirir); Kaybedildi'de de; Kazanıldı'da pasif", () => {
     const nextActivity = { id: "a1", type: "call" as const, subject: "Arama", dueAt: "2026-11-20T06:00:00Z" };
     expect(cellAction("next", lead({ nextActivity }), REP)).toEqual({
       kind: "log",
@@ -106,6 +106,8 @@ describe("cellAction", () => {
     });
     expect(cellAction("next", lead(), REP)).toEqual({ kind: "form", form: "plan" });
     expect(cellAction("next", lead({ currentStage: "WON" }), REP)).toBeNull();
+    expect(cellAction("next", lead({ currentStage: "LOST" }), REP)).toEqual({ kind: "form", form: "plan" });
+    expect(cellAction("next", lead({ currentStage: "LOST" }), VIEWER)).toBeNull();
   });
 
   it("aşama ve durum satışçıya açık; kapanmış aşama değişmez", () => {

@@ -78,7 +78,9 @@ export function cellAction(colId: string, l: LeadListDto, p: CellPerms): CellAct
     case "first":
       return act(l.contact.firstAt ? null : log());
     case "next":
-      if (isTerminalLead(l)) return null;
+      // Kaybedildi'de de yeniden iletişim tarihi değiştirilebilir (2026-12-07); zincir tarihi varken "plan" formu
+      // "Takip tarihini değiştir" kipinde açılır (CellEditors).
+      if (l.currentStage === "WON") return null;
       return act(l.nextActivity ? log({ type: l.nextActivity.type, activityId: l.nextActivity.id }) : form("plan"));
     case "status":
       return act(PICK);

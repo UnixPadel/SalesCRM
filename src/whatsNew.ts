@@ -33,6 +33,42 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-07",
+    date: "2026-12-07",
+    items: {
+      tr: [
+        {
+          title: "Sonraki adımda hatırlatma tarihi",
+          text: "Planlı işi olmayan lead'de Sonraki adım sütunu otomatik hatırlatmanın tarihini gösterir; bu lead'ler artık Takipsiz görünmez.",
+        },
+        {
+          title: "Takip tarihini not yazarak değiştirin",
+          text: "Tarihe tıklayıp yenisini seçebilirsiniz, nedenini not yazmak zorunludur; o tarihe kadar başka hatırlatma gelmez.",
+        },
+      ],
+      en: [
+        {
+          title: "Reminder date in Next step",
+          text: "For leads without a planned task, the Next step column shows the automatic reminder date, so they no longer appear as No next step.",
+        },
+        {
+          title: "Change follow-up dates with a note",
+          text: "Click the date to pick a new one and write why; no other reminders come until that date.",
+        },
+      ],
+      ar: [
+        {
+          title: "تاريخ التذكير في الخطوة التالية",
+          text: "للعملاء المحتملين بلا مهمة مجدولة يعرض عمود الخطوة التالية تاريخ التذكير التلقائي، فلا يظهرون بلا متابعة.",
+        },
+        {
+          title: "غيّر تاريخ المتابعة مع ملاحظة",
+          text: "انقر التاريخ لاختيار تاريخ جديد واكتب السبب إلزاميًا؛ لن تصلك تذكيرات أخرى حتى ذلك التاريخ.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-03-8",
     date: "2026-12-03",
     items: {

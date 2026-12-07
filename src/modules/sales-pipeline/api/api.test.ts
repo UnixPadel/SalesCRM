@@ -279,7 +279,7 @@ describe("aktiviteler (Faz 6a)", () => {
   let leadId: string;
   let activityId: string;
 
-  it("yeni lead takipsiz; aktivite eklenince değil; görüntüleyici ve başkası ekleyemez; tür/tarih doğrulanır", async () => {
+  it("yeni lead zincirde (takipsiz değil); aktivite eklenince zincir yerine iş; görüntüleyici ve başkası ekleyemez; tür/tarih/not doğrulanır", async () => {
     const created = await call<{ lead: LeadDto }>("rep1", "POST", "/api/pipeline/leads", {
       fullName: "Aktivite Testi",
       email: "aktivite@example.com",
@@ -287,7 +287,9 @@ describe("aktiviteler (Faz 6a)", () => {
     });
     leadId = created.body.lead.id;
     const before = (await call<LeadListDto[]>("rep1", "GET", "/api/pipeline/leads")).body.find((l) => l.id === leadId);
-    expect(before).toMatchObject({ openActivities: 0, nextActivity: null, rotting: true });
+    // 2026-12-07: dönüş zincirinin sonraki adımı (açılıştan 2 saat) sonraki adımdır; lead takipsiz sayılmaz.
+    expect(before).toMatchObject({ openActivities: 0, nextActivity: null, rotting: false });
+    expect(before?.followUp).toMatchObject({ source: "no_reply", hours: 2 });
 
     expect((await call("viewer", "POST", `/api/pipeline/leads/${leadId}/activities`, { type: "call" })).status).toBe(
       403,
@@ -307,6 +309,15 @@ describe("aktiviteler (Faz 6a)", () => {
       dueAt: "dün",
     });
     expect(noDate.body.code).toBe("activity.due_required");
+    // Zincir tarihinin yerine geçen iş not ister.
+    const noNote = await call<ApiErrorDto>("rep1", "POST", `/api/pipeline/leads/${leadId}/activities`, {
+      type: "call",
+      dueAt: "2030-01-01T09:00:00Z",
+      notes: "  ",
+      replacesFollowUp: true,
+    });
+    expect(noNote.status).toBe(422);
+    expect(noNote.body.code).toBe("activity.note_required");
 
     const ok = await call<ActivityDto>("rep1", "POST", `/api/pipeline/leads/${leadId}/activities`, {
       type: "meeting",
@@ -326,7 +337,7 @@ describe("aktiviteler (Faz 6a)", () => {
     });
     activityId = ok.body.id;
     const after = (await call<LeadListDto[]>("rep1", "GET", "/api/pipeline/leads")).body.find((l) => l.id === leadId);
-    expect(after).toMatchObject({ openActivities: 1, rotting: false });
+    expect(after).toMatchObject({ openActivities: 1, rotting: false, followUp: null });
     expect(after?.nextActivity?.id).toBe(activityId);
   });
 

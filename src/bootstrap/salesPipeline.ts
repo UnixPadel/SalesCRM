@@ -272,6 +272,10 @@ export async function bootSalesPipeline(opts: BootOptions = {}): Promise<SalesPi
     team: opts.team,
     actions,
     policy: { repsEditProducts: config.repsEditProducts },
+    followUpChains: {
+      noReplyHours: config.notify.noReplyHours,
+      lostFollowUpHours: config.notify.lostFollowUpHours,
+    },
   });
   const router = createSalesPipelineRouter({
     pipeline,

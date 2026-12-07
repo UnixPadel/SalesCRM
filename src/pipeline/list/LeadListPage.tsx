@@ -14,6 +14,7 @@ import type {
 import { navigate, setHashParams } from "../../router";
 import { useCrm } from "../../state/CrmContext";
 import { pipelineApi } from "../api";
+import { followUpLabel } from "../activityBits";
 import { StageTag } from "../bits";
 import { contactApi } from "../contact/contactApi";
 import { ContactLinks } from "../contact/ContactQuickBar";
@@ -666,17 +667,38 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
         );
       case "count":
         return editable(<span className="num">{l.contact.count}</span>);
-      case "next":
-        if (l.currentStage === "WON" || l.currentStage === "LOST") return "—";
+      case "next": {
+        if (l.currentStage === "WON") return "—";
+        const when = (iso: string) =>
+          new Date(iso).toLocaleString(localeOf(lang), {
+            day: "2-digit",
+            month: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+        if (l.nextActivity)
+          return editable(`${t(`activity.type.${l.nextActivity.type}`)} · ${when(l.nextActivity.dueAt)}`);
+        // Zincirdeki sonraki hatırlatma (2026-12-07): tıklayınca not zorunlu tarih değişikliği.
+        if (l.followUp) {
+          const label = followUpLabel(l.followUp, t);
+          return editable(
+            <span className="ll-chain" title={t("followUp.hint")}>
+              <Icon name="bell" size={13} />
+              <span>
+                {label} · {when(l.followUp.at)}
+              </span>
+            </span>,
+            `${label} · ${when(l.followUp.at)}`,
+          );
+        }
+        if (l.currentStage === "LOST") return "—";
         return editable(
-          l.nextActivity ? (
-            `${t(`activity.type.${l.nextActivity.type}`)} · ${new Date(l.nextActivity.dueAt).toLocaleString(localeOf(lang), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`
-          ) : (
-            <StatusTag tone="bad" icon="clock">
-              {t("activity.rotting")}
-            </StatusTag>
-          ),
+          <StatusTag tone="bad" icon="clock">
+            {t("activity.rotting")}
+          </StatusTag>,
+          t("activity.rotting"),
         );
+      }
       case "note": {
         const text = l.notes.length > 40 ? l.notes.slice(0, 40) + "…" : l.notes;
         return editable(
@@ -1163,6 +1185,11 @@ function LeadCard({
           <span className="age age-bad">{t("summary.never")}</span>
         ) : l.nextActivity ? (
           <span>{t("board.nextAt", { d: relDays(l.nextActivity.dueAt) })}</span>
+        ) : l.followUp ? (
+          <span className="ll-chain" title={followUpLabel(l.followUp, t)}>
+            <Icon name="bell" size={13} />
+            {t("board.nextAt", { d: relDays(l.followUp.at) })}
+          </span>
         ) : null}
       </div>
       {products && <div className="ll-card-sub">{products}</div>}

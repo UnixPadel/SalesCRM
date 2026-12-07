@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Button, Field, Icon, StatusTag, fmtDate, relDays } from "../components/ui";
 import { useLang } from "../i18n";
-import type { ActivityDto, ActivityTypeDto, AddActivityBody, TodayItemDto } from "../modules/sales-pipeline/api/dto";
+import type {
+  ActivityDto,
+  ActivityTypeDto,
+  AddActivityBody,
+  FollowUpDto,
+  TodayItemDto,
+} from "../modules/sales-pipeline/api/dto";
 import { navigate } from "../router";
 import { useErrorText } from "./hooks";
 import { pipelineApi } from "./api";
@@ -129,13 +135,26 @@ export function ActivityItem({
   );
 }
 
+/** Zincirdeki sonraki hatırlatmanın adı: "14. gün hatırlatması", "4. saat hatırlatması", "Yeniden iletişim · 30. gün". */
+export function followUpLabel(
+  f: Pick<FollowUpDto, "source" | "hours">,
+  t: (key: string, vars?: Record<string, string | number>) => string,
+): string {
+  if (f.source === "lost") return t("followUp.lost", { n: Math.round(f.hours / 24) });
+  return f.hours % 24 === 0 ? t("followUp.noReply", { n: f.hours / 24 }) : t("followUp.noReplyHours", { n: f.hours });
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+/** `datetime-local` biçimi (yerel saat). */
+const localInput = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
 /** Yarın 09:00, `datetime-local` biçiminde (yerel saat). */
 function defaultDue(): string {
   const d = new Date();
   d.setDate(d.getDate() + 1);
   d.setHours(9, 0, 0, 0);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return localInput(d);
 }
 
 export function AddActivityForm({
@@ -143,12 +162,18 @@ export function AddActivityForm({
   onAdded,
   startOpen = false,
   onCancel,
+  followUp,
 }: {
   leadId: string;
   onAdded: (a: ActivityDto) => void;
   /** Form düğme olmadan açık başlar (pencere içinde kullanım). */
   startOpen?: boolean;
   onCancel?: () => void;
+  /**
+   * Zincir tarihini değiştirme kipi (2026-12-07): tarih zincirin sonraki adımıyla dolu gelir, not zorunludur; kaydedilen
+   * iş o tarihe kadar zinciri durdurur.
+   */
+  followUp?: FollowUpDto | null | undefined;
 }) {
   const { t } = useLang();
   const { toast } = useCrm();
@@ -156,10 +181,11 @@ export function AddActivityForm({
   const [open, setOpen] = useState(startOpen);
   const [type, setType] = useState<ActivityTypeDto>("call");
   const [subject, setSubject] = useState("");
-  const [due, setDue] = useState(defaultDue);
+  const [due, setDue] = useState(() => (followUp ? localInput(new Date(followUp.at)) : defaultDue()));
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
+  const [noteErr, setNoteErr] = useState("");
 
   if (!open) {
     return (
@@ -173,12 +199,20 @@ export function AddActivityForm({
     e.preventDefault();
     const dueAt = new Date(due);
     if (Number.isNaN(dueAt.getTime())) return setErr(t("err.activity.due_required"));
+    if (followUp && !notes.trim()) return setNoteErr(t("err.activity.note_required"));
     setSaving(true);
     setErr("");
+    setNoteErr("");
     try {
-      const body: AddActivityBody = { type, subject: subject.trim(), dueAt: dueAt.toISOString(), notes: notes.trim() };
+      const body: AddActivityBody = {
+        type,
+        subject: subject.trim() || (followUp ? t("followUp.subject") : ""),
+        dueAt: dueAt.toISOString(),
+        notes: notes.trim(),
+        ...(followUp ? { replacesFollowUp: true } : {}),
+      };
       const a = await pipelineApi.addActivity(leadId, body);
-      toast(t("activity.added"));
+      toast(t(followUp ? "followUp.saved" : "activity.added"));
       setSubject("");
       setNotes("");
       setDue(defaultDue());
@@ -192,7 +226,13 @@ export function AddActivityForm({
   };
 
   return (
-    <form className="act-form" onSubmit={submit} aria-label={t("activity.add")}>
+    <form className="act-form" onSubmit={submit} aria-label={t(followUp ? "followUp.change" : "activity.add")}>
+      {followUp && (
+        <p className="muted wide">
+          {t("followUp.chainNow", { d: `${followUpLabel(followUp, t)} · ${fmtDate(followUp.at, true)}` })}.{" "}
+          {t("followUp.paused")}
+        </p>
+      )}
       <Field label={t("activity.type")}>
         <select value={type} onChange={(e) => setType(e.target.value as ActivityTypeDto)}>
           {ACTIVITY_TYPES.map((k) => (
@@ -210,15 +250,31 @@ export function AddActivityForm({
           <input
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder={t(`activity.type.${type}`)}
+            placeholder={followUp ? t("followUp.subject") : t(`activity.type.${type}`)}
             maxLength={200}
           />
         </Field>
       </div>
       <div className="wide">
-        <Field label={t("activity.notes")}>
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={4000} />
-        </Field>
+        {followUp ? (
+          <Field label={t("followUp.note")} error={noteErr} errorId="act-note-err">
+            <textarea
+              value={notes}
+              onChange={(e) => {
+                setNotes(e.target.value);
+                if (noteErr && e.target.value.trim()) setNoteErr("");
+              }}
+              rows={2}
+              maxLength={4000}
+              aria-required="true"
+              placeholder={t("followUp.notePh")}
+            />
+          </Field>
+        ) : (
+          <Field label={t("activity.notes")}>
+            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={4000} />
+          </Field>
+        )}
       </div>
       <div className="modal-actions wide">
         <Button onClick={onCancel ?? (() => setOpen(false))}>{t("common.cancel")}</Button>
@@ -227,5 +283,62 @@ export function AddActivityForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Lead sayfasında zincirin sonraki hatırlatması (2026-12-07): açık iş yokken görünür; "Takip tarihini değiştir" not
+ * zorunlu formu açar, kaydedilen iş o tarihe kadar zinciri durdurur.
+ */
+export function FollowUpRow({
+  leadId,
+  followUp,
+  canEdit,
+  onChanged,
+}: {
+  leadId: string;
+  followUp: FollowUpDto;
+  canEdit: boolean;
+  onChanged: () => void;
+}) {
+  const { t } = useLang();
+  const [editing, setEditing] = useState(false);
+  if (editing) {
+    return (
+      <AddActivityForm
+        leadId={leadId}
+        startOpen
+        followUp={followUp}
+        onCancel={() => setEditing(false)}
+        onAdded={() => {
+          setEditing(false);
+          onChanged();
+        }}
+      />
+    );
+  }
+  return (
+    <div className="alist">
+      <div className="arow is-upcoming">
+        <span className="arow-ic" aria-hidden="true">
+          <Icon name="bell" />
+        </span>
+        <div className="arow-main">
+          <div className="arow-title">
+            <span>{followUpLabel(followUp, t)}</span>
+            <span className="tag">{t("activity.auto")}</span>
+          </div>
+          <p className="arow-notes">{t("followUp.hint")}</p>
+        </div>
+        <div className="arow-due">
+          <time dateTime={followUp.at}>{fmtDate(followUp.at, true)}</time>
+          {canEdit && (
+            <Button size="sm" icon="calendar" onClick={() => setEditing(true)}>
+              {t("followUp.change")}
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

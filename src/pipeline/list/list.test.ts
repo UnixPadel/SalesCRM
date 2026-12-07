@@ -233,4 +233,13 @@ describe("Sonraki iş süzgeci", () => {
     expect(open("yes")).toEqual(["l1", "l2"]);
     expect(open("no")).toEqual(["l3"]);
   });
+
+  it("chain: planlı işi yok, zincirin sonraki hatırlatması var; takipsizden ayrı", () => {
+    const followUp = { at: new Date(ctx.now + 86_400_000).toISOString(), source: "no_reply" as const, hours: 72 };
+    const rows = [lead(1, { followUp }), lead(2)];
+    const open = (v: string) =>
+      applyFilters(rows, clientFilters(new URLSearchParams({ f_next: v }), "u1"), ctx).map((l) => l.id);
+    expect(open("chain")).toEqual(["l1"]);
+    expect(open("no")).toEqual(["l2"]);
+  });
 });

@@ -996,6 +996,17 @@
 .ll-show-all {
   border-block-start: 1px solid var(--border);
 }
+/* Zincirdeki sonraki hatırlatma (2026-12-07): planlı işten soluk, takipsizden sakin. */
+.ll-chain {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-3);
+}
+.ll-chain .icon,
+.ll-chain svg {
+  flex: none;
+}
 .ll-note {
   display: inline-block;
   max-inline-size: 240px;

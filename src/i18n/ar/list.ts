@@ -108,6 +108,7 @@ export const AR_LIST: Record<keyof typeof LIST_DICT, string> = {
   "list.apply": "تطبيق",
   "list.has": "يوجد",
   "list.hasNot": "لا يوجد",
+  "list.chain": "تذكير السلسلة",
   "list.reached": "تم التواصل",
   "list.reply": "رد",
   "list.replyReceived": "وصل رد",

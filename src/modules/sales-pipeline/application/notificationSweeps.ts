@@ -34,9 +34,12 @@
  *   - K6: `quietHours` içinde zile yazılır, push gönderilmez.
  *   - K7: zincirde yeni adım yazılınca kişinin aynı lead için önceki `lead_no_reply` satırları silinir; kutuda lead
  *     başına tek hatırlatma durur. Eşik yalnız ileri gittiği için silinen adım yeniden yazılmaz.
+ *   - K8 (2026-12-07): açık planlı işi olan lead'e zincir adımı yazılmaz; satışçının seçtiği tarih zincirin yerine
+ *     geçer, o gün `activity_due` gider. İş tamamlanınca zincir kendi takvimiyle sürer (geçen adımları K3 atlar).
+ *     Kaynak bu lead'leri hiç döndürmez (`SweepSource.noReplyLeads` / `lostLeads`).
  */
 import type { Clock, IdGenerator, Logger } from "../../shared/kernel";
-import { DEFAULT_TIME_ZONE } from "../domain";
+import { DEFAULT_TIME_ZONE, normalizeSteps } from "../domain";
 import { RESUBMIT_SUBJECT } from "./createLead";
 import {
   MANAGER_ALERT_TYPES,
@@ -288,7 +291,7 @@ export class NotificationSweeps {
    * edildiyse satışçı zaten denedi, adım atlanır.
    */
   private async chain(rule: NotificationType, hours: readonly number[] | undefined, now: Date) {
-    const steps = [...new Set((hours ?? []).filter((h) => h > 0))].sort((a, b) => a - b);
+    const steps = normalizeSteps(hours);
     const first = steps[0];
     const last = steps.at(-1);
     if (first === undefined || last === undefined) return null;

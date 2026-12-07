@@ -32,6 +32,8 @@ export interface AddActivityInput {
   subject?: string | null;
   dueAt: Date | null;
   notes?: string | null;
+  /** Zincir tarihinin yerine geçen iş (2026-12-07): satışçı neden bu tarihi seçtiğini yazmalı. */
+  replacesFollowUp?: boolean | undefined;
   actor: Actor;
 }
 
@@ -41,6 +43,9 @@ export class AddActivity {
   async execute(input: AddActivityInput): Promise<Result<Activity, RuleError>> {
     const draft = validateActivity(input);
     if (!draft.ok) return draft;
+    if (input.replacesFollowUp && !draft.value.notes) {
+      return err(new RuleError("activity.note_required", "Takip tarihini değiştirmek için not yazın.", {}));
+    }
     const { uow, clock, ids } = this.deps;
     const outcome = await uow.run(async (repos): Promise<Result<Activity, RuleError>> => {
       const lead = await visibleLead(repos, input.leadId, input.actor);
@@ -65,7 +70,7 @@ export class AddActivity {
           actor: input.actor,
           action: "activity.planned",
           lead: { id: lead.value.id, fullName: lead.value.fullName },
-          details: { type: activity.type },
+          details: input.replacesFollowUp ? { type: activity.type, replacesFollowUp: true } : { type: activity.type },
         },
         repos,
       );

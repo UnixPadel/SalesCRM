@@ -1,4 +1,5 @@
 import { RuleError, err, ok, type Result } from "../../shared/kernel";
+import type { FollowUp } from "./followUpChain";
 import type { CustomerStatus } from "./leadProfile";
 import { isTerminal, type StageCode } from "./stage";
 
@@ -198,20 +199,34 @@ export interface ActivitySummary {
   openActivities: number;
   /** En yakın vadeli açık aktivite. */
   nextActivity: NextActivity | null;
+  /**
+   * Zincirdeki sonraki hatırlatma (2026-12-07); yalnız açık planlı iş yokken dolu (iş varken zincir durur, sonraki
+   * adım işin kendisidir).
+   */
+  followUp: FollowUp | null;
   rotting: boolean;
 }
 
-/** Kural 1: açık aşamadaki lead'in bitmemiş aktivitesi yoksa takipsizdir. Terminal aşama takipsiz sayılmaz. */
-export const isRotting = (stage: StageCode, openActivities: number): boolean =>
-  !isTerminal(stage) && openActivities === 0;
+/**
+ * Kural 1: açık aşamadaki lead'in bitmemiş aktivitesi ve sıradaki zincir hatırlatması yoksa takipsizdir. Terminal
+ * aşama takipsiz sayılmaz.
+ */
+export const isRotting = (stage: StageCode, openActivities: number, hasFollowUp = false): boolean =>
+  !isTerminal(stage) && openActivities === 0 && !hasFollowUp;
 
-export function summarizeActivities(stage: StageCode, activities: readonly Activity[]): ActivitySummary {
+export function summarizeActivities(
+  stage: StageCode,
+  activities: readonly Activity[],
+  followUp: FollowUp | null = null,
+): ActivitySummary {
   const open = activities.filter(isOpenActivity).sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime());
   const next = open[0];
+  const chain = open.length ? null : followUp;
   return {
     openActivities: open.length,
     nextActivity: next ? { id: next.id, type: next.type, subject: next.subject, dueAt: next.dueAt } : null,
-    rotting: isRotting(stage, open.length),
+    followUp: chain,
+    rotting: isRotting(stage, open.length, chain !== null),
   };
 }
 

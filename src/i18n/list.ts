@@ -177,6 +177,7 @@ export const LIST_DICT = {
   "list.apply": ["Uygula", "Apply"],
   "list.has": ["Var", "Yes"],
   "list.hasNot": ["Yok", "No"],
+  "list.chain": ["Zincir hatırlatması", "Chain reminder"],
   "list.reached": ["Ulaşıldı", "Reached"],
   "list.reply": ["dönüş", "reply"],
   "list.replyReceived": ["Dönüş alındı", "Reply received"],

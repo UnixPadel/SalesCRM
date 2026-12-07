@@ -250,7 +250,12 @@ export interface ActivityDto {
 export interface LeadListDto extends LeadDto, LeadTrackingDto {
   openActivities: number;
   nextActivity: { id: string; type: ActivityTypeDto; subject: string; dueAt: string } | null;
-  /** Açık aşamada, açık aktivitesi yok (kural 1). */
+  /**
+   * Zincirdeki sonraki hatırlatma (2026-12-07): `no_reply` dönüş zinciri, `lost` Kaybedildi zinciri; `hours` adımın
+   * eşiği. Yalnız açık planlı iş yokken dolu.
+   */
+  followUp: FollowUpDto | null;
+  /** Açık aşamada, açık aktivitesi ve zincir hatırlatması yok (kural 1). */
   rotting: boolean;
   /** Bulunduğu aşamaya giriş anı (ISO); kolon "ort. gün" ve karttaki gün sayacı bundan. */
   stageEnteredAt: string;
@@ -321,12 +326,21 @@ export interface LeadDetailDto {
   contactLogs: ContactLogRefDto[];
 }
 
+export interface FollowUpDto {
+  /** ISO tarih-saat. */
+  at: string;
+  source: "no_reply" | "lost";
+  hours: number;
+}
+
 export interface AddActivityBody {
   type: ActivityTypeDto;
   subject?: string;
   /** ISO tarih-saat. */
   dueAt: string;
   notes?: string;
+  /** Zincir tarihinin yerine geçen iş (2026-12-07): not zorunlu. */
+  replacesFollowUp?: boolean;
 }
 
 export interface SetActivityDoneBody {

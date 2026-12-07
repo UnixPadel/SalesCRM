@@ -12,7 +12,7 @@ import {
   type Repositories,
 } from "../domain";
 import { requireAdmin } from "./permissions";
-import { withSummaries, type LeadListItem } from "./queries";
+import { summaryOpts, withSummaries, type LeadListItem } from "./queries";
 import { currentEurRates, type Actor, type UseCaseDeps } from "./types";
 import { loadActionableLead } from "./visibility";
 
@@ -316,7 +316,7 @@ export class PeopleQueries {
       if (!persons.length) return [];
       const ids = new Set(persons.map((p) => p.id));
       const leads = (await this.visibleLeads(repos, input.actor)).filter((l) => ids.has(l.personId));
-      const items = await withSummaries(repos, leads, { isAdmin: input.actor.isAdmin, timeZone: this.deps.timeZone });
+      const items = await withSummaries(repos, leads, summaryOpts(this.deps, input.actor));
       const orgIds = [...new Set(persons.map((p) => p.organizationId).filter((x): x is string => x !== null))];
       const orgs = new Map((await repos.organizations.findByIds(orgIds)).map((o) => [o.id, o]));
       return persons.map((person) => {

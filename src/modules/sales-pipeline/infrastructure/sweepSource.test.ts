@@ -156,16 +156,15 @@ describe("pgSweepSource (PGlite)", () => {
       await lead({ id: 24, createdAt: at }); // Olumsuz
       await done(2401, 24, ago(3), "negative");
       await lead({ id: 25, createdAt: at, historyUnknown: true });
-      await lead({ id: 26, createdAt: at }); // yalnız planlı iş: temas değil
+      await lead({ id: 26, createdAt: at }); // yalnız planlı iş: temas değil, ama zincir işin tarihine kadar durur (K8)
       await activity(2601, 26, ago(-5));
     });
 
-    it("dönüş vermemiş lead'ler ve son temas; dönüş sayılan sonuç ya da işaret, eski kayıt çıkmaz", async () => {
+    it("dönüş vermemiş lead'ler ve son temas; dönüş sayılan sonuç ya da işaret, eski kayıt, açık işi olan çıkmaz", async () => {
       const rows = await pgSweepSource(db).noReplyLeads(ago(11), ago(9));
       expect(rows.map((r) => [r.leadId, r.lastContactAt])).toEqual([
         [U(20), null],
         [U(21), ago(4)],
-        [U(26), null],
       ]);
       expect(rows[0]).toMatchObject({ userId: "12", leadName: "Lead 20", createdAt: ago(10) });
     });
@@ -230,6 +229,43 @@ describe("pgSweepSource (PGlite)", () => {
       await contact(8001, 80, ago(1));
       await source.resolveStale(T);
       expect(await unread()).toEqual([]);
+    });
+
+    it("K8: Kaybedildi'den sonra planlanan iş zinciri durdurur ve bildirilir; kaybedilmeden önceki açık iş saymaz", async () => {
+      const task = (id: number, leadId: number, dueAt: Date, createdAt: Date) =>
+        db.query(
+          "INSERT INTO activities (id, lead_id, type, subject, due_at, created_at) VALUES ($1,$2,'call','Takip',$3,$4)",
+          [U(id), U(leadId), dueAt, createdAt],
+        );
+      for (const id of [90, 91]) {
+        await lead({ id, createdAt: ago(300) });
+        await db.query(
+          `INSERT INTO lead_stage_events (id, lead_id, change_id, stage_code, occurred_at, sequence, actor_user_id, origin)
+           VALUES ($1,$2,$1,'LOST',$3,1,'12','manual')`,
+          [U(9000 + id), U(id), ago(80)],
+        );
+        await db.query("UPDATE leads SET current_stage = 'LOST' WHERE id = $1", [U(id)]);
+      }
+      await task(9001, 90, ago(1), ago(90)); // kaybedilmeden önce planlanmış, açık kalmış
+      await task(9101, 91, ago(1), ago(10)); // Kaybedildi'den sonra: satışçının seçtiği yeni tarih
+      const source = pgSweepSource(db);
+      const lost = await source.lostLeads(ago(250), ago(72));
+      expect(lost.map((r) => r.leadId)).toContain(U(90));
+      expect(lost.map((r) => r.leadId)).not.toContain(U(91));
+      const due = await source.dueActivities(ago(24), T);
+      expect(due.map((d) => d.activityId)).toContain(U(9101));
+      expect(due.map((d) => d.activityId)).not.toContain(U(9001));
+
+      const store = pgNotificationStore(db);
+      const base = { type: "lead_lost_followup" as const, title: "x", body: "{}", createdAt: ago(2), readAt: null };
+      await store.insert({ ...base, id: U(901), userId: "12", leadId: U(91), dedupeKey: "lost:91" });
+      await store.insert({ ...base, id: U(902), userId: "12", leadId: U(90), dedupeKey: "lost:90" });
+      await source.resolveStale(T);
+      const unread = await db.query<{ id: string }>(
+        "SELECT id FROM user_notifications WHERE read_at IS NULL AND id = ANY($1::uuid[]) ORDER BY id",
+        [[U(901), U(902)]],
+      );
+      expect(unread.map((r) => r.id)).toEqual([U(902)]);
     });
 
     it("yeni adım kişinin aynı lead için önceki zincir satırlarını siler; başkasınınkine dokunmaz", async () => {

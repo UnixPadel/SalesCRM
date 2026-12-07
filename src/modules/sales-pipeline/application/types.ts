@@ -1,6 +1,6 @@
 import type { Clock, IdGenerator, Logger } from "../../shared/kernel";
 import type { ActionRecorder } from "./actionLog";
-import type { DomainEventPublisher, EurRates, PlatformRegistry, UnitOfWork } from "../domain";
+import type { DomainEventPublisher, EurRates, FollowUpChains, PlatformRegistry, UnitOfWork } from "../domain";
 
 /** İsteği yapan kişi; oturumdan gelir (api katmanı çevirir). */
 export interface Actor {
@@ -32,6 +32,11 @@ export interface UseCaseDeps {
   actions?: ActionRecorder | undefined;
   /** Yetki anahtarları (Faz 7g, D4); verilmezse hepsi kapalı. */
   policy?: { repsEditProducts: boolean } | undefined;
+  /**
+   * Hatırlatma zincirleri (bildirim ayarıyla aynı eşikler): listede ve detayda "Sonraki adım" zincir tarihini
+   * gösterir. Verilmezse zincir gösterilmez.
+   */
+  followUpChains?: FollowUpChains | undefined;
 }
 
 /** Sorgu anındaki kurlar: kaynak varsa ondan, yoksa sabit değer (o da yoksa çağıran varsayılanı kullanır). */
