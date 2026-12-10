@@ -555,6 +555,7 @@ export const AR_CORE = {
   "notif.vacation_pool_lead": "عميل محتمل جديد في المجموعة المشتركة، يمكنك تولّيه: {name}",
   "notif.vacation_pool_released": `{user} في إجازة: ${LEADS} في المجموعة المشتركة`,
   "notif.vacation_ended": "انتهت إجازتك؛ العملاء المحتملون الجدد يصلونك مجددًا",
+  "notif.pool_distributed": `أسند إليك {user} ${LEADS} من المجموعة المشتركة`,
   "err.assign.already_taken": "تولّى شخص آخر هذا العميل المحتمل للتو.",
   "err.vacation.forbidden": "المدير فقط يستطيع تغيير إجازة شخص آخر.",
   "err.vacation.not_sales": "يمكن وضع مستخدم مبيعات نشط فقط في إجازة.",

@@ -4,15 +4,19 @@
  *  - Kaydet / kaldır: kural yalnız **yeni** lead'in otomatik atamasını belirler; mevcut lead'e dokunmaz.
  *  - Havuza uygula: kuralı olan ülkelerin açık havuz lead'leri kural sahibine atanır. Önce kuru çalıştırma sonucu
  *    gösterilir; uygulama tek transaction'dır ve lead başına bildirim göndermez (toplu işlem).
+ *  - Havuzu dağıt (2026-12-10): havuzdaki bütün açık lead'ler seçilen satışçılara rastgele ve eşit dağıtılır.
  * Görünürlük değişmez: satışçı bütün havuzu görmeye devam eder.
  */
 import { RuleError, err, ok, type Result } from "../../shared/kernel";
 import {
   calendarDay,
+  isDistributable,
   isTerminal,
   parseTerritoryRule,
+  planEvenDistribution,
   planNonSalesReassignment,
   planPoolAssignment,
+  type DomainEvent,
   type TerritoryRule,
 } from "../domain";
 import { requireAdmin } from "./permissions";
@@ -41,6 +45,16 @@ export interface PoolApplyResult {
   dryRun: boolean;
   total: number;
   byUser: { userId: string; count: number }[];
+}
+
+export interface PoolDistributeResult {
+  dryRun: boolean;
+  /** Dağıtılan (kuru çalıştırmada: dağıtılacak) lead sayısı. */
+  total: number;
+  /** Kişi başına lead (kuru çalıştırmada artan birer lead'i kimin alacağı henüz belli değildir). */
+  byUser: { userId: string; count: number }[];
+  /** Onay ile yazma arasında başkasının üstlendiği, atlanan lead sayısı. */
+  skipped: number;
 }
 
 export interface NonSalesReassignResult {
@@ -165,6 +179,107 @@ export class TerritoryAdmin {
         actorUserId: input.actor.userId,
       });
     }
+    return ok(result);
+  }
+
+  /**
+   * Havuzu dağıt (yalnız yönetici): havuzdaki bütün açık, test dışı lead'ler seçilen kişilere rastgele ve eşit
+   * (fark en çok 1) dağıtılır. Önce kuru çalıştırma; uygulama tek transaction'dır, her lead "hâlâ havuzdaysa"
+   * koşuluyla alınır (bu arada üstlenilen atlanır). Lead başına bildirim gitmez; her kişi tek özet alır.
+   * Ekip dizini okunabiliyorsa kişiler aktif satış kullanıcısı olmalıdır.
+   */
+  async distributePool(input: {
+    actor: Actor;
+    userIds: unknown;
+    dryRun: boolean;
+  }): Promise<Result<PoolDistributeResult, RuleError>> {
+    const allowed = requireAdmin(input.actor, "territory");
+    if (!allowed.ok) return allowed;
+    const raw = Array.isArray(input.userIds) ? input.userIds : [];
+    const userIds = [...new Set(raw.filter((v): v is string => typeof v === "string").map((v) => v.trim()))].filter(
+      Boolean,
+    );
+    if (!userIds.length) {
+      return err(new RuleError("pool.users_required", "Dağıtılacak en az bir kişi seçin.", {}));
+    }
+    const active = (await this.deps.team?.activeSalesUserIds()) ?? null;
+    const stranger = active ? userIds.find((id) => !active.includes(id)) : undefined;
+    if (stranger) {
+      return err(
+        new RuleError("pool.user_not_sales", "Yalnız aktif satış kullanıcılarına dağıtılabilir.", { userId: stranger }),
+      );
+    }
+    const random = this.deps.random ?? Math.random;
+    const now = this.deps.clock.now();
+    const outcome = await this.deps.uow.run(async (repos) => {
+      const leads = (await repos.leads.list({ owner: null, includeTest: false })).filter(isDistributable);
+      const plan = planEvenDistribution(
+        leads.map((l) => l.id),
+        userIds,
+        random,
+      );
+      const names = new Map(leads.map((l) => [l.id, l.fullName]));
+      const done: typeof plan = [];
+      if (!input.dryRun) {
+        for (const p of plan) {
+          if (!(await repos.leads.claimFromPool(p.leadId, p.toUserId, now))) continue;
+          done.push(p);
+          await this.deps.actions?.record(
+            {
+              actor: input.actor,
+              action: "lead.assigned",
+              lead: { id: p.leadId, fullName: names.get(p.leadId) },
+              details: { from: null, to: p.toUserId, bulk: true },
+            },
+            repos,
+          );
+        }
+      }
+      const counted = input.dryRun ? plan : done;
+      const byUser = countBy(counted.map((p) => p.toUserId))
+        .map(([userId, count]) => ({ userId, count }))
+        .sort((a, b) => b.count - a.count || a.userId.localeCompare(b.userId));
+      const result: PoolDistributeResult = {
+        dryRun: input.dryRun,
+        total: counted.length,
+        byUser,
+        skipped: plan.length - counted.length,
+      };
+      if (!input.dryRun) {
+        await this.deps.actions?.record(
+          {
+            actor: input.actor,
+            action: "pool.distributed",
+            target: { type: "territory" },
+            details: { total: result.total, skipped: result.skipped, users: userIds.length, byUser },
+          },
+          repos,
+        );
+      }
+      return { result, done };
+    });
+    const { result, done } = outcome;
+    if (input.dryRun || !done.length) return ok(result);
+
+    this.deps.logger.info("ortak havuz dağıtıldı", {
+      total: result.total,
+      skipped: result.skipped,
+      byUser: result.byUser,
+      actorUserId: input.actor.userId,
+    });
+    const events: DomainEvent[] = done.map((p) => ({
+      type: "LeadAssigned",
+      leadId: p.leadId,
+      from: null,
+      to: p.toUserId,
+      actorUserId: input.actor.userId,
+      occurredAt: now,
+      bulk: true,
+    }));
+    await this.deps.events.publish(events);
+    await this.deps.poolAlerts
+      ?.poolDistributed({ byUser: result.byUser, actorUserId: input.actor.userId })
+      .catch((error: unknown) => this.deps.logger.warn("dağıtım bildirimi yazılamadı", { error }));
     return ok(result);
   }
 

@@ -106,6 +106,8 @@ export function NotificationsBell() {
     if (n.leadId) navigate("lead", undefined, n.leadId);
     // Tatil yüzünden havuza bırakılan lead'ler (2026-12-10): ortak havuz süzgeciyle liste.
     else if (n.type === "vacation_pool_released") setHashParams("list", new URLSearchParams({ owner: "pool" }));
+    // Yönetici havuzu dağıttı: kişinin kendi lead'leri.
+    else if (n.type === "pool_distributed") setHashParams("list", new URLSearchParams({ owner: "me" }));
   };
 
   const markAll = () => {

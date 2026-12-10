@@ -33,6 +33,31 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-10-2",
+    date: "2026-12-10",
+    audience: "managers",
+    items: {
+      tr: [
+        {
+          title: "Ortak havuzu ekibe dağıtın",
+          text: "Yönetim > Bölgeler'de Havuzu dağıt'a basın, kişileri seçin; havuzdaki açık leadler onlara rastgele ve eşit dağıtılır.",
+        },
+      ],
+      en: [
+        {
+          title: "Distribute the shared pool",
+          text: "In Admin > Territories press Distribute pool and pick people; open pool leads are split among them randomly and evenly.",
+        },
+      ],
+      ar: [
+        {
+          title: "وزّع المجموعة المشتركة على الفريق",
+          text: "في الإدارة > المناطق اضغط توزيع المجموعة واختر الأشخاص؛ تُوزَّع العملاء المحتملون المفتوحون عليهم عشوائيًا وبالتساوي.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-10",
     date: "2026-12-10",
     items: {

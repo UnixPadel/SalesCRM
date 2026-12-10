@@ -365,6 +365,10 @@ export const ADMIN_DICT = {
     "{user} satışçı olmayan kişilerdeki lead'leri bölge kurallarına göre yeniden dağıttı.",
     "{user} reassigned leads held by non-sales users according to the territory rules.",
   ],
+  "logs.a.pool.distributed": [
+    "{user} ortak havuzu dağıttı: {n} lead, {k} kişi.",
+    "{user} distributed the shared pool: {n} leads to {k} people.",
+  ],
   "logs.a.product_catalog.imported": [
     "{user} ürün listesini dosyadan güncelledi ({n} satır).",
     "{user} updated the product list from a file ({n} rows).",
@@ -756,6 +760,35 @@ export const ADMIN_DICT = {
   "terr.all.none": ["Aramayla eşleşen ülke yok.", "No country matches the search."],
   "terr.all.count": ["{n} ülke", "{n, plural, one {# country} other {# countries}}"],
   "terr.apply": ["Havuza uygula", "Apply to pool"],
+  "pool.dist.open": ["Havuzu dağıt", "Distribute pool"],
+  "pool.dist.title": ["Ortak havuzu dağıt", "Distribute the shared pool"],
+  "pool.dist.intro": [
+    "Ortak havuzda {n} açık lead var. Seçtiğin kişilere rastgele ve eşit dağıtılır.",
+    "The shared pool has {n, plural, one {# open lead} other {# open leads}}. They are split randomly and evenly among the people you pick.",
+  ],
+  "pool.dist.none": ["Ortak havuzda dağıtılacak açık lead yok.", "There are no open leads in the shared pool."],
+  "pool.dist.who": ["Kimlere dağıtılsın?", "Distribute to"],
+  "pool.dist.all": ["Tümünü seç", "Select all"],
+  "pool.dist.clear": ["Seçimi temizle", "Clear selection"],
+  "pool.dist.pickSome": ["En az bir kişi seçin.", "Pick at least one person."],
+  "pool.dist.each": ["Her kişi {n} lead alır.", "Each person gets {n, plural, one {# lead} other {# leads}}."],
+  "pool.dist.eachOr": [
+    "Her kişi {n} ya da {m} lead alır; {extra} kişi {m} alır.",
+    "Each person gets {n} or {m} leads ({extra} of them get {m}).",
+  ],
+  "pool.dist.fewLeads": [
+    "{n} kişi birer lead alır, {rest} kişi lead almaz.",
+    "{n, plural, one {# person gets} other {# people get}} one lead; the rest ({rest}) get none.",
+  ],
+  "pool.dist.confirm": ["{n} leadi dağıt", "Distribute {n, plural, one {# lead} other {# leads}}"],
+  "pool.dist.done": [
+    "{n} lead {k} kişiye dağıtıldı.",
+    "{n, plural, one {# lead} other {# leads}} distributed (recipients: {k}).",
+  ],
+  "pool.dist.skipped": [
+    "{n} lead bu arada başkası tarafından üstlenildi.",
+    "{n, plural, one {# lead was} other {# leads were}} taken by someone else in the meantime.",
+  ],
   "terr.apply.title": ["Kuralları havuzdaki lead'lere uygula", "Apply rules to pool leads"],
   "terr.apply.none": ["Havuzda kurala uyan açık lead yok.", "No open pool lead matches a rule."],
   "terr.apply.summary": [
@@ -878,6 +911,11 @@ export const ADMIN_DICT = {
   "err.territory.user_inactive": [
     "Seçilen kullanıcı aktif bir satış kullanıcısı değil.",
     "The chosen user is not an active sales user.",
+  ],
+  "err.pool.users_required": ["Dağıtılacak en az bir kişi seçin.", "Pick at least one person to distribute to."],
+  "err.pool.user_not_sales": [
+    "Yalnız aktif satış kullanıcılarına dağıtılabilir.",
+    "Leads can only go to active sales users.",
   ],
   "err.person.merge_invalid": [
     "Bu iki kayıt birleştirilemez (aynı kişi ya da zaten birleştirilmiş).",

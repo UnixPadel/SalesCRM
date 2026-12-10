@@ -37,6 +37,7 @@ export type ActionTypeDto =
   | "territory.deleted"
   | "territory.applied_to_pool"
   | "territory.reassigned"
+  | "pool.distributed"
   | "product_catalog.imported"
   | "settings.updated"
   | "stage_mapping.updated"

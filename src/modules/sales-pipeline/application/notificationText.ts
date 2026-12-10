@@ -26,6 +26,7 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     vacation_pool_lead: "Ortak havuzda yeni lead, üstlenebilirsin: {name}",
     vacation_pool_released: "{user} tatile çıktı: {count} lead ortak havuzda",
     vacation_ended: "Tatilin bitti; yeni lead'ler yine sana geliyor",
+    pool_distributed: "{user} sana ortak havuzdan {count} lead verdi",
   },
   en: {
     lead_assigned: "New lead assigned: {name}",
@@ -44,6 +45,7 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     vacation_pool_lead: "New lead in the shared pool, you can take it: {name}",
     vacation_pool_released: "{user} is on vacation: {count} leads in the shared pool",
     vacation_ended: "Your vacation has ended; new leads come to you again",
+    pool_distributed: "{user} gave you {count} leads from the shared pool",
   },
   ar: {
     lead_assigned: "عميل محتمل جديد مُسند إليك: {name}",
@@ -62,6 +64,7 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     vacation_pool_lead: "عميل محتمل جديد في المجموعة المشتركة، يمكنك تولّيه: {name}",
     vacation_pool_released: "{user} في إجازة: {count} عملاء محتملين في المجموعة المشتركة",
     vacation_ended: "انتهت إجازتك؛ العملاء المحتملون الجدد يصلونك مجددًا",
+    pool_distributed: "أسند إليك {user} {count} عملاء محتملين من المجموعة المشتركة",
   },
 };
 

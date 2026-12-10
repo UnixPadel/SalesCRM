@@ -877,6 +877,10 @@ export const DICT = {
     "Tatilin bitti; yeni leadler yine sana geliyor",
     "Your vacation has ended; new leads come to you again",
   ],
+  "notif.pool_distributed": [
+    "{user} sana ortak havuzdan {n} lead verdi",
+    "{user} gave you {n, plural, one {# lead} other {# leads}} from the shared pool",
+  ],
   "err.assign.already_taken": ["Bu leadi az önce başka biri üstlendi.", "Someone else has just taken this lead."],
   "err.vacation.forbidden": [
     "Başka bir kişinin tatilini yalnız yönetici değiştirebilir.",

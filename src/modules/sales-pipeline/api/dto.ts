@@ -508,7 +508,8 @@ export type NotificationTypeDto =
   | "lead_lost_followup"
   | "vacation_pool_lead"
   | "vacation_pool_released"
-  | "vacation_ended";
+  | "vacation_ended"
+  | "pool_distributed";
 
 export interface NotificationDto {
   id: string;
@@ -609,6 +610,15 @@ export interface PoolApplyResultDto {
   dryRun: boolean;
   total: number;
   byUser: { userId: string; count: number }[];
+}
+/** POST /pool/distribute (2026-12-10): havuzdaki açık lead'ler seçilen kişilere rastgele ve eşit. */
+export interface PoolDistributeBody {
+  userIds: string[];
+  dryRun?: boolean;
+}
+export interface PoolDistributeResultDto extends PoolApplyResultDto {
+  /** Onay ile yazma arasında başkasının üstlendiği, atlanan lead sayısı. */
+  skipped: number;
 }
 /** POST /territories/reassign-non-sales: satışçı olmayan sorumluların lead'leri kural sahibine; gövde `PoolApplyBody`. */
 export interface NonSalesReassignResultDto extends PoolApplyResultDto {

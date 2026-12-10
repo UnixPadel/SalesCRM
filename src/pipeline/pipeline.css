@@ -954,3 +954,25 @@
     max-inline-size: none;
   }
 }
+
+/* ---- Havuzu dağıt (2026-12-10) ---- */
+.pool-pick {
+  position: relative;
+}
+.pool-pick-all {
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-end: var(--s-2);
+}
+.pool-pick-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  column-gap: var(--s-3);
+  max-block-size: 280px;
+  overflow-y: auto;
+}
+.pool-share {
+  margin: 0;
+  min-block-size: 1.5em;
+  font-weight: 600;
+}

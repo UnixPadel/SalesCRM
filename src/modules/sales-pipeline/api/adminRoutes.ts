@@ -10,6 +10,8 @@ import type {
   OrganizationDto,
   NonSalesReassignResultDto,
   PoolApplyBody,
+  PoolDistributeBody,
+  PoolDistributeResultDto,
   PoolApplyResultDto,
   TerritoriesDto,
   TerritoryBody,
@@ -80,6 +82,20 @@ export function registerAdminRoutes(r: Router, deps: AdminRouteDeps): void {
     const result = await pipeline.territories.applyToPool({ actor: a, dryRun: b.dryRun !== false });
     if (!result.ok) return sendError(res, result.error);
     res.json(<PoolApplyResultDto>result.value);
+  });
+
+  /** Havuzu dağıt: önce `dryRun: true` ile kişi başı sayılar, onaydan sonra `dryRun: false`. */
+  r.post("/pool/distribute", async (req, res) => {
+    const a = actor(req, res, true);
+    if (!a) return;
+    const b = (req.body ?? {}) as Partial<PoolDistributeBody>;
+    const result = await pipeline.territories.distributePool({
+      actor: a,
+      userIds: b.userIds,
+      dryRun: b.dryRun !== false,
+    });
+    if (!result.ok) return sendError(res, result.error);
+    res.json(<PoolDistributeResultDto>result.value);
   });
 
   /** Sorumlusu satışçı olmayan lead'ler kural sahibine; önce `dryRun: true`, onaydan sonra `dryRun: false`. */

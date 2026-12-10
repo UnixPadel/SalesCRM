@@ -41,6 +41,8 @@ export interface LeadAssigned {
   to: string | null;
   actorUserId: string | null;
   occurredAt: Date;
+  /** Toplu işlem (havuzu dağıtma): lead başına bildirim gitmez, kişi tek özet alır. */
+  bulk?: boolean | undefined;
 }
 
 /** Aynı kişi formu yeniden doldurdu; gönderim açık lead'ine işlendi (yeni lead açılmadı). */

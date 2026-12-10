@@ -179,6 +179,8 @@ export const AUDIT_ROUTES: readonly Route[] = [
     dryRun: true,
     target: () => ({ type: "territory" }),
   },
+  // Havuzu dağıt: use-case lead başına ve özet olarak aynı transaction'da yazar.
+  { method: "POST", pattern: "/pipeline/pool/distribute", action: "pool.distributed", domain: true },
   {
     method: "POST",
     pattern: "/pipeline/territories/reassign-non-sales",

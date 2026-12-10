@@ -20,6 +20,7 @@ import type {
   OrganizationDto,
   NonSalesReassignResultDto,
   PoolApplyResultDto,
+  PoolDistributeResultDto,
   TerritoriesDto,
   TerritoryBody,
   TerritoryRuleDto,
@@ -88,6 +89,8 @@ export const adminApi = {
     call<TerritoryRuleDto>("PUT", `/territories/${enc(countryCode)}`, body),
   removeTerritory: (countryCode: string) => call<void>("DELETE", `/territories/${enc(countryCode)}`),
   applyToPool: (dryRun: boolean) => call<PoolApplyResultDto>("POST", "/territories/apply-to-pool", { dryRun }),
+  distributePool: (userIds: string[], dryRun: boolean) =>
+    call<PoolDistributeResultDto>("POST", "/pool/distribute", { userIds, dryRun }),
   reassignNonSales: (dryRun: boolean) =>
     call<NonSalesReassignResultDto>("POST", "/territories/reassign-non-sales", { dryRun }),
 

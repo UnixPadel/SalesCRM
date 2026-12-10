@@ -11,6 +11,7 @@ import { useCrm } from "../../state/CrmContext";
 import { useErrorText, useTeamNames } from "../hooks";
 import { adminApi } from "./adminApi";
 import { ConfirmDialog, LoadError, SectionHead, useLoad, useAdminCanWrite, Write } from "./bits";
+import { PoolDistributeDialog } from "./PoolDistributeDialog";
 import { VacationsCard } from "./VacationsCard";
 
 /**
@@ -67,6 +68,8 @@ export function TerritoriesTab() {
   // Sorumlusu satışçı olmayan lead'leri kural sahibine aktarma: önce önizleme, sonra onay.
   const [moving, setMoving] = useState<NonSalesReassignResultDto | "loading" | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
+  // Havuzu seçilen kişilere eşit dağıtma (2026-12-10).
+  const [distributing, setDistributing] = useState(false);
   const [countryQuery, setCountryQuery] = useState("");
 
   // Tüm ülkeler: kurallı ve kuralsız ülkelerin sayıları koda göre; arama ad ya da kodda, aksan ve büyük/küçük harf
@@ -180,6 +183,9 @@ export function TerritoriesTab() {
             disabled={!data.rules.length}
           >
             {t("terr.apply")}
+          </Button>
+          <Button icon="users" onClick={() => setDistributing(true)}>
+            {t("pool.dist.open")}
           </Button>
           <Button icon="move" loading={moving === "loading"} onClick={() => void openMove()}>
             {t("terr.move")}
@@ -444,6 +450,8 @@ export function TerritoriesTab() {
           </table>
         </div>
       )}
+
+      {distributing && <PoolDistributeDialog onClose={() => setDistributing(false)} onDone={() => void reload()} />}
 
       {removing && (
         <ConfirmDialog

@@ -37,6 +37,8 @@ export const NOTIFICATION_TYPES = [
   // Satışçı tatili (2026-12-10): ekip "havuzda yeni lead" alır; tatilci "tatilin bitti".
   "vacation_pool_lead",
   "vacation_pool_released",
+  // Yönetici havuzu dağıttı (2026-12-10): kişiye aldığı lead sayısıyla tek özet.
+  "pool_distributed",
   "vacation_ended",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -205,7 +207,7 @@ export class LeadNotifier implements DomainEventPublisher, PoolAlerts {
           const lead = await this.notify(e.leadId, userId, "lead_assigned");
           if (lead) await this.sendEmail(lead, userId);
         });
-      } else if (e.type === "LeadAssigned" && e.to && e.to !== e.actorUserId && !created.has(e.leadId)) {
+      } else if (e.type === "LeadAssigned" && e.to && e.to !== e.actorUserId && !e.bulk && !created.has(e.leadId)) {
         const userId = e.to;
         const extra = e.from ? { fromUserId: e.from } : {};
         await this.guard(e.leadId, userId, () =>
@@ -281,6 +283,31 @@ export class LeadNotifier implements DomainEventPublisher, PoolAlerts {
         leadId: null,
         title: `${forName || "Bir satışçı"} tatile çıktı: ${count} lead ortak havuzda`,
         body: JSON.stringify({ forUserId: input.forUserId, forName, count }),
+        createdAt: now,
+        readAt: null,
+      };
+      if (await this.delivery.record(n)) written.push(n);
+    }
+    await this.delivery.pushAll(written);
+  }
+
+  /** PoolAlerts: yönetici havuzu dağıttı; her kişiye (yapan hariç) aldığı lead sayısıyla tek zil + push. */
+  async poolDistributed(input: {
+    byUser: readonly { userId: string; count: number }[];
+    actorUserId: string;
+  }): Promise<void> {
+    const forName = await this.userName(input.actorUserId);
+    const now = this.deps.clock.now();
+    const written: Notification[] = [];
+    for (const { userId, count } of input.byUser) {
+      if (count <= 0 || userId === input.actorUserId) continue;
+      const n: Notification = {
+        id: this.deps.ids.next(),
+        userId,
+        type: "pool_distributed",
+        leadId: null,
+        title: `${forName || "Yönetici"} sana ortak havuzdan ${count} lead verdi`,
+        body: JSON.stringify({ forUserId: input.actorUserId, forName, count }),
         createdAt: now,
         readAt: null,
       };

@@ -52,6 +52,7 @@ const GROUPS: Record<string, readonly ActionTypeDto[]> = {
     "territory.deleted",
     "territory.applied_to_pool",
     "territory.reassigned",
+    "pool.distributed",
     "product_catalog.imported",
     "settings.updated",
     "stage_mapping.updated",
@@ -271,6 +272,10 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
         if (e.action === "vacation.started" && num(d["released"]) > 0) key = `${key}.released`;
         break;
       }
+      case "pool.distributed":
+        vars["n"] = String(num(d["total"]));
+        vars["k"] = String(num(d["users"]));
+        break;
       case "product_catalog.imported":
         vars["n"] = String(num(d["rows"]));
         break;

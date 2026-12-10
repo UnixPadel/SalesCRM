@@ -17,6 +17,7 @@ import type {
   NtfyStatusDto,
   OrganizationDto,
   OrganizationSummaryDto,
+  PoolDistributeResultDto,
   PersonSummaryDto,
   ReferenceDto,
   ReportDto,
@@ -970,5 +971,43 @@ describe("satışçı tatili (2026-12-10)", () => {
     );
     expect(await app.pipeline.vacations.expire()).toBe(1);
     expect(await app.db.query("SELECT 1 FROM user_vacations WHERE user_id = 'rep-9'")).toEqual([]);
+  });
+});
+
+describe("havuzu dağıt (2026-12-10)", () => {
+  it("yalnız yönetici; önizleme yazmaz; açık havuz lead'leri seçilen kişilere eşit gider", async () => {
+    for (let i = 1; i <= 3; i++) {
+      await call("admin", "POST", "/api/pipeline/leads", {
+        fullName: `Dağıtım ${i}`,
+        email: `dagitim-${i}@example.com`,
+        assignedUserId: null,
+      });
+    }
+    expect((await call("rep1", "POST", "/api/pipeline/pool/distribute", { userIds: ["rep-1"] })).status).toBe(403);
+    const none = await call<ApiErrorDto>("admin", "POST", "/api/pipeline/pool/distribute", { userIds: [] });
+    expect(none.status).toBe(422);
+    expect(none.body.code).toBe("pool.users_required");
+
+    const preview = await call<PoolDistributeResultDto>("admin", "POST", "/api/pipeline/pool/distribute", {
+      userIds: ["rep-1", "rep-2"],
+    });
+    expect(preview.body.dryRun).toBe(true);
+    const total = preview.body.total;
+    expect(total).toBeGreaterThanOrEqual(3);
+
+    const done = await call<PoolDistributeResultDto>("admin", "POST", "/api/pipeline/pool/distribute", {
+      userIds: ["rep-1", "rep-2"],
+      dryRun: false,
+    });
+    expect(done.status).toBe(200);
+    expect(done.body.total + done.body.skipped).toBe(total);
+    const c = done.body.byUser.map((u) => u.count);
+    expect(Math.max(...c) - Math.min(...c)).toBeLessThanOrEqual(1);
+
+    const again = await call<PoolDistributeResultDto>("admin", "POST", "/api/pipeline/pool/distribute", {
+      userIds: ["rep-1"],
+      dryRun: true,
+    });
+    expect(again.body.total).toBe(0);
   });
 });

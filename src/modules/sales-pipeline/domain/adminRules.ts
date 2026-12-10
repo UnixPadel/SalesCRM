@@ -67,6 +67,35 @@ export function planPoolAssignment(
   return out;
 }
 
+/** Fisher–Yates; `random` [0, 1) verir (test sabit dizi verir). Girdiyi değiştirmez. */
+export function shuffled<T>(items: readonly T[], random: () => number): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.min(i, Math.floor(random() * (i + 1)));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+/**
+ * "Havuzu dağıt" (2026-12-10): lead'ler seçilen kişilere rastgele ve eşit dağıtılır. Lead'ler karıştırılıp kişilere
+ * sırayla verilir; kişi sırası da karışık olduğundan artan birer lead'i hep aynı kişiler almaz. Kişiler arasındaki
+ * fark en çok 1'dir. Kişi yoksa boş.
+ */
+export function planEvenDistribution(
+  leadIds: readonly string[],
+  userIds: readonly string[],
+  random: () => number,
+): PoolAssignment[] {
+  const people = shuffled([...new Set(userIds)], random);
+  if (!people.length) return [];
+  return shuffled(leadIds, random).map((leadId, i) => ({ leadId, toUserId: people[i % people.length]! }));
+}
+
+/** Havuzda dağıtılabilecek lead: açık ve test dışı (içe aktarma etiketi olsa da). */
+export const isDistributable = (l: Pick<Lead, "assignedUserId" | "currentStage" | "isTest">): boolean =>
+  l.assignedUserId === null && !l.isTest && !isTerminal(l.currentStage);
+
 export interface NonSalesReassignPlan {
   /** Kural sahibine (o uygun değilse yedeğe) aktarılacak lead'ler. */
   moves: (PoolAssignment & { fromUserId: string })[];
