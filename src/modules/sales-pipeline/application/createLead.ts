@@ -14,8 +14,10 @@ import {
   parseConsents,
   parseLeadFields,
   parseLeadFieldsLenient,
-  resolveAssignee,
+  calendarDay,
+  chooseAssignee,
   statusNeedsLost,
+  type AssigneeChoice,
   type LeadFields,
   type CampaignInfo,
   type ConsentInput,
@@ -364,7 +366,12 @@ export class CreateLead {
         company: input.company ?? "",
         now,
       });
-      const assignedUserId = await this.resolveAssignment(repos, input, country, unavailable);
+      const { userId: assignedUserId, pooledForUserId } = await this.resolveAssignment(
+        repos,
+        input,
+        country,
+        unavailable,
+      );
 
       const lead: Lead = {
         id: ids.next(),
@@ -448,6 +455,7 @@ export class CreateLead {
           source: lead.source,
           assignedUserId,
           actorUserId: input.actor?.userId ?? null,
+          ...(pooledForUserId ? { pooledForUserId } : {}),
           occurredAt: now,
         },
       ];
@@ -728,15 +736,23 @@ export class CreateLead {
   /**
    * Öncelik: açık atama > elle açan satışçı (admin değilse) > ülke kuralı > havuz. Faz 7g (D7): pasif kural
    * kullanıcısı atlanır (yedeğe ya da havuza); dizin bilinmiyorsa (null) süzme yapılmaz (fail-open).
+   * 2026-12-10: kural sahibi tatildeyse lead ortak havuza düşer ve `pooledForUserId` ile işaretlenir (ekip haber
+   * alır). Açık atama (yönetici seçimi, içe aktarma) ve satışçının kendi açtığı lead tatile bakmaz.
    */
   private async resolveAssignment(
     repos: Repositories,
     input: CreateLeadInput,
     country: string | null,
     unavailable: ReadonlySet<string> | null,
-  ): Promise<string | null> {
-    if (input.assignedUserId !== undefined) return input.assignedUserId;
-    if (input.actor && !input.actor.isAdmin) return input.actor.userId;
-    return resolveAssignee(country, await repos.territories.all(), unavailable ?? new Set());
+  ): Promise<AssigneeChoice> {
+    if (input.assignedUserId !== undefined) return { userId: input.assignedUserId, pooledForUserId: null };
+    if (input.actor && !input.actor.isAdmin) return { userId: input.actor.userId, pooledForUserId: null };
+    const today = calendarDay(this.deps.clock.now(), this.deps.timeZone);
+    return chooseAssignee(
+      country,
+      await repos.territories.all(),
+      unavailable ?? new Set(),
+      await repos.vacations.activeUserIds(today),
+    );
   }
 }

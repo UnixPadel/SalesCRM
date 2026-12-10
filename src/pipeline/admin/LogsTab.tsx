@@ -38,7 +38,7 @@ const GROUPS: Record<string, readonly ActionTypeDto[]> = {
     "activity.deleted",
   ],
   files: ["attachment.added", "attachment.deleted"],
-  assign: ["lead.assigned"],
+  assign: ["lead.assigned", "vacation.started", "vacation.updated", "vacation.ended"],
   warnings: ["warning.checked", "warning.unchecked"],
   people: [
     "organization.created",
@@ -256,6 +256,21 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
       case "territory.updated":
         vars["to"] = str(d["assignedUserId"]) ? nameOf(str(d["assignedUserId"])) : t("logs.pool");
         break;
+      case "vacation.started":
+      case "vacation.updated":
+      case "vacation.ended": {
+        // Kendi tatili mi, yöneticinin başkası için yaptığı mı; süresi dolunca kendiliğinden bitti mi.
+        const subject = str(d["userId"]) || e.targetId || "";
+        vars["who"] = nameOf(subject);
+        vars["when"] = str(d["endsOn"])
+          ? t("vacation.until", { date: fmtDate(str(d["endsOn"])) })
+          : t("vacation.untilOff");
+        vars["n"] = String(num(d["released"]));
+        if (d["auto"] === true) key = "vacation.expired";
+        else if (subject === e.actorUserId) key = `${e.action}.self`;
+        if (e.action === "vacation.started" && num(d["released"]) > 0) key = `${key}.released`;
+        break;
+      }
       case "product_catalog.imported":
         vars["n"] = String(num(d["rows"]));
         break;

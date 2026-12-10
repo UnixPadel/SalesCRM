@@ -17,6 +17,7 @@ import { LeadContactForm } from "./LeadContactForm";
 import { LeadFieldsForm } from "./LeadFieldsForm";
 import { useErrorText, useLeadDetail, useNow, useReference, useTeamNames } from "./hooks";
 import { useStageMove } from "./useStageMove";
+import { useAwayLabel } from "./vacation";
 import { ContactLinks } from "./contact/ContactQuickBar";
 import {
   ContactSummaryPanel,
@@ -40,6 +41,7 @@ export function LeadPage({ id, onName }: { id: string; onName: (name: string | n
   const { ref, stageName, reasonName } = useReference();
   const { detail, setDetail, error, loading, reload } = useLeadDetail(id);
   const { team, nameOf } = useTeamNames();
+  const awayLabel = useAwayLabel();
   const errText = useErrorText();
   const now = useNow(1000);
   const attachments = useAttachments(id);
@@ -413,7 +415,7 @@ export function LeadPage({ id, onName }: { id: string; onName: (name: string | n
                 <Fact label={t("lead.created")}>{fmtDate(lead.createdAt, true)}</Fact>
                 <Fact label={t("lead.owner")}>
                   <span className="pl-owner-ctl">
-                    <b>{nameOf(lead.assignedUserId)}</b>
+                    <b>{awayLabel(lead.assignedUserId, nameOf(lead.assignedUserId))}</b>
                     {!isViewer && !lead.assignedUserId && user && (
                       <Button size="sm" icon="hand" onClick={() => assign(user.id, t("lead.taken"))}>
                         {t("lead.take")}
@@ -433,7 +435,7 @@ export function LeadPage({ id, onName }: { id: string; onName: (name: string | n
                         <option value="">{t("common.pool")}</option>
                         {team.map((m) => (
                           <option key={m.id} value={m.id}>
-                            {m.name}
+                            {awayLabel(m.id, m.name)}
                           </option>
                         ))}
                       </select>

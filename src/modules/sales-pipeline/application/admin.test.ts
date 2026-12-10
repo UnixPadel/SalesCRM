@@ -151,6 +151,8 @@ describe("TerritoryAdmin", () => {
         poolCount: 1,
         assignedInactive: false,
         fallbackInactive: false,
+        assignedOnVacation: false,
+        fallbackOnVacation: false,
       },
     ]);
     expect(o.uncovered).toEqual([{ countryCode: "DE", leadCount: 1, poolCount: 1 }]);

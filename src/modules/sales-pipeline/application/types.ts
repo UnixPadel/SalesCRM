@@ -37,6 +37,16 @@ export interface UseCaseDeps {
    * gösterir. Verilmezse zincir gösterilmez.
    */
   followUpChains?: FollowUpChains | undefined;
+  /** Tatil yüzünden havuza düşen lead'ler için ekip uyarısı (2026-12-10); verilmezse uyarı gitmez. */
+  poolAlerts?: PoolAlerts | undefined;
+}
+
+/** Tatille ilgili uyarılar (LeadNotifier uygular). */
+export interface PoolAlerts {
+  /** Tatile çıkan kişinin açık lead'leri havuza bırakıldı: ekibe tek özet. */
+  leadsReleased(input: { forUserId: string; leadIds: readonly string[]; actorUserId: string }): Promise<void>;
+  /** Tatilin süresi doldu: kişiye "yeni lead'ler yine sana geliyor". */
+  vacationEnded(userId: string): Promise<void>;
 }
 
 /** Sorgu anındaki kurlar: kaynak varsa ondan, yoksa sabit değer (o da yoksa çağıran varsayılanı kullanır). */

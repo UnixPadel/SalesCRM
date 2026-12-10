@@ -10,6 +10,8 @@ export interface LeadCreated {
   assignedUserId: string | null;
   /** Elle açan kişi; webhook akışında null. Kendi açtığı lead için satışçıya bildirim gitmez. */
   actorUserId: string | null;
+  /** Lead, bölge sahibi tatilde olduğu için ortak havuza düştüyse o kişi (2026-12-10); ekip haber alır. */
+  pooledForUserId?: string | undefined;
   occurredAt: Date;
 }
 

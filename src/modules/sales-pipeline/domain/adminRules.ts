@@ -48,18 +48,20 @@ export interface PoolAssignment {
 
 /**
  * "Havuza uygula": kuralı olan ülkelerin açık havuz lead'leri kural sahibine (pasifse yedeğe) atanır. Test lead'i,
- * kapanmış lead ve içe aktarmada başka sorumluya etiketlenmiş lead (`extra_answers.excel_owner`) atlanır.
+ * kapanmış lead ve içe aktarmada başka sorumluya etiketlenmiş lead (`extra_answers.excel_owner`) atlanır. Kural
+ * sahibi tatildeyse lead havuzda kalır (ekip üstlenir).
  */
 export function planPoolAssignment(
   leads: readonly Pick<Lead, "id" | "country" | "assignedUserId" | "currentStage" | "isTest" | "extraAnswers">[],
   rules: readonly TerritoryRule[],
   unavailable: ReadonlySet<string> = new Set(),
+  onVacation: ReadonlySet<string> = new Set(),
 ): PoolAssignment[] {
   const out: PoolAssignment[] = [];
   for (const l of leads) {
     if (l.assignedUserId !== null || l.isTest || isTerminal(l.currentStage)) continue;
     if (typeof l.extraAnswers["excel_owner"] === "string") continue;
-    const toUserId = resolveAssignee(l.country, rules, unavailable);
+    const toUserId = resolveAssignee(l.country, rules, unavailable, onVacation);
     if (toUserId) out.push({ leadId: l.id, toUserId });
   }
   return out;

@@ -235,6 +235,13 @@ export function pgLeadRepository(q: Queryable): LeadRepository {
     async updateAssignee(id, userId, updatedAt) {
       await q.query("UPDATE leads SET assigned_user_id = $2, updated_at = $3 WHERE id = $1", [id, userId, updatedAt]);
     },
+    async claimFromPool(id, userId, updatedAt) {
+      const rows = await q.query<{ id: string }>(
+        "UPDATE leads SET assigned_user_id = $2, updated_at = $3 WHERE id = $1 AND assigned_user_id IS NULL RETURNING id",
+        [id, userId, updatedAt],
+      );
+      return rows.length > 0;
+    },
     async movePerson(fromPersonId, toPersonId, updatedAt) {
       const rows = await q.query<{ id: string }>(
         "UPDATE leads SET person_id = $2, updated_at = $3 WHERE person_id = $1 RETURNING id",

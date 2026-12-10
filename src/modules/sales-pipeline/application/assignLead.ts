@@ -23,6 +23,15 @@ export class AssignLead {
       const lead = await repos.leads.findById(input.leadId);
       if (!lead) return err(new NotFoundError("Lead", input.leadId));
       if (!canSee(lead, input.actor)) {
+        // Ekranı eski kalan satışçı havuzdan üstlenmeye çalıştı ama lead artık başkasının: ne olduğunu söyle.
+        if (lead.assignedUserId !== null && input.toUserId === input.actor.userId) {
+          return err(
+            new RuleError("assign.already_taken", "Bu lead az önce başka biri tarafından üstlenildi.", {
+              leadId: lead.id,
+              ownerId: lead.assignedUserId,
+            }),
+          );
+        }
         return err(new RuleError("lead.forbidden", "Bu lead başka bir satışçıya ait.", { leadId: lead.id }));
       }
       if (!input.actor.isAdmin) {
@@ -37,7 +46,20 @@ export class AssignLead {
       const from = lead.assignedUserId;
       if (from === input.toUserId) return ok({ lead, from });
       const now = clock.now();
-      await repos.leads.updateAssignee(lead.id, input.toUserId, now);
+      if (from === null && input.toUserId !== null) {
+        // Havuzdan alma (2026-12-10): aynı anda üstlenen ikinci kişi ilkinin üstüne yazmaz.
+        if (!(await repos.leads.claimFromPool(lead.id, input.toUserId, now))) {
+          const owner = (await repos.leads.findById(lead.id))?.assignedUserId ?? null;
+          return err(
+            new RuleError("assign.already_taken", "Bu lead az önce başka biri tarafından üstlenildi.", {
+              leadId: lead.id,
+              ownerId: owner,
+            }),
+          );
+        }
+      } else {
+        await repos.leads.updateAssignee(lead.id, input.toUserId, now);
+      }
       await this.deps.actions?.record(
         { actor: input.actor, action: "lead.assigned", lead, details: { from, to: input.toUserId } },
         repos,

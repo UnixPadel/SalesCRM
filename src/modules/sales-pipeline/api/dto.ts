@@ -505,7 +505,10 @@ export type NotificationTypeDto =
   | "lead_untouched_manager"
   | "pool_lead"
   | "lead_no_reply"
-  | "lead_lost_followup";
+  | "lead_lost_followup"
+  | "vacation_pool_lead"
+  | "vacation_pool_released"
+  | "vacation_ended";
 
 export interface NotificationDto {
   id: string;
@@ -527,6 +530,32 @@ export interface NotificationsDto {
 export interface PushConfigDto {
   enabled: boolean;
   publicKey: string;
+}
+
+/** Satışçı tatili (2026-12-10): GET/PUT/DELETE /vacation/me ve yöneticinin /vacations/:userId uçları. */
+export interface VacationStatusDto {
+  userId: string;
+  active: boolean;
+  /** Son gün (YYYY-MM-DD, dahil); null = kapatılana kadar. */
+  endsOn: string | null;
+  startedAt: string | null;
+  setBy: string | null;
+  /** Kişinin açık lead sayısı ("havuza bırak" kutusu). */
+  openLeadCount: number;
+  /** PUT yanıtında: havuza bırakılan lead sayısı. */
+  released?: number;
+}
+
+/** PUT /vacation/me, PUT /vacations/:userId */
+export interface VacationBody {
+  /** YYYY-MM-DD; null ya da boş = kapatana kadar. */
+  endsOn: string | null;
+  releaseOpenLeads?: boolean;
+}
+
+/** GET /vacations: bugün tatilde olanlar (herkese; "tatilde" etiketi). */
+export interface VacationListDto {
+  items: { userId: string; endsOn: string | null; startedAt: string; setBy: string }[];
 }
 
 /** Telefonda sesli acil uyarı (ntfy): oturumdaki kişinin kendi kanalı. */
@@ -559,6 +588,9 @@ export interface TerritoriesDto {
     /** Kullanıcı pasif mi; ekip dizini okunamadıysa null. */
     assignedInactive: boolean | null;
     fallbackInactive: boolean | null;
+    /** Kişi bugün tatilde mi (yeni lead havuza düşer). */
+    assignedOnVacation: boolean;
+    fallbackOnVacation: boolean;
   })[];
   uncovered: { countryCode: string; leadCount: number; poolCount: number }[];
 }

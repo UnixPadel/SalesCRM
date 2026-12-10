@@ -446,7 +446,7 @@
   }
   /* Başlık: yalnız simgeler; marka alt yazısı, kullanıcı adı ve düğme metni gizli. */
   .wordmark span,
-  .usermenu summary > span:not(.avatar),
+  .usermenu summary > span:not(.avatar, .vac-avatar),
   .usermenu summary > .ic,
   .nav-link .lbl {
     display: none;
@@ -823,5 +823,134 @@
 @media (max-width: 768px) {
   .people-page .table-wrap {
     padding: var(--s-3);
+  }
+}
+
+/* ---- Satışçı tatili (2026-12-10) ---- */
+/* Tatil şeridi başlık ile içerik arasında kalıcı durur (içerikle kaymaz). */
+.shell:has(> .vac-strip) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.vac-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  padding: var(--s-2) var(--s-5);
+  background: var(--warn-weak);
+  color: var(--warn-ink);
+  border-block-end: 1px solid var(--warn);
+  font-size: var(--t-sm);
+}
+.vac-strip-text {
+  flex: 1 1 320px;
+}
+.vac-strip-actions {
+  display: flex;
+  gap: var(--s-2);
+}
+.vac-strip .btn-ghost {
+  color: inherit;
+}
+.vac-avatar {
+  position: relative;
+  display: inline-flex;
+}
+.vac-dot {
+  position: absolute;
+  inset-block-end: -2px;
+  inset-inline-end: -4px;
+  display: grid;
+  place-items: center;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 50%;
+  background: var(--warn-weak);
+  color: var(--warn-ink);
+  box-shadow: 0 0 0 2px var(--surface-1);
+}
+.tag-vac {
+  background: var(--warn-weak);
+  color: var(--warn-ink);
+}
+.vac-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.vac-info {
+  display: flex;
+  gap: var(--s-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--s-3);
+  border-radius: var(--r-2);
+  background: var(--info-weak);
+  color: var(--info-ink);
+  font-size: var(--t-sm);
+}
+.vac-info .icon,
+.vac-info svg {
+  flex: none;
+  margin-block-start: 2px;
+}
+.vac-pick {
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--s-2) var(--s-3) var(--s-3);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+.vac-pick legend {
+  padding-inline: var(--s-1);
+  font-weight: 700;
+  font-size: var(--t-sm);
+}
+.vac-opt {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-block-size: var(--hit);
+  cursor: pointer;
+}
+.vac-opt input,
+.vac-release input {
+  inline-size: 20px;
+  block-size: 20px;
+  flex: none;
+}
+.vac-date {
+  padding-inline-start: calc(20px + var(--s-2));
+}
+.vac-date .field {
+  max-inline-size: 240px;
+}
+.vac-release {
+  align-items: flex-start;
+  color: var(--text-1);
+}
+.vac-release > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.modal-foot .vac-end {
+  margin-inline-end: auto;
+  color: var(--bad-ink);
+}
+.owner-away {
+  margin-inline-start: var(--s-1);
+}
+@media (max-width: 560px) {
+  .vac-strip {
+    padding-inline: var(--s-3);
+  }
+  .vac-date {
+    padding-inline-start: 0;
+  }
+  .vac-date .field {
+    max-inline-size: none;
   }
 }

@@ -1,5 +1,6 @@
 // sales-pipeline/application: komutlar ve sorgular. Portları kullanır, uygulamaları enjekte alır.
-export type { Actor, TeamDirectory, UseCaseDeps } from "./types";
+export type { Actor, PoolAlerts, TeamDirectory, UseCaseDeps } from "./types";
+export { Vacations, type StartVacationInput, type StartVacationResult, type VacationStatus } from "./vacation";
 // Faz 7g kod listeleri: diğer modüller (lead-intake) yalnız application'dan içe aktarır (dependency-cruiser).
 export {
   COURT_COUNT_BANDS,
@@ -245,6 +246,7 @@ import { TerritoryAdmin } from "./territories";
 import type { UseCaseDeps } from "./types";
 import { UndoStageChange } from "./undoStageChange";
 import { UpdateLeadFields } from "./updateLeadFields";
+import { Vacations } from "./vacation";
 
 export interface SalesPipeline {
   createLead: CreateLead;
@@ -287,6 +289,8 @@ export interface SalesPipeline {
   deleteLead: DeleteLead;
   restoreLead: RestoreLead;
   deletedLeads: DeletedLeadQueries;
+  /** Satışçı tatili (2026-12-10): kendisi ya da yönetici açar / kapatır; tatildekinin yeni lead'i havuza düşer. */
+  vacations: Vacations;
 }
 
 /** Modülün dışa açık yüzü: api katmanı ve diğer modüller bunu kullanır. */
@@ -327,5 +331,6 @@ export function createSalesPipeline(deps: UseCaseDeps): SalesPipeline {
     deleteLead: new DeleteLead(deps),
     restoreLead: new RestoreLead(deps),
     deletedLeads: new DeletedLeadQueries(deps),
+    vacations: new Vacations(deps),
   };
 }

@@ -10,7 +10,8 @@ import { setDisplayCurrency, useDisplayCurrency } from "../state/currency";
 import { ChoiceMenu } from "./ChoiceMenu";
 import { LangMenu } from "./LangMenu";
 import { WhatsNewDialog, useWhatsNew } from "./WhatsNew";
-import { Avatar, Button, Icon, IconButton } from "./ui";
+import { useVacations } from "../pipeline/vacation";
+import { Avatar, Button, Icon, IconButton, fmtDate } from "./ui";
 
 const THEMES: { key: Theme; icon: string }[] = [
   { key: "auto", icon: "auto" },
@@ -27,7 +28,16 @@ interface Opt {
   go: () => void;
 }
 
-export function Header({ route, onNewLead }: { route: Route; onNewLead: () => void }) {
+export function Header({
+  route,
+  onNewLead,
+  onVacation,
+}: {
+  route: Route;
+  onNewLead: () => void;
+  /** "Tatile çık" penceresi (görüntüleyici ve pazarlamada menü öğesi yok). */
+  onVacation: () => void;
+}) {
   const { user, isAdmin, isViewer, isMarketing, theme, setTheme, logout } = useCrm();
   const { t } = useLang();
   // "Neler yeni": yeni güncelleme notu varsa açılışta bir kez; menüden her zaman. Yalnız yöneticilere yazılan notları
@@ -109,6 +119,7 @@ export function Header({ route, onNewLead }: { route: Route; onNewLead: () => vo
           onTheme={setTheme}
           onLogout={logout}
           onWhatsNew={whatsNew.show}
+          onVacation={isViewer ? undefined : onVacation}
         />
       </div>
       {whatsNew.open && whatsNew.releases && <WhatsNewDialog releases={whatsNew.releases} onClose={whatsNew.close} />}
@@ -126,6 +137,7 @@ function UserMenu({
   onTheme,
   onLogout,
   onWhatsNew,
+  onVacation,
 }: {
   name: string;
   email: string;
@@ -136,8 +148,11 @@ function UserMenu({
   onTheme: (t: Theme) => void;
   onLogout: () => void;
   onWhatsNew: () => void;
+  onVacation?: (() => void) | undefined;
 }) {
   const { t } = useLang();
+  const { mine } = useVacations();
+  const away = mine?.active === true;
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const away = (e: MouseEvent) => {
@@ -159,8 +174,15 @@ function UserMenu({
 
   return (
     <details className="usermenu" ref={ref}>
-      <summary aria-label={t("user.menu", { name })}>
-        <Avatar name={name} size={32} label={false} />
+      <summary aria-label={away ? `${t("user.menu", { name })}, ${t("vacation.tag")}` : t("user.menu", { name })}>
+        <span className="vac-avatar">
+          <Avatar name={name} size={32} label={false} />
+          {away && (
+            <span className="vac-dot" aria-hidden="true">
+              <Icon name="sun" size={12} />
+            </span>
+          )}
+        </span>
         <span>{name}</span>
         <Icon name="chevron" size={14} />
       </summary>
@@ -173,9 +195,31 @@ function UserMenu({
             ) : (
               isViewer && <span className="tag tag-neutral">{t("role.viewer")}</span>
             )}
+            {away && <span className="tag tag-vac">{t("vacation.tag")}</span>}
           </b>
           <span>{email}</span>
         </div>
+        {onVacation && (
+          <button
+            className="menu-item"
+            onClick={() => {
+              if (ref.current) ref.current.open = false;
+              onVacation();
+            }}
+          >
+            <Icon name="sun" />{" "}
+            {away ? (
+              <>
+                {t("vacation.menu.edit")}{" "}
+                <span className="muted">
+                  {mine?.endsOn ? t("vacation.until", { date: fmtDate(mine.endsOn) }) : t("vacation.untilOff")}
+                </span>
+              </>
+            ) : (
+              t("vacation.menu.start")
+            )}
+          </button>
+        )}
         <button className="menu-item" onClick={() => onTheme(next.key)}>
           <Icon name={cur.icon} /> {t("theme.label", { name: t(`theme.${cur.key}`) })}{" "}
           <span className="muted">{t("theme.next", { name: t(`theme.${next.key}`) })}</span>

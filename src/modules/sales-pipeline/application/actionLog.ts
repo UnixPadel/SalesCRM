@@ -40,6 +40,10 @@ export const ACTION_TYPES = [
   "organization.archived",
   "organization.unarchived",
   "person.merged",
+  // satışçı tatili (2026-12-10)
+  "vacation.started",
+  "vacation.updated",
+  "vacation.ended",
   // yönetim paneli
   "territory.updated",
   "territory.deleted",
@@ -84,6 +88,7 @@ export const TARGET_TYPES = [
   "sync",
   "session",
   "request",
+  "user",
 ] as const;
 export type TargetType = (typeof TARGET_TYPES)[number];
 export const isTargetType = (v: unknown): v is TargetType => (TARGET_TYPES as readonly unknown[]).includes(v);

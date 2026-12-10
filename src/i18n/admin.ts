@@ -336,6 +336,27 @@ export const ADMIN_DICT = {
     "{user} {lead} ülkesinin bölge kuralını sildi.",
     "{user} deleted the territory rule for {lead}.",
   ],
+  "logs.a.vacation.started.self": ["{user} tatile çıktı ({when}).", "{user} went on vacation ({when})."],
+  "logs.a.vacation.started.self.released": [
+    "{user} tatile çıktı ({when}) ve {n} açık lead'ini ortak havuza bıraktı.",
+    "{user} went on vacation ({when}) and released open leads to the shared pool ({n}).",
+  ],
+  "logs.a.vacation.started": [
+    "{user}, {who} adlı satışçıyı tatile aldı ({when}).",
+    "{user} put {who} on vacation ({when}).",
+  ],
+  "logs.a.vacation.started.released": [
+    "{user}, {who} adlı satışçıyı tatile aldı ({when}) ve {n} açık lead'ini ortak havuza bıraktı.",
+    "{user} put {who} on vacation ({when}) and released their open leads to the shared pool ({n}).",
+  ],
+  "logs.a.vacation.updated.self": ["{user} tatilini değiştirdi ({when}).", "{user} changed their vacation ({when})."],
+  "logs.a.vacation.updated": [
+    "{user}, {who} adlı satışçının tatilini değiştirdi ({when}).",
+    "{user} changed {who}'s vacation ({when}).",
+  ],
+  "logs.a.vacation.ended.self": ["{user} tatilini bitirdi.", "{user} ended their vacation."],
+  "logs.a.vacation.ended": ["{user}, {who} adlı satışçının tatilini bitirdi.", "{user} ended {who}'s vacation."],
+  "logs.a.vacation.expired": ["{user} için tatilin süresi doldu.", "{user}'s vacation period ended."],
   "logs.a.territory.applied_to_pool": [
     "{user} bölge kurallarını ortak havuzdaki lead'lere uyguladı.",
     "{user} applied the territory rules to the shared pool.",

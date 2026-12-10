@@ -33,6 +33,42 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-10",
+    date: "2026-12-10",
+    items: {
+      tr: [
+        {
+          title: "Tatile çıkın, leadler beklemesin",
+          text: "Sağ üstteki adınıza tıklayıp Tatile çık'ı seçin; tarih verin ya da kendiniz kapatana kadar açık bırakın.",
+        },
+        {
+          title: "Ortak havuzdan lead üstlenin",
+          text: "Tatildeki arkadaşınıza gelen lead ortak havuza düşer ve size bildirim gelir; Üstlen'e ilk basan leadin sahibi olur.",
+        },
+      ],
+      en: [
+        {
+          title: "Go on vacation, leads keep moving",
+          text: "Click your name at the top right and choose Go on vacation; set a date or keep it until you turn it off.",
+        },
+        {
+          title: "Take leads from the shared pool",
+          text: "A lead meant for a colleague on vacation goes to the shared pool and you are notified; whoever presses Take first owns it.",
+        },
+      ],
+      ar: [
+        {
+          title: "اخرج في إجازة دون تأخير العملاء",
+          text: "اضغط اسمك أعلى اليمين واختر الخروج في إجازة؛ حدّد تاريخًا أو اتركها حتى توقفها بنفسك.",
+        },
+        {
+          title: "استلم العملاء من المجموعة المشتركة",
+          text: "العميل المحتمل لزميل في إجازة يذهب إلى المجموعة المشتركة وتصلك رسالة؛ من يضغط استلام أولًا يصبح مسؤوله.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-07-2",
     date: "2026-12-07",
     items: {

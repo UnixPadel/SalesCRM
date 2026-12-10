@@ -212,6 +212,17 @@ export const AR_ADMIN: Record<keyof typeof ADMIN_DICT, string> = {
   "logs.a.organization.archived": "أرشف {user} مؤسسة.",
   "logs.a.organization.unarchived": "أخرج {user} مؤسسة من الأرشيف.",
   "logs.a.person.merged": "دمج {user} سجلّي شخصين.",
+  "logs.a.vacation.started.self": "خرج {user} في إجازة ({when}).",
+  "logs.a.vacation.started.self.released":
+    "خرج {user} في إجازة ({when}) وترك عملاءه المحتملين المفتوحين في المجموعة المشتركة ({n}).",
+  "logs.a.vacation.started": "وضع {user} المندوب {who} في إجازة ({when}).",
+  "logs.a.vacation.started.released":
+    "وضع {user} المندوب {who} في إجازة ({when}) وترك عملاءه المحتملين المفتوحين في المجموعة المشتركة ({n}).",
+  "logs.a.vacation.updated.self": "غيّر {user} إجازته ({when}).",
+  "logs.a.vacation.updated": "غيّر {user} إجازة {who} ({when}).",
+  "logs.a.vacation.ended.self": "أنهى {user} إجازته.",
+  "logs.a.vacation.ended": "أنهى {user} إجازة {who}.",
+  "logs.a.vacation.expired": "انتهت مدة إجازة {user}.",
   "logs.a.territory.updated": "غيّر {user} قاعدة المنطقة للبلد {lead} (المسؤول: {to}).",
   "logs.a.territory.deleted": "حذف {user} قاعدة المنطقة للبلد {lead}.",
   "logs.a.territory.applied_to_pool": "طبّق {user} قواعد المناطق على العملاء المحتملين في المجموعة المشتركة.",

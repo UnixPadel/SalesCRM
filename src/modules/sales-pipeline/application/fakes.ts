@@ -34,6 +34,8 @@ import type {
   TerritoryRule,
   TerritoryRuleSource,
   UnitOfWork,
+  Vacation,
+  VacationRepository,
 } from "../domain";
 import type { UseCaseDeps } from "./types";
 
@@ -67,6 +69,8 @@ export interface MemoryState {
   lostReasons: string[];
   /** Ürün listesi. */
   catalog: CatalogProduct[];
+  /** Satışçı tatilleri (2026-12-10). */
+  vacations: Vacation[];
   /** Test: bu aşama kodunda olay eklemesi veritabanı hatasıyla patlar (transaction testi). */
   poisonStage?: StageCode;
 }
@@ -87,6 +91,7 @@ export const emptyState = (): MemoryState => ({
   territories: [],
   lostReasons: ["price_too_high", "competitor", "no_response", "unqualified", "not_interested"],
   catalog: TEST_CATALOG.map((p) => ({ ...p })),
+  vacations: [],
 });
 
 /** Testlerin ürün listesi (gerçek listeden birkaç ürün; 41 kullanımdan kalkmış). */
@@ -194,6 +199,13 @@ function reposFor(s: MemoryState): Repositories {
       if (!l) throw new Error("lead yok");
       l.assignedUserId = userId;
       l.updatedAt = updatedAt;
+    },
+    async claimFromPool(id, userId, updatedAt) {
+      const l = s.leads.find((x) => x.id === id);
+      if (!l || l.assignedUserId !== null) return false;
+      l.assignedUserId = userId;
+      l.updatedAt = updatedAt;
+      return true;
     },
     async movePerson(fromPersonId, toPersonId, updatedAt) {
       const mine = s.leads.filter((l) => l.personId === fromPersonId);
@@ -675,6 +687,31 @@ function reposFor(s: MemoryState): Repositories {
       for (const p of s.catalog) p.sortOrder = pos.get(p.id) ?? order.length + p.id;
     },
   };
+  const active = (v: Vacation, today: string) => v.endsOn === null || v.endsOn >= today;
+  const vacations: VacationRepository = {
+    get: async (userId) => {
+      const v = s.vacations.find((x) => x.userId === userId);
+      return v ? { ...v } : undefined;
+    },
+    list: async () => s.vacations.map((v) => ({ ...v })),
+    activeUserIds: async (today) => new Set(s.vacations.filter((v) => active(v, today)).map((v) => v.userId)),
+    upsert: async (v) => {
+      const i = s.vacations.findIndex((x) => x.userId === v.userId);
+      if (i >= 0) s.vacations[i] = { ...v };
+      else s.vacations.push({ ...v });
+    },
+    remove: async (userId) => {
+      const i = s.vacations.findIndex((x) => x.userId === userId);
+      if (i < 0) return false;
+      s.vacations.splice(i, 1);
+      return true;
+    },
+    removeExpired: async (today) => {
+      const gone = s.vacations.filter((v) => !active(v, today));
+      s.vacations = s.vacations.filter((v) => active(v, today));
+      return gone.map((v) => ({ ...v }));
+    },
+  };
   return {
     leads,
     persons,
@@ -687,6 +724,7 @@ function reposFor(s: MemoryState): Repositories {
     territories,
     lostReasons,
     products,
+    vacations,
   };
 }
 

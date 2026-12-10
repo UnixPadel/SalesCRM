@@ -30,6 +30,9 @@ export type ActionTypeDto =
   | "organization.archived"
   | "organization.unarchived"
   | "person.merged"
+  | "vacation.started"
+  | "vacation.updated"
+  | "vacation.ended"
   | "territory.updated"
   | "territory.deleted"
   | "territory.applied_to_pool"
@@ -66,7 +69,8 @@ export type TargetTypeDto =
   | "checkpoint"
   | "sync"
   | "session"
-  | "request";
+  | "request"
+  | "user";
 
 /** ok · denied (yetki yok) · rejected (geçersiz istek) · error (sunucu hatası). */
 export type ActionResultDto = "ok" | "denied" | "rejected" | "error";

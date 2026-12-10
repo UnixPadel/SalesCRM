@@ -44,6 +44,8 @@ export function registerAdminRoutes(r: Router, deps: AdminRouteDeps): void {
         poolCount: x.poolCount,
         assignedInactive: x.assignedInactive,
         fallbackInactive: x.fallbackInactive,
+        assignedOnVacation: x.assignedOnVacation,
+        fallbackOnVacation: x.fallbackOnVacation,
       })),
       uncovered: result.value.uncovered,
     };

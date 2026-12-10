@@ -24,6 +24,8 @@ import type {
   TeamReportDto,
   SearchDto,
   TodayDto,
+  VacationListDto,
+  VacationStatusDto,
 } from "./dto";
 
 let app: SalesPipelineApp;
@@ -892,5 +894,81 @@ describe("telefonda sesli uyarı (ntfy, 2026-12-01)", () => {
       assignedUserId: "rep-1",
     });
     expect(ntfySent.sent).toEqual([]);
+  });
+});
+
+describe("satışçı tatili (2026-12-10)", () => {
+  it("kendi tatilini açar, değiştirir, bitirir; başkasınınkini yalnız yönetici; görüntüleyici yazamaz", async () => {
+    expect((await call(null, "GET", "/api/pipeline/vacation/me")).status).toBe(401);
+    const off = await call<VacationStatusDto>("rep1", "GET", "/api/pipeline/vacation/me");
+    expect(off.body).toMatchObject({ userId: "rep-1", active: false, endsOn: null });
+
+    const past = await call<ApiErrorDto>("rep1", "PUT", "/api/pipeline/vacation/me", { endsOn: "2000-01-01" });
+    expect(past.status).toBe(422);
+    expect(past.body.code).toBe("vacation.date_past");
+    expect((await call<ApiErrorDto>("rep1", "PUT", "/api/pipeline/vacation/me", { endsOn: "dün" })).body.code).toBe(
+      "vacation.invalid_date",
+    );
+
+    const on = await call<VacationStatusDto>("rep1", "PUT", "/api/pipeline/vacation/me", { endsOn: null });
+    expect(on.status).toBe(200);
+    expect(on.body).toMatchObject({ userId: "rep-1", active: true, endsOn: null, setBy: "rep-1", released: 0 });
+
+    expect((await call<ApiErrorDto>("rep1", "PUT", "/api/pipeline/vacations/rep-2", { endsOn: null })).status).toBe(
+      403,
+    );
+    expect((await call("viewer", "PUT", "/api/pipeline/vacation/me", { endsOn: null })).status).toBe(403);
+    const byAdmin = await call<VacationStatusDto>("admin", "PUT", "/api/pipeline/vacations/rep-2", { endsOn: null });
+    expect(byAdmin.body).toMatchObject({ userId: "rep-2", active: true, setBy: "admin" });
+
+    // Herkes "tatilde" etiketini görür.
+    const list = await call<VacationListDto>("viewer", "GET", "/api/pipeline/vacations");
+    expect(list.body.items.map((v) => v.userId).sort()).toEqual(["rep-1", "rep-2"]);
+
+    expect((await call<VacationStatusDto>("admin", "DELETE", "/api/pipeline/vacations/rep-2")).body.active).toBe(false);
+    expect((await call<VacationStatusDto>("rep1", "DELETE", "/api/pipeline/vacation/me")).body.active).toBe(false);
+    expect((await call<VacationListDto>("rep1", "GET", "/api/pipeline/vacations")).body.items).toEqual([]);
+  });
+
+  it("açık lead'leri havuza bırakır; aynı anda üstlenen ikinci kişi ilkinin üstüne yazamaz", async () => {
+    const mine = await call<{ lead: LeadDto }>("rep1", "POST", "/api/pipeline/leads", {
+      fullName: "Tatil Lead",
+      email: "tatil-lead@example.com",
+      country: "TR",
+    });
+    expect(mine.body.lead.assignedUserId).toBe("rep-1");
+    const before = await call<VacationStatusDto>("rep1", "GET", "/api/pipeline/vacation/me");
+    expect(before.body.openLeadCount).toBeGreaterThan(0);
+
+    const away = await call<VacationStatusDto>("rep1", "PUT", "/api/pipeline/vacation/me", {
+      endsOn: null,
+      releaseOpenLeads: true,
+    });
+    expect(away.body.released).toBe(before.body.openLeadCount);
+    expect(away.body.openLeadCount).toBe(0);
+    const id = mine.body.lead.id;
+    expect((await call<LeadDetailDto>("rep2", "GET", `/api/pipeline/leads/${id}`)).body.lead.assignedUserId).toBeNull();
+
+    const [a, b] = await Promise.all([
+      call<LeadDto>("rep2", "POST", `/api/pipeline/leads/${id}/assign`, { toUserId: "rep-2" }),
+      call<LeadDto>("rep1", "POST", `/api/pipeline/leads/${id}/assign`, { toUserId: "rep-1" }),
+    ]);
+    // İkinci istek ister koşullu güncellemede ister ilk okumada dursun, "az önce üstlenildi" (409) alır.
+    expect([a.status, b.status].sort()).toEqual([200, 409]);
+    expect([a.body, b.body].map((x) => (x as unknown as ApiErrorDto).code)).toContain("assign.already_taken");
+    const winner = a.status === 200 ? "rep-2" : "rep-1";
+    const owner = (await call<LeadDetailDto>("admin", "GET", `/api/pipeline/leads/${id}`)).body.lead.assignedUserId;
+    expect(owner).toBe(winner);
+
+    await call("rep1", "DELETE", "/api/pipeline/vacation/me");
+  });
+
+  it("süresi dolan tatil zamanlı işte silinir", async () => {
+    await app.db.query(
+      "INSERT INTO user_vacations (user_id, ends_on, started_at, set_by, updated_at) VALUES ($1, $2::date, now(), $1, now())",
+      ["rep-9", "2000-01-02"],
+    );
+    expect(await app.pipeline.vacations.expire()).toBe(1);
+    expect(await app.db.query("SELECT 1 FROM user_vacations WHERE user_id = 'rep-9'")).toEqual([]);
   });
 });

@@ -28,6 +28,7 @@ import { useBoard, useErrorText, useNow, useReference, useTeamNames } from "./ho
 import { forwardStages } from "./list/cellEdit";
 import { splitStageName } from "./stageName";
 import { useStageMove } from "./useStageMove";
+import { useAwayLabel } from "./vacation";
 
 type StageDto = ReferenceDto["stages"][number];
 
@@ -49,6 +50,7 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
   // Sağ üstteki görünüm para birimi değişince toplamlar ve kartlar yeniden çizilir.
   useDisplayCurrency();
   const { team, nameOf } = useTeamNames();
+  const awayLabel = useAwayLabel();
   const now = useNow(30_000);
   const errText = useErrorText();
 
@@ -251,7 +253,7 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
       <div className="kb-foot">
         <span className="kb-owner">
           {l.assignedUserId ? (
-            nameOf(l.assignedUserId)
+            awayLabel(l.assignedUserId, nameOf(l.assignedUserId))
           ) : (
             <>
               {t("common.pool")}
@@ -328,7 +330,7 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
             <option value="pool">{t("common.pool")}</option>
             {team.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.name}
+                {awayLabel(m.id, m.name)}
               </option>
             ))}
           </select>

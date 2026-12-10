@@ -16,6 +16,7 @@ import { DEFAULT_EUR_RATES, QUALIFICATION_QUESTIONS, isStageCode, type EurRates 
 import { readLostReasons, readStageDefinitions } from "../infrastructure";
 import { registerActionLogRoutes } from "./actionLogRoutes";
 import { registerNtfyRoutes, registerPushRoutes } from "./pushRoutes";
+import { registerVacationRoutes } from "./vacationRoutes";
 import { registerAdminRoutes } from "./adminRoutes";
 import { attachmentRules, registerAttachmentRoutes } from "./attachmentRoutes";
 import { campaignRedaction } from "./campaignVisibility";
@@ -121,6 +122,7 @@ export function createSalesPipelineRouter(deps: RouterDeps): Router {
   if (deps.actionLog) registerActionLogRoutes(r, { actionLog: deps.actionLog, actor, sendError });
   if (deps.push) registerPushRoutes(r, { push: deps.push, actor, sendError });
   if (deps.ntfy) registerNtfyRoutes(r, { ntfy: deps.ntfy, actor, sendError });
+  registerVacationRoutes(r, { pipeline, actor, sendError });
 
   r.get("/reference", async (req, res) => {
     if (!actor(req, res, false)) return;
@@ -523,6 +525,8 @@ const STATUS: Record<string, number> = {
   "lead.duplicate": 409,
   "lead.duplicate_closed": 409,
   "assign.forbidden": 403,
+  "assign.already_taken": 409,
+  "vacation.forbidden": 403,
   "undo.not_owner": 403,
   "attachment.not_owner": 403,
   "logs.forbidden": 403,

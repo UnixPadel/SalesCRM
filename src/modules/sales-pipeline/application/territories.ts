@@ -8,6 +8,7 @@
  */
 import { RuleError, err, ok, type Result } from "../../shared/kernel";
 import {
+  calendarDay,
   isTerminal,
   parseTerritoryRule,
   planNonSalesReassignment,
@@ -25,6 +26,9 @@ export interface TerritoryRow {
   /** Kullanıcı pasif mi; dizin okunamadıysa null. */
   assignedInactive: boolean | null;
   fallbackInactive: boolean | null;
+  /** Kişi bugün tatilde mi (2026-12-10): sahibi tatildeyse yeni lead havuza düşer. */
+  assignedOnVacation: boolean;
+  fallbackOnVacation: boolean;
 }
 
 export interface TerritoryOverview {
@@ -68,8 +72,13 @@ export class TerritoryAdmin {
     const allowed = requireAdmin(actor, "territory");
     if (!allowed.ok) return allowed;
     const inactive = await this.inactive();
+    const today = calendarDay(this.deps.clock.now(), this.deps.timeZone);
     return this.deps.uow.run(async (repos) => {
-      const [rules, leads] = await Promise.all([repos.territories.all(), repos.leads.list({ includeTest: false })]);
+      const [rules, leads, onVacation] = await Promise.all([
+        repos.territories.all(),
+        repos.leads.list({ includeTest: false }),
+        repos.vacations.activeUserIds(today),
+      ]);
       const byCountry = new Map<string, { leadCount: number; poolCount: number }>();
       for (const l of leads) {
         if (!l.country) continue;
@@ -87,6 +96,8 @@ export class TerritoryAdmin {
             assignedInactive: inactive ? inactive.has(rule.assignedUserId) : null,
             fallbackInactive:
               rule.fallbackUserId === null ? false : inactive ? inactive.has(rule.fallbackUserId) : null,
+            assignedOnVacation: onVacation.has(rule.assignedUserId),
+            fallbackOnVacation: rule.fallbackUserId !== null && onVacation.has(rule.fallbackUserId),
           }))
           .sort((a, b) => a.rule.countryCode.localeCompare(b.rule.countryCode)),
         uncovered: [...byCountry]
@@ -127,9 +138,14 @@ export class TerritoryAdmin {
     const allowed = requireAdmin(input.actor, "territory");
     if (!allowed.ok) return allowed;
     const inactive = (await this.inactive()) ?? new Set<string>();
+    const today = calendarDay(this.deps.clock.now(), this.deps.timeZone);
     const result = await this.deps.uow.run(async (repos): Promise<PoolApplyResult> => {
-      const [rules, leads] = await Promise.all([repos.territories.all(), repos.leads.list({ owner: null })]);
-      const plan = planPoolAssignment(leads, rules, inactive);
+      const [rules, leads, onVacation] = await Promise.all([
+        repos.territories.all(),
+        repos.leads.list({ owner: null }),
+        repos.vacations.activeUserIds(today),
+      ]);
+      const plan = planPoolAssignment(leads, rules, inactive, onVacation);
       const counts = new Map<string, number>();
       const now = this.deps.clock.now();
       for (const p of plan) {

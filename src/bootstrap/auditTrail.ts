@@ -141,6 +141,23 @@ export const AUDIT_ROUTES: readonly Route[] = [
   { method: "POST", pattern: "/pipeline/ntfy/regenerate", action: "request.other", skip: true },
   { method: "DELETE", pattern: "/pipeline/ntfy", action: "request.other", skip: true },
   { method: "POST", pattern: "/pipeline/ntfy/test", action: "request.other", skip: true },
+  // ---- satışçı tatili (use-case aynı transaction'da yazar) ----
+  { method: "PUT", pattern: "/pipeline/vacation/me", action: "vacation.started", domain: true },
+  { method: "DELETE", pattern: "/pipeline/vacation/me", action: "vacation.ended", domain: true },
+  {
+    method: "PUT",
+    pattern: "/pipeline/vacations/:userId",
+    action: "vacation.started",
+    domain: true,
+    target: (p) => ({ type: "user", id: p["userId"], label: p["userId"] }),
+  },
+  {
+    method: "DELETE",
+    pattern: "/pipeline/vacations/:userId",
+    action: "vacation.ended",
+    domain: true,
+    target: (p) => ({ type: "user", id: p["userId"], label: p["userId"] }),
+  },
   // ---- yönetim paneli ----
   {
     method: "PUT",

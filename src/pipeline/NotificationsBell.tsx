@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../components/ui";
 import { useLang } from "../i18n";
 import type { NotificationDto, NotificationsDto } from "../modules/sales-pipeline/api/dto";
-import { navigate } from "../router";
+import { navigate, setHashParams } from "../router";
 import { useCrm } from "../state/CrmContext";
 import { pipelineApi } from "./api";
 import { useSince, useTeamNames } from "./hooks";
@@ -104,6 +104,8 @@ export function NotificationsBell() {
       pipelineApi.markRead(n.id).catch(() => reload());
     }
     if (n.leadId) navigate("lead", undefined, n.leadId);
+    // Tatil yüzünden havuza bırakılan lead'ler (2026-12-10): ortak havuz süzgeciyle liste.
+    else if (n.type === "vacation_pool_released") setHashParams("list", new URLSearchParams({ owner: "pool" }));
   };
 
   const markAll = () => {
@@ -121,7 +123,13 @@ export function NotificationsBell() {
       n.type === "lead_no_reply"
         ? `notif.lead_no_reply.${n.body["contacted"] === true ? "contacted" : "none"}.${n.body["unit"] === "d" ? "d" : "h"}`
         : `notif.${n.type}`;
-    const out = t(key, { name: String(n.body["leadName"] ?? ""), hours: String(n.body["hours"] ?? "") });
+    const forId = n.body["forUserId"] ? String(n.body["forUserId"]) : "";
+    const out = t(key, {
+      name: String(n.body["leadName"] ?? ""),
+      hours: String(n.body["hours"] ?? ""),
+      user: forId ? nameOf(forId) : String(n.body["forName"] ?? ""),
+      n: Number(n.body["count"] ?? 0),
+    });
     return out === key ? n.title : out;
   };
 

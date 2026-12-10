@@ -23,6 +23,9 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     pool_lead: "Havuza yeni lead düştü: {name}",
     lead_no_reply: "Lead'e {hours} saattir dönmediniz: {name}",
     lead_lost_followup: "{name} {hours} gün önce kaybedildi, yeniden iletişime geçin",
+    vacation_pool_lead: "Ortak havuzda yeni lead, üstlenebilirsin: {name}",
+    vacation_pool_released: "{user} tatile çıktı: {count} lead ortak havuzda",
+    vacation_ended: "Tatilin bitti; yeni lead'ler yine sana geliyor",
   },
   en: {
     lead_assigned: "New lead assigned: {name}",
@@ -38,6 +41,9 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     pool_lead: "New lead in the shared pool: {name}",
     lead_no_reply: "You have not responded to the lead for {hours} h: {name}",
     lead_lost_followup: "{name} was lost {hours} days ago, contact them again",
+    vacation_pool_lead: "New lead in the shared pool, you can take it: {name}",
+    vacation_pool_released: "{user} is on vacation: {count} leads in the shared pool",
+    vacation_ended: "Your vacation has ended; new leads come to you again",
   },
   ar: {
     lead_assigned: "عميل محتمل جديد مُسند إليك: {name}",
@@ -53,6 +59,9 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     pool_lead: "عميل محتمل جديد في المجموعة المشتركة: {name}",
     lead_no_reply: "لم تتواصل مع العميل المحتمل منذ {hours} ساعة: {name}",
     lead_lost_followup: "خُسر {name} منذ {hours} يوم، تواصل معه مرة أخرى",
+    vacation_pool_lead: "عميل محتمل جديد في المجموعة المشتركة، يمكنك تولّيه: {name}",
+    vacation_pool_released: "{user} في إجازة: {count} عملاء محتملين في المجموعة المشتركة",
+    vacation_ended: "انتهت إجازتك؛ العملاء المحتملون الجدد يصلونك مجددًا",
   },
 };
 
@@ -121,7 +130,11 @@ export function pushText(
   const b = parse(n.body);
   const template = n.type === "lead_no_reply" ? NO_REPLY[lang][noReplyVariant(b)] : TEXT[lang][n.type];
   const title = template
-    ? template.replace("{name}", text(b["leadName"]) || "—").replace("{hours}", text(b["hours"]))
+    ? template
+        .replace("{name}", text(b["leadName"]) || "—")
+        .replace("{hours}", text(b["hours"]))
+        .replace("{user}", text(b["forName"]) || "—")
+        .replace("{count}", text(b["count"]))
     : n.title;
   const body = [text(b["subject"]), text(b["company"]), text(b["country"])].filter(Boolean).join(" · ");
   return { title, body };

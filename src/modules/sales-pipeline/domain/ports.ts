@@ -11,6 +11,7 @@ import type { LeadFields } from "./opportunity";
 import type { Organization, OrganizationFields, OrganizationType } from "./organization";
 import type { CatalogImportPlan, CatalogProduct, CatalogRow } from "./products";
 import type { StageCode } from "./stage";
+import type { Vacation } from "./vacation";
 
 /** Portlar (Genel plan kural 2): uygulamalar infrastructure katmanında, testler sahte uygulamayla. */
 
@@ -66,6 +67,11 @@ export interface LeadRepository {
   insert(lead: Lead): Promise<void>;
   updateStage(id: string, stage: StageCode, updatedAt: Date): Promise<void>;
   updateAssignee(id: string, userId: string | null, updatedAt: Date): Promise<void>;
+  /**
+   * Havuzdan üstlenme (2026-12-10): yalnız lead hâlâ havuzdaysa sahibini yazar. Aynı anda iki kişi üstlenirse ilki
+   * alır, ikincisi false döner (satır kilidi; sonra okunan sahip ikinciye söylenir).
+   */
+  claimFromPool(id: string, userId: string, updatedAt: Date): Promise<boolean>;
   /** Fırsat ve serbest metin alanları (Faz 6b); yalnız verilen anahtarlar değişir. */
   updateFields(id: string, fields: Partial<LeadFields>, updatedAt: Date): Promise<void>;
   /** Kimlik alanları (Faz 6d): ad, normalize e-posta, E.164 telefon; kişi kaydı uygulama katmanında ayrıca güncellenir. */
@@ -169,6 +175,20 @@ export interface TerritoryRuleSource {
   upsert(rule: TerritoryRule, updatedAt: Date): Promise<void>;
   /** Kural vardıysa true. */
   remove(countryCode: string): Promise<boolean>;
+}
+
+/** Satışçı tatilleri (migration 0034); kişi başına en çok bir satır. */
+export interface VacationRepository {
+  get(userId: string): Promise<Vacation | undefined>;
+  /** Bütün kayıtlar (süresi dolmuş olanlar dahil; süzme `isVacationActive` ile). */
+  list(): Promise<Vacation[]>;
+  /** Bugün (dahil) tatilde olan kullanıcılar. */
+  activeUserIds(today: string): Promise<ReadonlySet<string>>;
+  upsert(v: Vacation): Promise<void>;
+  /** Satır vardıysa true. */
+  remove(userId: string): Promise<boolean>;
+  /** Bitiş günü `today`den önce olan kayıtları siler ve döndürür (süre dolumu). */
+  removeExpired(today: string): Promise<Vacation[]>;
 }
 
 export interface LostReasonSource {
@@ -326,6 +346,7 @@ export interface Repositories {
   territories: TerritoryRuleSource;
   lostReasons: LostReasonSource;
   products: ProductCatalogRepository;
+  vacations: VacationRepository;
 }
 
 /** Tek transaction: fn içindeki tüm yazmalar birlikte ya da hiç. */

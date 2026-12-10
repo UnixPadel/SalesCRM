@@ -30,6 +30,7 @@ import {
   warningText,
 } from "../contact/trackingView";
 import { ageTone, useErrorText, useNow, useReference, useTeamNames } from "../hooks";
+import { useAwayLabel } from "../vacation";
 import { CellEditors, type CellEditorsApi } from "./CellEditors";
 import { ColumnFilterPopover } from "./ColumnFilterPopover";
 import { ExcelImportDialog } from "./ExcelImportDialog";
@@ -106,6 +107,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
   const { user, isAdmin, isViewer, toast } = useCrm();
   const { ref, stageName } = useReference();
   const { team, nameOf } = useTeamNames();
+  const awayLabel = useAwayLabel();
   const errText = useErrorText();
   const now = useNow(60_000);
   // Telefonda tablo yerine kart listesi; hücre düzenleme tablet ve masaüstünde kalır.
@@ -354,7 +356,16 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
   };
   // Olumlu durum Üzerinde çalışılıyor'a taşır, İlgisiz Kaybedildi penceresiyle kaydedilir: akış CellEditors'ta.
   const setStatus = (l: LeadListDto, v: string) => editors.current?.setStatus(l, v || null);
-  const take = (l: LeadListDto) => saveLead(l, () => pipelineApi.assign(l.id, { toUserId: user!.id }), t("lead.taken"));
+  const take = async (l: LeadListDto) => {
+    try {
+      afterEdit(l.id, await pipelineApi.assign(l.id, { toUserId: user!.id }));
+      toast(t("lead.taken"));
+    } catch (e) {
+      toast(errText(e), { bad: true });
+      // Başkası az önce üstlendi: eski satır listeden kalksın.
+      if ((e as { code?: string }).code === "assign.already_taken") load();
+    }
+  };
   const runAction = (a: Exclude<CellAction, { kind: "pick" }>, l: LeadListDto) =>
     a.kind === "log"
       ? editors.current?.log({ leadId: l.id, leadName: l.fullName, ...a.preset })
@@ -535,7 +546,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
         const owner = nameOf(l.assignedUserId);
         return pick(
           l.assignedUserId ? (
-            owner
+            awayLabel(l.assignedUserId, owner)
           ) : (
             // Excel sorumlusu satır içinde yazılmaz (sütunu uzatıyordu, 2026-11-19); ipucunda ve kendi sütununda.
             <span className="ll-pool" title={xo ? t("list.excelOwnerHint", { name: xo }) : undefined}>
@@ -551,7 +562,10 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
           owner,
           () =>
             withCurrent(
-              [{ value: "", label: t("common.pool") }, ...team.map((m) => ({ value: m.id, label: m.name }))],
+              [
+                { value: "", label: t("common.pool") },
+                ...team.map((m) => ({ value: m.id, label: awayLabel(m.id, m.name) })),
+              ],
               l.assignedUserId ?? "",
               owner,
             ),
@@ -767,6 +781,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
           aria-label={t("list.search")}
         />
         <div className="chips" role="group" aria-label={t("list.quick")}>
+          {chip("owner", "pool", t("common.pool"), "users")}
           {chip("contact", "never", t("list.quick.never"), "warn")}
           {chip("hot", "1", t("hot.short"), "flame")}
           {chip("rotting", "1", t("activity.rotting"), "clock")}

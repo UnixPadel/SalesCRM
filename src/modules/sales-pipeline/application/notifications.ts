@@ -10,8 +10,15 @@
  * Her yeni bildirim, kişinin abone tarayıcılarına Web Push olarak da gider (`push.ts`).
  */
 import type { Clock, IdGenerator, Logger } from "../../shared/kernel";
-import { isHotLead, type DomainEvent, type DomainEventPublisher, type Lead, type UnitOfWork } from "../domain";
-import type { Actor } from "./types";
+import {
+  calendarDay,
+  isHotLead,
+  type DomainEvent,
+  type DomainEventPublisher,
+  type Lead,
+  type UnitOfWork,
+} from "../domain";
+import type { Actor, PoolAlerts } from "./types";
 
 export const NOTIFICATION_TYPES = [
   "lead_assigned",
@@ -27,6 +34,10 @@ export const NOTIFICATION_TYPES = [
   "pool_lead",
   "lead_no_reply",
   "lead_lost_followup",
+  // Satışçı tatili (2026-12-10): ekip "havuzda yeni lead" alır; tatilci "tatilin bitti".
+  "vacation_pool_lead",
+  "vacation_pool_released",
+  "vacation_ended",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -67,6 +78,8 @@ export interface NotificationStore {
   hasRecent(userId: string, leadId: string, types: readonly NotificationType[], since: Date): Promise<boolean>;
   /** Kişinin bu lead için bu türdeki `keepId` dışındaki bildirimlerini siler (zincirde yenisi eskisinin yerine geçer). */
   deleteOthers(userId: string, leadId: string, type: NotificationType, keepId: string): Promise<number>;
+  /** Bu lead için bu türdeki, `exceptUserId` dışındaki herkesin bildirimini siler (havuz lead'i üstlenildi). */
+  deleteForLead(leadId: string, type: NotificationType, exceptUserId: string): Promise<number>;
 }
 
 export interface EmailMessage {
@@ -155,12 +168,18 @@ export interface LeadNotifierDeps {
   logger: Logger;
   /** Bağlantı kökü (https://crm…); boşsa e-postada bağlantı yerine lead kimliği yazılır. */
   publicBaseUrl: string;
+  /**
+   * Aktif satış ekibi (2026-12-10): tatil yüzünden havuza düşen lead'i bunlar duyar (tatildekiler ve işlemi yapan
+   * hariç). Verilmezse ekip uyarısı gitmez.
+   */
+  salesTeam?: (() => Promise<readonly string[]>) | undefined;
+  timeZone?: string | undefined;
 }
 
 export const leadLink = (baseUrl: string, leadId: string): string =>
   baseUrl ? `${baseUrl}/#/lead/${leadId}` : `#/lead/${leadId}`;
 
-export class LeadNotifier implements DomainEventPublisher {
+export class LeadNotifier implements DomainEventPublisher, PoolAlerts {
   private readonly delivery: NotificationDelivery;
 
   constructor(private readonly deps: LeadNotifierDeps) {
@@ -171,8 +190,16 @@ export class LeadNotifier implements DomainEventPublisher {
     // Yeni lead'in ilk ataması `LeadCreated` ile bildirilir; aynı partideki `LeadAssigned` ikinci bildirim açmaz.
     const created = new Set(events.filter((e) => e.type === "LeadCreated").map((e) => e.leadId));
     for (const e of events) {
+      // Havuzdan üstlenildi: ekipteki öbür kişilerin "havuzda yeni lead" bildirimi kalkar (tıklayınca boş sayfa yok).
+      if (e.type === "LeadAssigned" && e.from === null && e.to) {
+        const to = e.to;
+        await this.guard(e.leadId, to, () => this.deps.notifications.deleteForLead(e.leadId, "vacation_pool_lead", to));
+      }
       // Kişinin kendi yaptığı işlem (kendi açtığı lead, havuzdan üstlenme) için bildirim gitmez.
-      if (e.type === "LeadCreated" && e.assignedUserId && e.assignedUserId !== e.actorUserId) {
+      if (e.type === "LeadCreated" && e.pooledForUserId && !e.assignedUserId) {
+        const forUserId = e.pooledForUserId;
+        await this.guard(e.leadId, forUserId, () => this.poolLead(e.leadId, forUserId, e.actorUserId));
+      } else if (e.type === "LeadCreated" && e.assignedUserId && e.assignedUserId !== e.actorUserId) {
         const userId = e.assignedUserId;
         await this.guard(e.leadId, userId, async () => {
           const lead = await this.notify(e.leadId, userId, "lead_assigned");
@@ -191,8 +218,89 @@ export class LeadNotifier implements DomainEventPublisher {
     }
   }
 
-  private guard(leadId: string, userId: string, fn: () => Promise<unknown>): Promise<unknown> {
+  private guard(leadId: string | null, userId: string, fn: () => Promise<unknown>): Promise<unknown> {
     return fn().catch((error: unknown) => this.deps.logger.error("bildirim yazılamadı", { leadId, userId, error }));
+  }
+
+  /**
+   * Tatil yüzünden havuza düşenleri duyacak kişiler: aktif satış ekibi, bugün tatilde olanlar ve işlemi yapan hariç.
+   * Ekip dizini verilmediyse boş (uyarı gitmez).
+   */
+  private async poolAudience(exclude: readonly (string | null)[]): Promise<string[]> {
+    const team = (await this.deps.salesTeam?.()) ?? [];
+    if (!team.length) return [];
+    const today = calendarDay(this.deps.clock.now(), this.deps.timeZone);
+    const away = await this.deps.uow.run((repos) => repos.vacations.activeUserIds(today));
+    return [...new Set(team)].filter((id) => !away.has(id) && !exclude.includes(id));
+  }
+
+  private async userName(userId: string): Promise<string> {
+    return (await this.deps.users.findById(userId).catch(() => undefined))?.name ?? "";
+  }
+
+  /** Tatildekinin yeni lead'i havuza düştü: ekipteki herkese zil + push ("üstlenebilirsin"). */
+  private async poolLead(leadId: string, forUserId: string, actorUserId: string | null): Promise<void> {
+    const { uow, clock, ids } = this.deps;
+    const audience = await this.poolAudience([forUserId, actorUserId]);
+    if (!audience.length) return;
+    const lead = await uow.run((repos) => repos.leads.findById(leadId));
+    if (!lead || lead.assignedUserId !== null) return;
+    const forName = await this.userName(forUserId);
+    const now = clock.now();
+    const written: Notification[] = [];
+    for (const userId of audience) {
+      const n: Notification = {
+        id: ids.next(),
+        userId,
+        type: "vacation_pool_lead",
+        leadId: lead.id,
+        title: `Ortak havuzda yeni lead: ${lead.fullName}`,
+        body: JSON.stringify({ ...bodyOf(lead), forUserId, forName }),
+        createdAt: now,
+        readAt: null,
+      };
+      if (await this.delivery.record(n)) written.push(n);
+    }
+    await this.delivery.pushAll(written);
+  }
+
+  /** PoolAlerts: tatile çıkanın açık lead'leri havuza bırakıldı; ekibe kişi başına tek özet. */
+  async leadsReleased(input: { forUserId: string; leadIds: readonly string[]; actorUserId: string }): Promise<void> {
+    if (!input.leadIds.length) return;
+    const audience = await this.poolAudience([input.forUserId, input.actorUserId]);
+    if (!audience.length) return;
+    const forName = await this.userName(input.forUserId);
+    const now = this.deps.clock.now();
+    const count = input.leadIds.length;
+    const written: Notification[] = [];
+    for (const userId of audience) {
+      const n: Notification = {
+        id: this.deps.ids.next(),
+        userId,
+        type: "vacation_pool_released",
+        leadId: null,
+        title: `${forName || "Bir satışçı"} tatile çıktı: ${count} lead ortak havuzda`,
+        body: JSON.stringify({ forUserId: input.forUserId, forName, count }),
+        createdAt: now,
+        readAt: null,
+      };
+      if (await this.delivery.record(n)) written.push(n);
+    }
+    await this.delivery.pushAll(written);
+  }
+
+  /** PoolAlerts: tatilin süresi doldu; kişiye zil + push. */
+  async vacationEnded(userId: string): Promise<void> {
+    await this.delivery.deliver({
+      id: this.deps.ids.next(),
+      userId,
+      type: "vacation_ended",
+      leadId: null,
+      title: "Tatilin bitti; yeni lead'ler yine sana geliyor",
+      body: JSON.stringify({}),
+      createdAt: this.deps.clock.now(),
+      readAt: null,
+    });
   }
 
   private async notify(
@@ -321,6 +429,11 @@ export class InMemoryNotificationStore implements NotificationStore {
     this.rows = this.rows.filter(
       (r) => !(r.userId === userId && r.leadId === leadId && r.type === type && r.id !== keepId),
     );
+    return before - this.rows.length;
+  }
+  async deleteForLead(leadId: string, type: NotificationType, exceptUserId: string) {
+    const before = this.rows.length;
+    this.rows = this.rows.filter((r) => !(r.leadId === leadId && r.type === type && r.userId !== exceptUserId));
     return before - this.rows.length;
   }
   async markAllRead(userId: string, now: Date) {

@@ -319,7 +319,11 @@ app.use((_req, res, next) => {
 /* ---- satış pipeline'ı ve gelen lead akışı (src/modules) ----
  * Webhook'lar ve web formu ucu oturumsuzdur ve imza için ham gövde ister: genel JSON ayrıştırıcıdan
  * ÖNCE bağlanır. İnternete yalnız /webhooks/* ve /forms/* açılır (ADR-0005). */
-const salesPipeline = await bootSalesPipeline({ users: userDirectory(), team });
+/* Aktif satış ekibi (2026-12-10): tatildekinin lead'i havuza düşünce bunlar haber alır. Kullanıcı tablosu yoksa sabit
+   liste (yerel geliştirme); tablo var ama okunamıyorsa boş (uyarı gitmez). */
+const salesTeam = async () =>
+  authDbEnabled() ? ((await team.activeSalesUserIds()) ?? []) : USERS.filter((u) => !u.local).map((u) => u.emails[0]);
+const salesPipeline = await bootSalesPipeline({ users: userDirectory(), team, salesTeam });
 const leadIntake = bootLeadIntake(salesPipeline);
 app.use("/webhooks", leadIntake.webhooks);
 app.use("/forms", leadIntake.forms);
@@ -365,6 +369,14 @@ const notifyJobs =
             everyMs: salesPipeline.config.notify.sweepMinutes * MINUTE,
             runAtStart: true,
             run: async () => void (await notificationSweeps.run()),
+          },
+          {
+            // Süresi dolan tatiller (2026-12-10): kayıt silinir, kişiye "tatilin bitti" bildirimi. Atama buna bağlı
+            // değildir (bitiş günü okuma anında hesaplanır).
+            name: "vacation-expiry",
+            everyMs: 60 * MINUTE,
+            runAtStart: true,
+            run: async () => void (await salesPipeline.pipeline.vacations.expire()),
           },
         ],
         salesPipeline.logger,

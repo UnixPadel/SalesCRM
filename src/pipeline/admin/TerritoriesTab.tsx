@@ -11,6 +11,7 @@ import { useCrm } from "../../state/CrmContext";
 import { useErrorText, useTeamNames } from "../hooks";
 import { adminApi } from "./adminApi";
 import { ConfirmDialog, LoadError, SectionHead, useLoad, useAdminCanWrite, Write } from "./bits";
+import { VacationsCard } from "./VacationsCard";
 
 /**
  * Bölgeler sekmesi (Faz 7b): ülke → sorumlu / yedek kuralları. Sorumlu ya da yedek seçimi satırda hemen kaydedilir.
@@ -169,6 +170,7 @@ export function TerritoriesTab() {
 
   return (
     <div className="adm-stack">
+      <VacationsCard onChanged={() => void reload()} />
       <SectionHead title={t("terr.title")} help={t("terr.help")}>
         <Write>
           <Button
@@ -232,6 +234,11 @@ export function TerritoriesTab() {
                           {t("terr.inactive")}
                         </StatusTag>
                       )}
+                      {r.assignedOnVacation && (
+                        <StatusTag tone="warn" icon="sun">
+                          {t("vacation.tagPool")}
+                        </StatusTag>
+                      )}
                     </div>
                   </td>
                   <td>
@@ -255,6 +262,11 @@ export function TerritoriesTab() {
                       {r.fallbackInactive && (
                         <StatusTag tone="warn" icon="warn">
                           {t("terr.inactive")}
+                        </StatusTag>
+                      )}
+                      {r.fallbackOnVacation && (
+                        <StatusTag tone="warn" icon="sun">
+                          {t("vacation.tag")}
                         </StatusTag>
                       )}
                     </div>

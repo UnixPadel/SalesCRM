@@ -15,6 +15,7 @@ import {
   pgStageEventRepository,
   pgTerritoryRuleSource,
 } from "./repositories";
+import { pgVacationRepository } from "./vacationRepository";
 
 export function repositoriesFor(q: Queryable, ids: IdGenerator): Repositories {
   return {
@@ -30,6 +31,7 @@ export function repositoriesFor(q: Queryable, ids: IdGenerator): Repositories {
     territories: pgTerritoryRuleSource(q),
     lostReasons: pgLostReasonSource(q),
     products: pgProductCatalogRepository(q),
+    vacations: pgVacationRepository(q),
   };
 }
 

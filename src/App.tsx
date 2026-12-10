@@ -18,6 +18,8 @@ import {
   whenIdle,
 } from "./pages/lazyPages";
 import { NewLeadDialog } from "./pipeline/NewLeadDialog";
+import { VacationDialog } from "./pipeline/VacationDialog";
+import { VacationStrip } from "./pipeline/VacationStrip";
 import { homeRoute, parseHash, ROUTES, type Route } from "./router";
 import { useCrm } from "./state/CrmContext";
 
@@ -42,6 +44,9 @@ export default function App() {
   const { t } = useLang();
   const [{ route, q, id, params }, setLoc] = useState(parseHash);
   const [newLead, setNewLead] = useState(false);
+  const [vacation, setVacation] = useState(false);
+  /** Tatilde açık lead'ler havuza bırakılınca açık sayfa yeniden yüklensin. */
+  const [pageRev, setPageRev] = useState(0);
   const [leadName, setLeadName] = useState<string | null>(null);
   const [moved, setMoved] = useState(false);
 
@@ -105,9 +110,10 @@ export default function App() {
       <div className="sr-only" role="status">
         {moved ? pageName : ""}
       </div>
-      <Header route={route} onNewLead={() => setNewLead(true)} />
+      <Header route={route} onNewLead={() => setNewLead(true)} onVacation={() => setVacation(true)} />
+      <VacationStrip onEdit={() => setVacation(true)} />
       <main className="page" id="main" tabIndex={-1}>
-        <PageBoundary key={route}>
+        <PageBoundary key={`${route}:${pageRev}`}>
           <Suspense
             fallback={
               <div className="pl-page" aria-busy="true">
@@ -142,6 +148,12 @@ export default function App() {
       </main>
 
       {newLead && <NewLeadDialog onClose={() => setNewLead(false)} />}
+      {vacation && (
+        <VacationDialog
+          onClose={() => setVacation(false)}
+          onDone={(released) => released > 0 && setPageRev((n) => n + 1)}
+        />
+      )}
 
       <Toasts />
     </div>

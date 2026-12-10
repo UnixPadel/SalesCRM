@@ -121,6 +121,11 @@ export interface BootOptions {
   email?: EmailSender;
   /** Testler: sahte ntfy göndericisi (gerçek ntfy sunucusuna istek gitmesin). Verilmezse HTTP. */
   ntfyTransport?: NtfyTransport;
+  /**
+   * Aktif satış ekibi (2026-12-10): tatildekinin lead'i havuza düşünce bunlar haber alır. Sunucu kullanıcı tablosundan
+   * (yoksa sabit listeden) verir; verilmezse ekip uyarısı gitmez.
+   */
+  salesTeam?: () => Promise<readonly string[]>;
 }
 
 export async function bootSalesPipeline(opts: BootOptions = {}): Promise<SalesPipelineApp> {
@@ -205,6 +210,7 @@ export async function bootSalesPipeline(opts: BootOptions = {}): Promise<SalesPi
     ids: uuidGenerator,
     logger: notifyLogger,
     publicBaseUrl: config.publicBaseUrl,
+    salesTeam: opts.salesTeam,
   });
   const notifications = new NotificationQueries(notificationStore, systemClock);
   // Yeni bildirim kuralının ilk çalıştığı an (eski kayıtlar için bildirim yağmasın): ayarlar tablosunda saklanır.
@@ -276,6 +282,7 @@ export async function bootSalesPipeline(opts: BootOptions = {}): Promise<SalesPi
       noReplyHours: config.notify.noReplyHours,
       lostFollowUpHours: config.notify.lostFollowUpHours,
     },
+    poolAlerts: notifier,
   });
   const router = createSalesPipelineRouter({
     pipeline,
