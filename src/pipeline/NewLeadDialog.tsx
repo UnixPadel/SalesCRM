@@ -74,7 +74,8 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
   const [files, setFiles] = useState<File[]>([]);
   const [fileTried, setFileTried] = useState(false);
   const fileBtn = useRef<HTMLButtonElement>(null);
-  const evidence = evidenceRule(isLost ? null : touch.type, "NEW", stageTarget);
+  // Yönetici dosya ve Kaybedildi notundan muaf (2026-12-11); neden herkese zorunlu.
+  const evidence = evidenceRule(isLost ? null : touch.type, "NEW", stageTarget, isAdmin);
   const set =
     (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
       // Kimlik değişince eski mükerrer uyarısı geçersiz (test kutusu da eşleşmeyi değiştirir).
@@ -102,7 +103,7 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
     if (!f.fullName.trim()) return setErr({ field: "fullName", text: t("err.lead.name_required") });
     if (!f.email.trim() && !f.phone.trim()) return setErr({ field: "email", text: t("new.contactErr") });
     if (isLost && !lostReason) return setErr({ field: "lostReason", text: t("dialog.lost.reasonErr") });
-    if (isLost && !lost.note.trim()) return setErr({ field: "lostNote", text: t("dialog.lost.noteErr") });
+    if (isLost && !isAdmin && !lost.note.trim()) return setErr({ field: "lostNote", text: t("dialog.lost.noteErr") });
     setFileTried(true);
     if (evidence.required && !files.length) return fileBtn.current?.focus();
     setBusy(true);
@@ -260,7 +261,7 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
                     rows={2}
                     maxLength={500}
                     value={lost.note}
-                    aria-required="true"
+                    aria-required={!isAdmin}
                     placeholder={t("dialog.lost.notePh")}
                     onChange={(e) => setLost((x) => ({ ...x, note: e.target.value }))}
                   />

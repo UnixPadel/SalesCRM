@@ -100,13 +100,13 @@ export class SetCustomerStatus {
           leadId: input.leadId,
           target,
           actor: input.actor,
-          requireContact: true,
+          requireContact: !input.actor.isAdmin,
           contact: input.contact ?? null,
           ...(target === "LOST"
             ? {
                 lostReasonCode: excelLost ? (lostReason ?? null) : (input.lost?.reasonCode ?? null),
                 lostNote: excelLost ? EXCEL_LOST_NOTE : (input.lost?.note ?? null),
-                requireLostNote: true,
+                requireLostNote: !input.actor.isAdmin,
                 noPlatformEvents: excelLost,
               }
             : {}),

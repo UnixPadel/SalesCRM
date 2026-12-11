@@ -24,7 +24,7 @@ type StatusLead = Pick<LeadDto, "id" | "currentStage" | "customerStatus"> & {
  */
 export function useStatusChange(ref: ReferenceDto | null, onSaved: (lead: LeadDto) => void) {
   const { t, lang } = useLang();
-  const { toast } = useCrm();
+  const { toast, isAdmin } = useCrm();
   const errText = useErrorText();
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState<{ lead: StatusLead; status: string | null } | null>(null);
@@ -99,20 +99,21 @@ export function useStatusChange(ref: ReferenceDto | null, onSaved: (lead: LeadDt
       if ((lead.customerStatus ?? null) === status) return;
       const target = ref ? statusStage(ref.contactRules, status, lead.currentStage) : null;
       // Liste ve detay temas özetini taşır; taşımayan çağrıda kararı sunucu verir (`stage.contact_required`).
-      if (target === "LOST" || (target && lead.contact?.count === 0)) {
+      // Yönetici aşama kapısından muaftır (2026-12-11).
+      if (target === "LOST" || (target && !isAdmin && lead.contact?.count === 0)) {
         openAsk(lead, status);
         return;
       }
       void save(lead, status);
     },
-    [ref, save, openAsk],
+    [ref, save, openAsk, isAdmin],
   );
 
   let dialog: ReactNode = null;
   if (ask && ref) {
     const target = statusStage(ref.contactRules, ask.status, ask.lead.currentStage);
     const lost = target === "LOST";
-    const evidence = evidenceRule(lost ? null : contact.type, ask.lead.currentStage, target);
+    const evidence = evidenceRule(lost ? null : contact.type, ask.lead.currentStage, target, isAdmin);
     const picker = (
       <FilePicker
         files={files}
@@ -130,6 +131,7 @@ export function useStatusChange(ref: ReferenceDto | null, onSaved: (lead: LeadDt
       <LostDialog
         reasons={ref.lostReasons}
         initialReason={ask.status ? ref.contactRules.statusLostReasons[ask.status] : undefined}
+        noteOptional={isAdmin}
         saving={busy}
         extra={picker}
         onCancel={() => setAsk(null)}

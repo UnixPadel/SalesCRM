@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Icon } from "../../components/ui";
 import { useLang } from "../../i18n";
 import type { ActivityOutcomeDto, ActivityTypeDto } from "../../modules/sales-pipeline/api/dto";
+import { useCrm } from "../../state/CrmContext";
 
 type Kind = "whatsapp" | "email" | "call";
 
@@ -10,6 +11,7 @@ type Kind = "whatsapp" | "email" | "call";
  * [U-I6]). Bildirim değildir, kaybolmaz. E-posta tek dokunuşla kaydedilir (Excel'de ✔ koymak gibi). WhatsApp ve
  * telefonun ilk kaydında ekran görüntüsü zorunludur (2026-12-03); bu yüzden "Evet, kaydet…" ve "Açmadı, kaydet…"
  * doğrudan kaydetmez: kanal ve sonuç seçili İletişim kaydet penceresini açar, odak ekran görüntüsü kutusundadır.
+ * Yönetici ekran görüntüsünden muaftır (2026-12-11): onda bu düğmeler e-posta gibi tek dokunuşla kaydeder.
  */
 export function ContactLinks({
   phone,
@@ -29,6 +31,7 @@ export function ContactLinks({
   compact?: boolean;
 }) {
   const { t } = useLang();
+  const { isAdmin } = useCrm();
   const [bar, setBar] = useState<Kind | null>(null);
   const [busy, setBusy] = useState(false);
   const pick = (k: Kind) => canLog && setBar(k);
@@ -45,6 +48,9 @@ export function ContactLinks({
     setBar(null);
     onDetails(type, outcome, focus);
   };
+  /** Satışçıda dosya kutusu odaklı pencere; yöneticide doğrudan kayıt. */
+  const fileOrQuick = (type: ActivityTypeDto, outcome: ActivityOutcomeDto) =>
+    isAdmin ? void run(type, outcome) : open(type, outcome, "file");
   const wa = phone ? `https://wa.me/${phone.replace(/\D/g, "")}` : null;
 
   return (
@@ -94,7 +100,7 @@ export function ContactLinks({
           {bar === "call" ? (
             <>
               <span>{t("contact.quick.call")}</span>
-              <Button size="sm" onClick={() => open("call", "awaiting_reply", "file")}>
+              <Button size="sm" loading={busy} onClick={() => fileOrQuick("call", "awaiting_reply")}>
                 {t("contact.quick.noAnswer")}
               </Button>
               <Button size="sm" variant="pri" onClick={() => open("call", "reply_received")}>
@@ -105,8 +111,13 @@ export function ContactLinks({
             <>
               <span>{bar === "whatsapp" ? t("contact.quick.wa") : t("contact.quick.email")}</span>
               {bar === "whatsapp" ? (
-                <Button size="sm" variant="pri" onClick={() => open("whatsapp", "awaiting_reply", "file")}>
-                  {t("contact.quick.yesFile")}
+                <Button
+                  size="sm"
+                  variant="pri"
+                  loading={busy}
+                  onClick={() => fileOrQuick("whatsapp", "awaiting_reply")}
+                >
+                  {t(isAdmin ? "contact.quick.yes" : "contact.quick.yesFile")}
                 </Button>
               ) : (
                 <>

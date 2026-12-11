@@ -150,8 +150,8 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
       return;
     }
     // Faz 7g (§5.1): lead NEW → CONTACTED bırakılınca "İletişim kaydet" açılır (aşama satırı önerili). Her kullanıcı ve
-    // her lead için açılır; "Yalnız aşamayı taşı" kısa yolu yoktur (2026-11-19).
-    if (lead.currentStage === "NEW" && target === "CONTACTED") {
+    // her lead için açılır; "Yalnız aşamayı taşı" kısa yolu yoktur (2026-11-19). Yönetici muaf (2026-12-11): doğrudan taşır.
+    if (!isAdmin && lead.currentStage === "NEW" && target === "CONTACTED") {
       contact.openDialog({
         leadId: lead.id,
         leadName: lead.fullName,

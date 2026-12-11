@@ -348,6 +348,7 @@ export function WonDialog({
 export function LostDialog({
   reasons,
   initialReason,
+  noteOptional = false,
   saving,
   extra,
   onTry,
@@ -357,6 +358,8 @@ export function LostDialog({
   reasons: ReferenceDto["lostReasons"];
   /** Seçili gelecek neden ("İlgisiz" durumundan açılınca); listede yoksa hiçbiri seçili gelmez. */
   initialReason?: string | undefined;
+  /** Yönetici (2026-12-11): açıklama isteğe bağlıdır; neden yine zorunludur. */
+  noteOptional?: boolean;
   saving: boolean;
   /** Pencerenin altına eklenen bölüm (dosya ekleme). */
   extra?: ReactNode;
@@ -370,7 +373,7 @@ export function LostDialog({
   const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
   const err = tried && !code ? t("dialog.lost.reasonErr") : "";
-  const noteErr = tried && !note.trim() ? t("dialog.lost.noteErr") : "";
+  const noteErr = tried && !noteOptional && !note.trim() ? t("dialog.lost.noteErr") : "";
   return (
     <Modal title={t("dialog.lost.title")} onClose={onCancel}>
       <p className="lede">{t("dialog.lost.lede")}</p>
@@ -393,7 +396,7 @@ export function LostDialog({
           rows={3}
           maxLength={500}
           value={note}
-          aria-required="true"
+          aria-required={!noteOptional}
           placeholder={t("dialog.lost.notePh")}
           onChange={(e) => setNote(e.target.value)}
         />
@@ -407,7 +410,8 @@ export function LostDialog({
           onClick={() => {
             onTry?.();
             setTried(true);
-            if (code && note.trim()) onConfirm({ target: "LOST", lostReasonCode: code, lostNote: note.trim() });
+            if (code && (noteOptional || note.trim()))
+              onConfirm({ target: "LOST", lostReasonCode: code, lostNote: note.trim() });
           }}
         >
           {t("dialog.lost.confirm")}

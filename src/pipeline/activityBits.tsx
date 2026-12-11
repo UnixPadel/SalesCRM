@@ -176,7 +176,7 @@ export function AddActivityForm({
   followUp?: FollowUpDto | null | undefined;
 }) {
   const { t } = useLang();
-  const { toast } = useCrm();
+  const { toast, isAdmin } = useCrm();
   const errText = useErrorText();
   const [open, setOpen] = useState(startOpen);
   const [type, setType] = useState<ActivityTypeDto>("call");
@@ -199,7 +199,8 @@ export function AddActivityForm({
     e.preventDefault();
     const dueAt = new Date(due);
     if (Number.isNaN(dueAt.getTime())) return setErr(t("err.activity.due_required"));
-    if (followUp && !notes.trim()) return setNoteErr(t("err.activity.note_required"));
+    // Yönetici muaf (2026-12-11).
+    if (followUp && !isAdmin && !notes.trim()) return setNoteErr(t("err.activity.note_required"));
     setSaving(true);
     setErr("");
     setNoteErr("");
@@ -266,7 +267,7 @@ export function AddActivityForm({
               }}
               rows={2}
               maxLength={4000}
-              aria-required="true"
+              aria-required={!isAdmin}
               placeholder={t("followUp.notePh")}
             />
           </Field>

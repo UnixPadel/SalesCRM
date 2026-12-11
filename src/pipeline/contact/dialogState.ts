@@ -266,14 +266,16 @@ const channelPurpose = (type: ActivityTypeDto): string =>
  * lead'den çıkıyor (İletişim kuruldu ya da onu atlayarak Üzerinde çalışılıyor, Sıcak lead, Kazanıldı), kanal WhatsApp ya
  * da telefon. Kaybedildi'ye geçişte istenmez. `type` null: pencere temas kaydetmiyor (aşama penceresi, kanal sorulmadı).
  * İpucu zorunluysa kanalın; değilse aşama ilerliyorsa o aşamanın, yoksa kanalın metnidir.
+ * Yönetici (`admin`, 2026-12-11) muaftır: kutu görünür, dosya isteğe bağlıdır.
  */
 export function evidenceRule(
   type: ActivityTypeDto | null,
   from: StageCodeDto,
   target: StageCodeDto | null,
+  admin = false,
 ): { required: boolean; purposeKey: string } {
   const firstContact = from === "NEW" && target !== null && target !== "NEW" && target !== "LOST";
-  const required = firstContact && type !== null && FILE_REQUIRED_CHANNELS.includes(type);
+  const required = !admin && firstContact && type !== null && FILE_REQUIRED_CHANNELS.includes(type);
   const byStage = isLaterStage(target) && !required;
   return {
     required,
@@ -284,6 +286,8 @@ export function evidenceRule(
 /**
  * Kaydet pasifken altında yazılan gerekçeler (çeviri anahtarları). `fileCount` seçilen dosya sayısıdır; dosya
  * `evidenceRule`'a göre gerekiyorsa ve yoksa "contact.needFile" eklenir. Verilmezse dosya denetlenmez.
+ * Yönetici (`admin`, 2026-12-11) dosya, "Dönüş alındı mı?" cevabı ve Kaybedildi notundan muaftır; tutar ve kayıp
+ * nedeni herkese zorunludur. Cevapsız soru "hayır" gibi sayılır: aşama satırı uygulanmaz.
  */
 export function saveBlockers(
   s: DialogState,
@@ -291,22 +295,27 @@ export function saveBlockers(
   rules: ContactRules,
   nowMs: number,
   fileCount?: number,
+  admin = false,
 ): string[] {
   const out: string[] = [];
   const target = effectiveTarget(s, form, rules);
   // Görüşme notu isteğe bağlıdır (2026-11-25; 2026-11-19'dan beri zorunluydu).
-  if (fileCount !== undefined && fileCount < 1 && evidenceRule(s.type, form.lead.currentStage, target).required) {
+  if (
+    fileCount !== undefined &&
+    fileCount < 1 &&
+    evidenceRule(s.type, form.lead.currentStage, target, admin).required
+  ) {
     out.push("contact.needFile");
   }
   // "Dönüş alındı mı?" cevapsız bırakılamaz (durum aşamayı belirlediyse soru görünmez).
-  if (isReplyQuestion(stageLineView(s, form, rules)) && s.stageChecked === null) {
+  if (!admin && isReplyQuestion(stageLineView(s, form, rules)) && s.stageChecked === null) {
     out.push("contact.needReplyAnswer");
   }
   if (target === "WON" && !amountOk(s.amount)) out.push("contact.needAmount");
   // Teklif tutarı isteğe bağlıdır; ama yazıldıysa okunamayan tutar sessizce düşmesin.
   if (target === "PROPOSAL" && s.amount.trim() && !amountOk(s.amount)) out.push("contact.badAmount");
   if (target === "LOST" && !s.lostReason) out.push("contact.needReason");
-  if (target === "LOST" && !s.lostNote.trim()) out.push("contact.needLostNote");
+  if (!admin && target === "LOST" && !s.lostNote.trim()) out.push("contact.needLostNote");
   if (s.occurredAt && new Date(s.occurredAt).getTime() > nowMs + rules.futureToleranceMinutes * 60_000) {
     out.push("contact.futureTime");
   }

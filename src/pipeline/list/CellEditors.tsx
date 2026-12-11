@@ -50,7 +50,7 @@ export const CellEditors = forwardRef<CellEditorsApi, { onChanged: OnChanged }>(
   { onChanged },
   apiRef,
 ) {
-  const { toast } = useCrm();
+  const { toast, isAdmin } = useCrm();
   const { ref } = useReference();
   const errText = useErrorText();
   const contact = useLogContact(onChanged);
@@ -81,8 +81,8 @@ export const CellEditors = forwardRef<CellEditorsApi, { onChanged: OnChanged }>(
       quick,
       form: openForm,
       moveStage: (lead, target) => {
-        // Panodaki kural: lead "İletişim kuruldu"ya geçerken iletişim penceresi açılır.
-        if (lead.currentStage === "NEW" && target === "CONTACTED") {
+        // Panodaki kural: lead "İletişim kuruldu"ya geçerken iletişim penceresi açılır. Yönetici muaf (2026-12-11).
+        if (!isAdmin && lead.currentStage === "NEW" && target === "CONTACTED") {
           openDialog({
             leadId: lead.id,
             leadName: lead.fullName,
@@ -94,7 +94,7 @@ export const CellEditors = forwardRef<CellEditorsApi, { onChanged: OnChanged }>(
       },
       setStatus: status.change,
     }),
-    [openDialog, quick, openForm, move, status.change],
+    [openDialog, quick, openForm, move, status.change, isAdmin],
   );
 
   return (

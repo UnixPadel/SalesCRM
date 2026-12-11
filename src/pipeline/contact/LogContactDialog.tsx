@@ -58,7 +58,7 @@ export function LogContactDialog({
   onSaved: (r: LogContactResultDto) => void;
 }) {
   const { t, lang } = useLang();
-  const { toast } = useCrm();
+  const { toast, isAdmin } = useCrm();
   const { ref, stageName, reasonName } = useReference();
   const errText = useErrorText();
   // Görüşme notuna eklenecek dosyalar; temas kaydedilince o görüşmeye bağlanarak yüklenir.
@@ -132,8 +132,9 @@ export function LogContactDialog({
     const line = stageLineView(s, form, rules);
     const target = effectiveTarget(s, form, rules);
     const blocked = nextBlocked(s, form, rules);
-    const blockers = saveBlockers(s, form, rules, nowMs, files.length);
-    const evidence = evidenceRule(s.type, form.lead.currentStage, target);
+    // Yönetici dosya, dönüş sorusu ve Kaybedildi notundan muaf (2026-12-11).
+    const blockers = saveBlockers(s, form, rules, nowMs, files.length, isAdmin);
+    const evidence = evidenceRule(s.type, form.lead.currentStage, target, isAdmin);
     const statusVisible = showsStatus(form, s, rules);
     const typeLabel = (x: ActivityTypeDto) => t(`activity.type.${x}`);
     const nextText =
@@ -385,8 +386,11 @@ export function LogContactDialog({
               </p>
             ) : isReplyQuestion(line) ? (
               <fieldset className={"qa cd-reply" + (blockers.includes("contact.needReplyAnswer") ? " has-error" : "")}>
-                <legend>{t("contact.replyAsk")} *</legend>
-                <div className="seg" role="radiogroup" aria-required="true">
+                <legend>
+                  {t("contact.replyAsk")}
+                  {isAdmin ? "" : " *"}
+                </legend>
+                <div className="seg" role="radiogroup" aria-required={!isAdmin}>
                   {[false, true].map((v) => (
                     <label key={String(v)} className={"seg-opt" + (s.stageChecked === v ? " on" : "")}>
                       <input
@@ -463,7 +467,7 @@ export function LogContactDialog({
                   rows={2}
                   maxLength={500}
                   value={s.lostNote}
-                  aria-required="true"
+                  aria-required={!isAdmin}
                   placeholder={t("dialog.lost.notePh")}
                   onChange={(e) => up({ lostNote: e.target.value })}
                 />
@@ -506,7 +510,7 @@ export function LogContactDialog({
 
   const save = async () => {
     if (!form || !rules || !s) return;
-    if (saveBlockers(s, form, rules, nowMs, files.length).length) return;
+    if (saveBlockers(s, form, rules, nowMs, files.length, isAdmin).length) return;
     setSaving(true);
     setSaveError(null);
     try {
@@ -524,7 +528,7 @@ export function LogContactDialog({
     }
   };
   const ready = !!(form && rules && s);
-  const blocked = ready && saveBlockers(s!, form!, rules!, nowMs, files.length).length > 0;
+  const blocked = ready && saveBlockers(s!, form!, rules!, nowMs, files.length, isAdmin).length > 0;
 
   return (
     <Modal

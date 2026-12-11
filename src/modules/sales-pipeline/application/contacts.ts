@@ -247,8 +247,8 @@ export class LogContact {
         value: stage.value ?? null,
         lostReasonCode: stage.lostReasonCode ?? null,
         lostNote: stage.lostNote ?? null,
-        // "Temas kaydet" arayüz isteğidir: Kaybedildi açıklaması zorunlu (A4).
-        requireLostNote: true,
+        // "Temas kaydet" arayüz isteğidir: Kaybedildi açıklaması satışçıya zorunlu (A4); yönetici muaf (2026-12-11).
+        requireLostNote: !input.actor.isAdmin,
       });
       if (!changed.ok) return changed;
       changeId = changed.value.changeId;

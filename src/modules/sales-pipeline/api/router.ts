@@ -322,14 +322,14 @@ export function createSalesPipelineRouter(deps: RouterDeps): Router {
         value: b.value ?? null,
         lostReasonCode: b.lostReasonCode ?? null,
         lostNote: typeof b.lostNote === "string" ? b.lostNote : null,
-        // Arayüzden gelen Kaybedildi geçişinde kısa açıklama zorunludur (A4).
-        requireLostNote: true,
+        // Arayüzden gelen Kaybedildi geçişinde kısa açıklama satışçıya zorunludur (A4); yönetici muaf (2026-12-11).
+        requireLostNote: !a.isAdmin,
         qualificationAnswers: b.qualificationAnswers ?? null,
         qualificationDetails: b.qualificationDetails ?? null,
         // Üzerinde çalışılıyor (2026-12-01, ADR-0017): üç soru ve bütçe / yer / kurulum ayrıntıları isteğe bağlıdır;
         // verildiyse doğrulanır.
         // Aşama kapısı: temas kaydı olmayan lead temas gerektiren aşamaya kanal ve tarihle geçer.
-        requireContact: true,
+        requireContact: !a.isAdmin,
         contact: stageContact(b.contact),
       }),
     );

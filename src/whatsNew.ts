@@ -33,6 +33,31 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-11",
+    date: "2026-12-11",
+    audience: "managers",
+    items: {
+      tr: [
+        {
+          title: "Yöneticiye zorunlu alan yok",
+          text: "Yönetici ekran görüntüsü, kanal ve saat, Kaybedildi notu, takip notu ve dönüş sorusu girmeden kaydeder; kayıp nedeni ve tutar yine gerekir.",
+        },
+      ],
+      en: [
+        {
+          title: "No mandatory fields for admins",
+          text: "Admins save without a screenshot, channel and time, Lost note, follow-up note or reply question; lost reason and amount are still required.",
+        },
+      ],
+      ar: [
+        {
+          title: "لا حقول إلزامية للمدير",
+          text: "يحفظ المدير دون لقطة شاشة أو قناة ووقت أو ملاحظة الخسارة أو ملاحظة المتابعة أو سؤال الرد؛ سبب الخسارة والمبلغ ما زالا مطلوبين.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-10-2",
     date: "2026-12-10",
     audience: "managers",

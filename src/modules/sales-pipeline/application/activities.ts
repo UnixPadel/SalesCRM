@@ -43,7 +43,8 @@ export class AddActivity {
   async execute(input: AddActivityInput): Promise<Result<Activity, RuleError>> {
     const draft = validateActivity(input);
     if (!draft.ok) return draft;
-    if (input.replacesFollowUp && !draft.value.notes) {
+    // Yönetici muaf (2026-12-11).
+    if (input.replacesFollowUp && !input.actor.isAdmin && !draft.value.notes) {
       return err(new RuleError("activity.note_required", "Takip tarihini değiştirmek için not yazın.", {}));
     }
     const { uow, clock, ids } = this.deps;

@@ -43,7 +43,7 @@ export function useStageMove(
   opts: StageMoveOptions = {},
 ) {
   const { t, lang } = useLang();
-  const { toast } = useCrm();
+  const { toast, isAdmin } = useCrm();
   const errText = useErrorText();
   // `needContact`: lead'in temas kaydı yok ve hedef aşama temas gerektiriyor (aşama kapısı); pencere kanal ve tarih sorar.
   const [pending, setPending] = useState<{ lead: LeadDto; target: StageCodeDto; needContact: boolean } | null>(null);
@@ -100,8 +100,9 @@ export function useStageMove(
     (lead: LeadDto, target: StageCodeDto) => {
       if (lead.currentStage === target) return;
       // Detay ve liste satırı temas özetini taşır; taşımayan çağrıda kararı sunucu verir (`stage.contact_required`).
+      // Yönetici aşama kapısından muaftır (2026-12-11): kanal ve tarih sorulmaz.
       const needContact =
-        (ref?.contactStages ?? []).includes(target) && (lead as Partial<LeadListDto>).contact?.count === 0;
+        !isAdmin && (ref?.contactStages ?? []).includes(target) && (lead as Partial<LeadListDto>).contact?.count === 0;
       if (needContact || target === "QUALIFIED" || target === "PROPOSAL" || target === "WON" || target === "LOST") {
         setFiles([]);
         setFileTried(false);
@@ -109,7 +110,7 @@ export function useStageMove(
         setPending({ lead, target, needContact });
       } else void submit(lead, { target });
     },
-    [submit, ref],
+    [submit, ref, isAdmin],
   );
 
   const stageName = (code: StageCodeDto) => {
@@ -158,7 +159,12 @@ export function useStageMove(
     );
   } else if (pending && ref) {
     const close = () => setPending(null);
-    const evidence = evidenceRule(pending.needContact ? contact.type : null, pending.lead.currentStage, pending.target);
+    const evidence = evidenceRule(
+      pending.needContact ? contact.type : null,
+      pending.lead.currentStage,
+      pending.target,
+      isAdmin,
+    );
     const missingFile = evidence.required && !files.length;
     // Gereken dosya yoksa gönderilmez: hata kutuda görünür, odak "Dosya seç" düğmesine gider.
     const tryFile = () => {
@@ -266,6 +272,7 @@ export function useStageMove(
       dialog = (
         <LostDialog
           reasons={ref.lostReasons}
+          noteOptional={isAdmin}
           saving={saving}
           extra={extra}
           onTry={tryFile}

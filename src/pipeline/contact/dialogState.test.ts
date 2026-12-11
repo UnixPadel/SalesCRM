@@ -225,6 +225,30 @@ describe("dialogState", () => {
     expect(saveBlockers(future, FORM, RULES, Date.parse(FORM.now))).toContain("contact.futureTime");
   });
 
+  it("yönetici dosya, dönüş sorusu ve Kaybedildi notundan muaf; neden ve tutar ona da zorunlu (2026-12-11)", () => {
+    const at = Date.parse(FORM.now);
+    expect(evidenceRule("whatsapp", "NEW", "CONTACTED", true).required).toBe(false);
+    expect(evidenceRule("whatsapp", "NEW", "CONTACTED", false).required).toBe(true);
+    const wa = { ...initialState(FORM, RULES, { type: "whatsapp" }), stageChecked: true };
+    expect(saveBlockers(wa, FORM, RULES, at, 0, true)).toEqual([]);
+    const waiting = retarget(
+      { ...initialState(FORM, RULES, { type: "call" }), outcome: "awaiting_reply" },
+      FORM,
+      RULES,
+    );
+    expect(saveBlockers(waiting, FORM, RULES, at, 0, true)).toEqual([]);
+    // Cevapsız soru "hayır" gibidir: aşama satırı uygulanmaz.
+    expect(buildBody(waiting, FORM, RULES).stage).toBeUndefined();
+    const lost = {
+      ...retarget({ ...initialState(FORM, RULES), outcome: "negative" }, FORM, RULES),
+      stageChecked: true,
+    };
+    expect(saveBlockers(lost, FORM, RULES, at, 0, true)).toEqual(["contact.needReason"]);
+    expect(saveBlockers({ ...lost, lostReason: "competitor" }, FORM, RULES, at, 0, true)).toEqual([]);
+    const won = { ...retarget({ ...initialState(FORM, RULES), outcome: "agreed" }, FORM, RULES), stageChecked: true };
+    expect(saveBlockers(won, FORM, RULES, at, 0, true)).toEqual(["contact.needAmount"]);
+  });
+
   it("müşteri durumu yalnız konuşulan temasta; 'İlgisiz' her önerinin önünde sabit Kaybedildi'dir, not zorunlu", () => {
     const at = Date.parse(FORM.now);
     const s = initialState(FORM, RULES);

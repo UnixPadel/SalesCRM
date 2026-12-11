@@ -547,6 +547,33 @@ describe("raporlar (Faz 6c)", () => {
     expect(d.body.events.at(-1)).toMatchObject({ stageCode: "LOST", lostNote: "Üç kez arandı, açmadı." });
   });
 
+  it("yönetici muaf (2026-12-11): temassız İletişim kuruldu, notsuz Kaybedildi ve notsuz takip değişimi; neden yine zorunlu", async () => {
+    const created = await call<{ lead: LeadDto }>("admin", "POST", "/api/pipeline/leads", {
+      fullName: "Yönetici Muaf",
+      email: "yonetici-muaf@example.com",
+      country: "TR",
+    });
+    const leadId = created.body.lead.id;
+    const noteless = await call<ActivityDto>("admin", "POST", `/api/pipeline/leads/${leadId}/activities`, {
+      type: "call",
+      dueAt: "2030-01-01T09:00:00Z",
+      notes: "",
+      replacesFollowUp: true,
+    });
+    expect(noteless.status).toBe(201);
+    const contacted = await call("admin", "POST", `/api/pipeline/leads/${leadId}/stage`, { target: "CONTACTED" });
+    expect(contacted.status).toBe(200);
+    const noReason = await call<ApiErrorDto>("admin", "POST", `/api/pipeline/leads/${leadId}/stage`, {
+      target: "LOST",
+    });
+    expect(noReason.body.code).toBe("stage.reason_required");
+    const lost = await call("admin", "POST", `/api/pipeline/leads/${leadId}/stage`, {
+      target: "LOST",
+      lostReasonCode: "no_response",
+    });
+    expect(lost.status).toBe(200);
+  });
+
   it("GET /reports/lost-check (A4): yönetici ve görüntüleyici okur, satışçıya 422, oturumsuz 401", async () => {
     const r = await call<LostCheckReportDto>("admin", "GET", "/api/pipeline/reports/lost-check");
     expect(r.status).toBe(200);

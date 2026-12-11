@@ -247,7 +247,9 @@ export function LeadPage({ id, onName }: { id: string; onName: (name: string | n
                       onClick={() => {
                         setMoreOpen(false);
                         // İletişim kuruldu'ya geçiş görüşme notu ister: iletişim penceresi açılır (panodaki gibi).
-                        if (lead.currentStage === "NEW" && s === "CONTACTED") logFor(undefined, "reply_received");
+                        // Yönetici muaf (2026-12-11): doğrudan taşır.
+                        if (!isAdmin && lead.currentStage === "NEW" && s === "CONTACTED")
+                          logFor(undefined, "reply_received");
                         else move(lead, s);
                       }}
                     >
