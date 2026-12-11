@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, Modal } from "../components/ui";
 import { refName, useLang } from "../i18n";
 import type {
@@ -9,6 +9,7 @@ import type {
   ReferenceDto,
   StageCodeDto,
 } from "../modules/sales-pipeline/api/dto";
+import type { StProformaOrderDto } from "../modules/sales-pipeline/api/dto.stProforma";
 import { useCrm } from "../state/CrmContext";
 import { displayCurrency } from "../state/currency";
 import { PipelineError, pipelineApi } from "./api";
@@ -26,6 +27,7 @@ import {
   WonDialog,
   type MoneyValue,
 } from "./StageDialogs";
+import { StProformaSection } from "./StProformaSection";
 
 export interface StageMoveOptions {
   /** Kazanıldı penceresini dolduracak son teklif tutarı (detay sayfası zaman çizelgesinden). */
@@ -54,6 +56,26 @@ export function useStageMove(
   const [files, setFiles] = useState<File[]>([]);
   const [fileTried, setFileTried] = useState(false);
   const fileBtn = useRef<HTMLButtonElement>(null);
+  // UnixPadelST proforma işareti (2026-12-10): Sıcak lead penceresi açılınca bu müşterinin ST'de işaret bekleyen
+  // siparişleri sorulur. Tek sipariş varsa seçili gelir; yoksa ya da okunamazsa pencere eskisi gibidir.
+  const [st, setSt] = useState<{ leadId: string; orders: StProformaOrderDto[]; picked: number[] } | null>(null);
+  const stLeadId = pending?.target === "PROPOSAL" ? pending.lead.id : null;
+  useEffect(() => {
+    if (!stLeadId) return;
+    let live = true;
+    pipelineApi
+      .stProformaOrders(stLeadId)
+      .then((r) => {
+        if (live) setSt({ leadId: stLeadId, orders: r.orders, picked: r.orders.length === 1 ? [r.orders[0]!.id] : [] });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [stLeadId]);
+  // Yalnız açık pencerenin lead'ine ait yanıt kullanılır.
+  const stOrders = st && st.leadId === stLeadId ? st.orders : [];
+  const stPicked = st && st.leadId === stLeadId ? st.picked : [];
   // Yönetici geri çekmesi (2026-11-24): onay penceresi; ek bilgi istenmez.
   const [back, setBack] = useState<{ lead: LeadDto; target: StageCodeDto } | null>(null);
 
@@ -96,6 +118,29 @@ export function useStageMove(
     [ref, t, lang, toast, errText, onChanged],
   );
 
+  /** Aşama değiştikten sonra seçilen siparişler ST'de işaretlenir; aşama geri alınsa da işaret kalır. */
+  const markStProforma = useCallback(
+    async (leadId: string, picked: readonly StProformaOrderDto[]) => {
+      if (!picked.length) return;
+      const nos = (ids: readonly number[]) =>
+        picked
+          .filter((o) => ids.includes(o.id))
+          .map((o) => o.no)
+          .join(", ");
+      try {
+        const r = await pipelineApi.stProformaSent(
+          leadId,
+          picked.map((o) => o.id),
+        );
+        if (r.marked.length) toast(t("stProforma.marked", { nos: nos(r.marked) }));
+        if (r.failed.length) toast(t("stProforma.failed", { nos: nos(r.failed) }), { bad: true });
+      } catch {
+        toast(t("stProforma.failed", { nos: picked.map((o) => o.no).join(", ") }), { bad: true });
+      }
+    },
+    [t, toast],
+  );
+
   const move = useCallback(
     (lead: LeadDto, target: StageCodeDto) => {
       if (lead.currentStage === target) return;
@@ -107,6 +152,7 @@ export function useStageMove(
         setFiles([]);
         setFileTried(false);
         setContact({ type: "call", at: null });
+        setSt(null);
         setPending({ lead, target, needContact });
       } else void submit(lead, { target });
     },
@@ -250,10 +296,28 @@ export function useStageMove(
         <ProposalDialog
           currencies={currencies}
           saving={saving}
-          extra={extra}
+          extra={
+            <>
+              <StProformaSection
+                orders={stOrders}
+                picked={stPicked}
+                disabled={saving}
+                onToggle={(id, on) =>
+                  setSt((s) => s && { ...s, picked: on ? [...s.picked, id] : s.picked.filter((x) => x !== id) })
+                }
+              />
+              {extra}
+            </>
+          }
           onTry={tryFile}
           onCancel={close}
-          onConfirm={confirm}
+          onConfirm={(body) => {
+            const leadId = pending.lead.id;
+            const picked = stOrders.filter((o) => stPicked.includes(o.id));
+            void confirm(body).then((ok) => {
+              if (ok) void markStProforma(leadId, picked);
+            });
+          }}
         />
       );
     else if (pending.target === "WON")

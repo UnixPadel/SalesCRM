@@ -241,6 +241,7 @@ export const AR_ADMIN: Record<keyof typeof ADMIN_DICT, string> = {
   "logs.a.checkpoint.restored": "عاد {user} إلى نقطة استعادة.",
   "logs.a.sheet_sync.run": "بدأ {user} استيراد جدول النماذج يدويًا.",
   "logs.a.st_customer_sync.run": "بدأ {user} تصدير عملاء UnixPadelST يدويًا.",
+  "logs.a.st_proforma.marked": "حدّد {user} طلبًا في UnixPadelST على أنه «تم إرسال الفاتورة المبدئية».",
   "logs.a.mail_stats.run": "بدأ {user} فحص البريد المرسل يدويًا.",
   "logs.a.auth.login": "سجّل {user} الدخول.",
   "logs.a.auth.logout": "سجّل {user} الخروج.",

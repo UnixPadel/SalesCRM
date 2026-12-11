@@ -25,6 +25,11 @@ import type {
   UpdateContactBody,
   UpdateLeadBody,
 } from "../modules/sales-pipeline/api/dto";
+import type {
+  StProformaOrdersDto,
+  StProformaSentBody,
+  StProformaSentDto,
+} from "../modules/sales-pipeline/api/dto.stProforma";
 
 const BASE = "/api/pipeline";
 
@@ -135,6 +140,13 @@ export const pipelineApi = {
   /** Açık işi (sahibi) ya da tamamlanmış temayı (yönetici) düzenler; yalnız gönderilen alanlar değişir. */
   updateActivity: (id: string, body: UpdateActivityBody) =>
     call<ActivityDto>("PATCH", `/activities/${encodeURIComponent(id)}`, body),
+  // UnixPadelST proforma işareti (2026-12-10): "Sıcak lead"e taşırken sorulur.
+  stProformaOrders: (id: string) =>
+    call<StProformaOrdersDto>("GET", `/leads/${encodeURIComponent(id)}/st-proforma-orders`),
+  stProformaSent: (id: string, orderIds: number[]) =>
+    call<StProformaSentDto>("POST", `/leads/${encodeURIComponent(id)}/st-proforma-sent`, {
+      orderIds,
+    } satisfies StProformaSentBody),
   undo: (id: string) =>
     call<{ lead: LeadDto; revertedTo: StageCodeDto }>("POST", `/leads/${encodeURIComponent(id)}/undo`),
   assign: (id: string, body: AssignBody) => call<LeadDto>("POST", `/leads/${encodeURIComponent(id)}/assign`, body),

@@ -51,6 +51,7 @@ export type ActionTypeDto =
   | "checkpoint.restored"
   | "sheet_sync.run"
   | "st_customer_sync.run"
+  | "st_proforma.marked"
   | "mail_stats.run"
   | "auth.login"
   | "auth.login_failed"

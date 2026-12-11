@@ -422,6 +422,22 @@ export const DICT = {
     "Tutarı boş bırakın ya da sıfırdan büyük bir değer girin.",
     "Leave the amount empty or enter a value greater than zero.",
   ],
+  "dialog.proposal.st.title": ["UnixPadelST: proforma gönderildi mi?", "UnixPadelST: was the proforma sent?"],
+  "dialog.proposal.st.help": [
+    "Bu müşterinin onaylanmış siparişi proforma işaretini bekliyor. Proformayı gönderdiyseniz seçin; sipariş muhasebeye geçer.",
+    "This customer has an approved order waiting for the proforma mark. If you sent the proforma, tick it; the order moves to accounting.",
+  ],
+  "dialog.proposal.st.order": ["Sipariş {no}", "Order {no}"],
+  "dialog.proposal.st.quote": ["Teklif {no}", "Quote {no}"],
+  "dialog.proposal.st.approved": ["onay: {date}", "approved {date}"],
+  "stProforma.marked": [
+    'UnixPadelST\'de "Proforma gönderildi" olarak işaretlendi: {nos}. Aşamayı geri alırsanız işaret kalır.',
+    'Marked as "Proforma sent" in UnixPadelST: {nos}. Undoing the stage does not remove the mark.',
+  ],
+  "stProforma.failed": [
+    "UnixPadelST'de işaretlenemedi: {nos}. Siparişi UnixPadelST'den işaretleyin.",
+    "Couldn't mark in UnixPadelST: {nos}. Mark the order in UnixPadelST.",
+  ],
   "dialog.won.title": ["Kazanıldı", "Won"],
   "dialog.won.lede": [
     "Satış tutarı ve para birimi reklam platformlarına değer olarak iletilir.",

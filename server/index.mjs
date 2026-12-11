@@ -34,6 +34,7 @@ import { bootLeadIntake } from "../src/bootstrap/leadIntake.ts";
 import { bootAdFeedback } from "../src/bootstrap/adFeedback.ts";
 import { bootSheetSync } from "../src/bootstrap/sheetSync.ts";
 import { bootStCustomerSync } from "../src/bootstrap/stCustomerSync.ts";
+import { bootStProforma } from "../src/bootstrap/stProforma.ts";
 import { bootMailActivity } from "../src/bootstrap/mailActivity.ts";
 import { fxRatesJob } from "../src/bootstrap/eurRates.ts";
 import { MINUTE, createScheduler } from "../src/modules/shared/kernel/index.ts";
@@ -336,6 +337,10 @@ const sheetSync = bootSheetSync(salesPipeline);
 /* UnixPadelST müşteri listesi (2026-11-25): Nitelikli ve üstü lead, geri alma süresi dolunca öteki programın
    MusteriBilgileri tablosuna yazılır (ST_DB_URL, yoksa AUTH_DB_URL; INSERT yetkisi gerekir). ST_CUSTOMER_SYNC=0 kapatır. */
 const stCustomerSync = bootStCustomerSync(salesPipeline);
+/* UnixPadelST proforma işareti (2026-12-10): lead "Sıcak lead"e taşınırken öteki programda bu müşterinin onaylanmış,
+   "Proforma gönderildi" işaretini bekleyen siparişleri sorulur ve seçilenler işaretlenir (aynı MySQL; UPDATE ve
+   SiparisOlay'a INSERT yetkisi gerekir). ST_PROFORMA=0 kapatır. */
+const stProforma = bootStProforma(salesPipeline);
 /* Mail gönderim raporu (2026-11-27): satis@, export3@, export2@, yusa@ Gönderilmiş klasörleri saatte bir salt-okunur
    taranır (MAIL_STATS_PASS_* ya da IMAP master). MAIL_STATS_ENABLED=0 taramayı kapatır; rapor geçmişten okunur. */
 const mailActivity = bootMailActivity(salesPipeline);
@@ -800,6 +805,8 @@ app.use("/api/mail-activity", auth, mailActivity.router);
 
 /* Raporlar pazarlama rolüne kapalı; lead verisinin geri kalanı salt okunur (actorFromSession.readOnly). */
 app.use("/api/pipeline/reports", auth, reportsAccess);
+/* ST proforma uçları modül router'ından önce bağlanır; eşleşmeyen yollar aşağıdaki router'a geçer. */
+if (stProforma) app.use("/api/pipeline", auth, stProforma.router);
 app.use("/api/pipeline", auth, salesPipeline.router);
 
 app.use("/api", (_req, res) => res.status(404).json({ error: "Bilinmeyen uç nokta." }));
@@ -881,6 +888,7 @@ async function shutdown(signal) {
   fxRates?.stop();
   notifyJobs?.stop();
   server.close();
+  await stProforma?.store.close?.().catch(() => undefined);
   await salesPipeline.close().catch(() => undefined);
   process.exit(0);
 }

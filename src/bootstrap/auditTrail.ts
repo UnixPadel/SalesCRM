@@ -111,6 +111,14 @@ export const AUDIT_ROUTES: readonly Route[] = [
     domain: true,
     target: lead,
   },
+  // UnixPadelST'de "Proforma gönderildi" işareti (lead Sıcak lead'e taşınırken); kaç sipariş seçildiği yazılır.
+  {
+    method: "POST",
+    pattern: "/pipeline/leads/:id/st-proforma-sent",
+    action: "st_proforma.marked",
+    target: lead,
+    details: (_p, b) => ({ orders: count(b["orderIds"]) }),
+  },
   { method: "POST", pattern: "/pipeline/activities/:aid/done", action: "activity.done", domain: true },
   { method: "PATCH", pattern: "/pipeline/activities/:aid", action: "activity.updated", domain: true },
   { method: "DELETE", pattern: "/pipeline/activities/:aid", action: "activity.deleted", domain: true },

@@ -64,6 +64,7 @@ export const ACTION_TYPES = [
   // elle başlatılan aktarımlar
   "sheet_sync.run",
   "st_customer_sync.run",
+  "st_proforma.marked",
   "mail_stats.run",
   // oturum
   "auth.login",

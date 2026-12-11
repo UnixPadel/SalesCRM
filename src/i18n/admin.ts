@@ -419,6 +419,10 @@ export const ADMIN_DICT = {
     "{user} UnixPadelST müşteri aktarımını elle başlattı.",
     "{user} started the UnixPadelST customer export manually.",
   ],
+  "logs.a.st_proforma.marked": [
+    '{user} UnixPadelST\'de siparişi "Proforma gönderildi" olarak işaretledi.',
+    '{user} marked an order as "Proforma sent" in UnixPadelST.',
+  ],
   "logs.a.mail_stats.run": [
     "{user} mail gönderim taramasını elle başlattı.",
     "{user} started the sent-mail scan manually.",

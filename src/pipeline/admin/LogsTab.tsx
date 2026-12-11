@@ -65,7 +65,7 @@ const GROUPS: Record<string, readonly ActionTypeDto[]> = {
     "provider.outbound_updated",
     "checkpoint.restored",
   ],
-  sync: ["sheet_sync.run", "st_customer_sync.run", "mail_stats.run"],
+  sync: ["sheet_sync.run", "st_customer_sync.run", "st_proforma.marked", "mail_stats.run"],
   session: ["auth.login", "auth.login_failed", "auth.logout"],
   other: ["request.other"],
 };

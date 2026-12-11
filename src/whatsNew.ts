@@ -58,6 +58,30 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
     },
   },
   {
+    id: "2026-12-10-3",
+    date: "2026-12-10",
+    items: {
+      tr: [
+        {
+          title: "Proforma işaretini buradan verin",
+          text: "Leadi Sıcak lead'e taşırken UnixPadelST'de proforma bekleyen sipariş sorulur; seçerseniz orada da Proforma gönderildi olarak işaretlenir.",
+        },
+      ],
+      en: [
+        {
+          title: "Mark the proforma from here",
+          text: "Moving a lead to Hot lead now lists orders waiting for a proforma in UnixPadelST; tick one to mark it sent there.",
+        },
+      ],
+      ar: [
+        {
+          title: "حدّد إرسال الفاتورة المبدئية من هنا",
+          text: "عند نقل العميل المحتمل إلى «عميل محتمل ساخن» تُعرض طلبات UnixPadelST التي تنتظر الفاتورة المبدئية؛ حدّد الطلب ليُعلَّم هناك كمُرسَل.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-10-2",
     date: "2026-12-10",
     audience: "managers",

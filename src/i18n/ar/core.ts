@@ -287,6 +287,15 @@ export const AR_CORE = {
     "إذا أدخلت مبلغ العرض فسيُرسَل إلى منصات الإعلانات كقيمة، وسيظهر جاهزًا في نافذة «تم الفوز». اختياري.",
   "dialog.proposal.confirm": "تحديد كعميل محتمل ساخن",
   "dialog.proposal.amountErr": "اترك المبلغ فارغًا أو أدخل قيمة أكبر من صفر.",
+  "dialog.proposal.st.title": "UnixPadelST: هل أُرسلت الفاتورة المبدئية؟",
+  "dialog.proposal.st.help":
+    "لهذا العميل طلب معتمد بانتظار علامة الفاتورة المبدئية. إذا أرسلت الفاتورة المبدئية فحدّده؛ ينتقل الطلب إلى المحاسبة.",
+  "dialog.proposal.st.order": "طلب {no}",
+  "dialog.proposal.st.quote": "عرض {no}",
+  "dialog.proposal.st.approved": "الاعتماد: {date}",
+  "stProforma.marked":
+    "حُدِّد في UnixPadelST على أنه «تم إرسال الفاتورة المبدئية»: {nos}. التراجع عن المرحلة لا يزيل العلامة.",
+  "stProforma.failed": "تعذّر التحديد في UnixPadelST: {nos}. حدّد الطلب من UnixPadelST.",
   "dialog.won.title": "تم الفوز",
   "dialog.won.lede": "يُرسَل مبلغ الصفقة والعملة إلى منصات الإعلانات كقيمة.",
   "dialog.won.amount": "المبلغ",
