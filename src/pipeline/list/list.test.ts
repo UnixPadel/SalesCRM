@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LeadListDto } from "../../modules/sales-pipeline/api/dto";
+import { LIVE_SOURCES, OLD_FORM_SOURCE } from "../boardFilter";
 import { drillDownParams, type ReportFilters } from "../report/drillDown";
 import { csvCell, toCsv } from "./csv";
 import { phoneText } from "../contact/trackingView";
@@ -131,6 +132,19 @@ describe("listFilter", () => {
     ]);
     const filters = clientFilters(new URLSearchParams("f_mail=yes&country=TR"), "u1");
     expect(applyFilters(ROWS, filters, ctx, "mail").map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
+  });
+
+  it("eski form düğmeleri sunucuda süzer (2.000 sınırı kesmesin) ve yüklenen kümeyle aynı sonucu verir", () => {
+    const rows = [lead(1, { source: "campaign_sheet" }), lead(2), lead(3, { source: "meta_form" })];
+    const open = (source: string) => {
+      const p = new URLSearchParams({ owner: "me", source });
+      expect(serverParams(p).get("source")).toBe(source);
+      expect(serverParams(p).has("owner")).toBe(false);
+      expect(activeFilterCount(p)).toBe(2);
+      return applyFilters(rows, clientFilters(p, "u1"), ctx).map((l) => l.id);
+    };
+    expect(open(OLD_FORM_SOURCE)).toEqual(["l1"]);
+    expect(open(LIVE_SOURCES)).toEqual(["l2", "l3"]);
   });
 
   it("kararlı sıralama, URL anahtarları ve süzgeç sayacı", () => {

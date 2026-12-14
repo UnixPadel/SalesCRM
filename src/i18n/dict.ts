@@ -46,6 +46,7 @@ export const DICT = {
   "source.manual": ["Manuel", "Manual"],
   "source.import": ["İçe aktarım", "Import"],
   "source.campaign_sheet": ["Kampanya form verisi Exceli", "Campaign form data Excel"],
+  "source.oldForm": ["Eski form", "Old form"],
   "since.justNow": ["az önce", "just now"],
   "since.min": ["{n} dk", "{n} min"],
   "since.hour": ["{n} sa", "{n} h"],

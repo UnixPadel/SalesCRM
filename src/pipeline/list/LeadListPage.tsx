@@ -15,7 +15,8 @@ import { navigate, setHashParams } from "../../router";
 import { useCrm } from "../../state/CrmContext";
 import { pipelineApi } from "../api";
 import { followUpLabel } from "../activityBits";
-import { StageTag } from "../bits";
+import { SourceBadge, StageTag } from "../bits";
+import { LIVE_SOURCES, OLD_FORM_SOURCE } from "../boardFilter";
 import { contactApi } from "../contact/contactApi";
 import { ContactLinks } from "../contact/ContactQuickBar";
 import { ANSWER_LIST, CustomerStatusTag } from "../contact/LeadSections";
@@ -476,16 +477,19 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
                 </span>
               )}
             </span>
-            {perms.canAct && (
-              <button
-                type="button"
-                className="ll-log"
-                aria-label={t("contact.logFor", { name: l.fullName })}
-                onClick={() => editors.current?.log({ leadId: l.id, leadName: l.fullName })}
-              >
-                <Icon name="edit" size={14} /> {t("contact.log")}
-              </button>
-            )}
+            <span className="ll-name-foot">
+              {perms.canAct && (
+                <button
+                  type="button"
+                  className="ll-log"
+                  aria-label={t("contact.logFor", { name: l.fullName })}
+                  onClick={() => editors.current?.log({ leadId: l.id, leadName: l.fullName })}
+                >
+                  <Icon name="edit" size={14} /> {t("contact.log")}
+                </button>
+              )}
+              {l.source === OLD_FORM_SOURCE && <SourceBadge source={l.source} />}
+            </span>
           </span>
         );
       case "phone": {
@@ -785,6 +789,9 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
           {chip("contact", "never", t("list.quick.never"), "warn")}
           {chip("hot", "1", t("hot.short"), "flame")}
           {chip("rotting", "1", t("activity.rotting"), "clock")}
+          {/* İkisi de `source` yazar: biri basılınca öteki kalkar. */}
+          {chip("source", OLD_FORM_SOURCE, t("list.quick.oldForm"), "file")}
+          {chip("source", LIVE_SOURCES, t("list.quick.noOldForm"), "eyeOff")}
           {isAdmin && chip("warning", "1", t("list.quick.warning"), "warn")}
         </div>
         {phone && (
@@ -1184,6 +1191,7 @@ function LeadCard({
             </span>
           )}
         </a>
+        {l.source === OLD_FORM_SOURCE && <SourceBadge source={l.source} />}
         <StageTag code={l.currentStage} />
       </div>
       <div className="ll-card-meta">

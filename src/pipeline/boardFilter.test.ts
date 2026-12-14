@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { LeadSourceDto } from "../modules/sales-pipeline/api/dto.codes";
 import {
   EMPTY_FILTER,
+  LIVE_SOURCES,
+  OLD_FORM_SOURCE,
+  SOURCES,
   filterCount,
   filterFromParams,
   filterToParams,
@@ -9,6 +13,29 @@ import {
 } from "./boardFilter";
 
 describe("boardFilter", () => {
+  it("eski form düğmeleri: hariç listesi geri kalan bütün kaynaklardır; URL'de gidiş-dönüş, tek süzgeç sayılır", () => {
+    // Yeni bir kaynak eklenip SOURCES'a yazılmazsa "hariç" düğmesi onu da gizlerdi; tip buraya eklemeyi zorlar.
+    const every: Record<LeadSourceDto, true> = {
+      meta_form: true,
+      google_form: true,
+      web_form: true,
+      manual: true,
+      import: true,
+      campaign_sheet: true,
+    };
+    expect([...SOURCES].sort()).toEqual(Object.keys(every).sort());
+    expect([...LIVE_SOURCES.split(","), OLD_FORM_SOURCE].sort()).toEqual([...SOURCES].sort());
+    for (const source of [OLD_FORM_SOURCE, LIVE_SOURCES]) {
+      const f = { ...EMPTY_FILTER, owner: "me", source };
+      expect(filterFromParams(filterToParams(f))).toEqual(f);
+      expect(filterCount(f)).toBe(2);
+    }
+  });
+  it("kaynak parametresi: tanınmayan atılır, sıra sabitlenir", () => {
+    const source = (v: string) => filterFromParams(new URLSearchParams({ source: v })).source;
+    expect(source("import, meta_form,yok")).toBe("meta_form,import");
+    expect(source("yok")).toBe("");
+  });
   it("hızlı çipler URL'de: contact=never, hot=1, warning=1; gidiş-dönüş", () => {
     const f = { ...EMPTY_FILTER, owner: "me", rotting: true, never: true, hot: true, warning: true };
     const p = filterToParams(f);

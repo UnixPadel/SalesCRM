@@ -8,6 +8,8 @@ export const LIST_DICT = {
   "list.quick": ["Hızlı filtreler", "Quick filters"],
   "list.quick.never": ["Hiç ulaşılmamış", "Never reached"],
   "list.quick.warning": ["Uyarılı", "With warnings"],
+  "list.quick.oldForm": ["Eski form leadleri", "Old form leads"],
+  "list.quick.noOldForm": ["Eski formlar hariç", "Exclude old forms"],
   "list.columns": ["Sütunlar", "Columns"],
   "list.export": ["Excel'e aktar", "Export to Excel"],
   "list.import": ["Excel'den içe aktar", "Import from Excel"],

@@ -652,6 +652,15 @@
   gap: var(--s-1);
   max-inline-size: 100%;
 }
+.ll-name-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+}
+.ll-name-foot:empty {
+  display: none;
+}
 .ll-name a {
   font-weight: 700;
   display: -webkit-box;

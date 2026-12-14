@@ -2,6 +2,7 @@ import { Icon } from "../components/ui";
 import { countryName, flagOf } from "../domain/constants";
 import { useLang } from "../i18n";
 import type { LeadDto, StageCodeDto } from "../modules/sales-pipeline/api/dto";
+import { OLD_FORM_SOURCE } from "./boardFilter";
 import { sourceText } from "./contact/trackingView";
 import { ageTone, useReference, useSince } from "./hooks";
 
@@ -16,7 +17,10 @@ const SOURCE_ICON: Record<LeadDto["source"], string> = {
   campaign_sheet: "file",
 };
 
-/** Kaynak rozeti; lead verilirse kökeni de yazar ("Excel · Instagram", "Form tablosu · Facebook") [U-M8]. */
+/**
+ * Kaynak rozeti; lead verilirse kökeni de yazar ("Excel · Instagram", "Form tablosu · Facebook") [U-M8]. Kampanya
+ * Exceli lead'inde kısa "Eski form" yazar, tam kaynak adı ipucundadır (liste, pano ve lead sayfası ortak).
+ */
 export function SourceBadge({
   source,
   lead,
@@ -25,10 +29,12 @@ export function SourceBadge({
   lead?: Pick<LeadDto, "source" | "extraAnswers" | "adSurface">;
 }) {
   const { t } = useLang();
+  const old = source === OLD_FORM_SOURCE;
+  const name = t(old ? "source.oldForm" : `source.${source}`);
   return (
-    <span className={"src-badge src-" + source}>
+    <span className={"src-badge src-" + source} title={old ? t(`source.${source}`) : undefined}>
       <Icon name={SOURCE_ICON[source]} size={13} />
-      {lead ? sourceText(lead, t, t(`source.${source}`)) : t(`source.${source}`)}
+      {lead ? sourceText(lead, t, name) : name}
     </span>
   );
 }

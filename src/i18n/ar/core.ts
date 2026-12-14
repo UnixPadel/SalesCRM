@@ -37,6 +37,7 @@ export const AR_CORE = {
   "source.manual": "يدوي",
   "source.import": "استيراد",
   "source.campaign_sheet": "ملف Excel لبيانات نماذج الحملات",
+  "source.oldForm": "نموذج قديم",
   "since.justNow": "الآن",
   "since.min": "{n} د",
   "since.hour": "{n} س",

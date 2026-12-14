@@ -184,7 +184,7 @@ Excel satış takip dosyasının bütün işlevleri CRM'de (`docs/satis-takip-is
 sütunları bu kayıtlardan türetilir.
 
 - **Lead listesi** (`#/list`, açılış sayfası; eski "Gelen kutusu"nun yerinde): Excel'in sütun grupları, başlıkta ▾
-  menüsü (sayılı değer listesi, sıralama, Alt+↓), hızlı çipler (Hiç ulaşılmamış, Sıcak, Takipsiz, yöneticide Uyarılı),
+  menüsü (sayılı değer listesi, sıralama, Alt+↓), hızlı çipler (Hiç ulaşılmamış, Sıcak, Takipsiz, Eski form leadleri, Eski formlar hariç, yöneticide Uyarılı),
   arama (ad, telefon, e-posta, Excel No), satır içinde "İletişim kaydet" ve müşteri durumu, yöneticide Excel (.xlsx) dışa ve içe aktarım: içe aktarım dosyanın sütun başlıklarını programdaki listeyle
   birebir karşılaştırır, uyuşmazsa hiçbir şey almaz; uyuşursa değişen hücreleri önizleyip onayla işler.
 - **İletişim kaydet** (eski adıyla "Temas kaydet"; lead sayfası, liste satırı, Bugün "Tamamla…", panoda NEW → İletişim kuruldu): kanal, sonuç, not,

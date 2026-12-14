@@ -33,6 +33,30 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-14-3",
+    date: "2026-12-14",
+    items: {
+      tr: [
+        {
+          title: "Eski form leadlerini tek tıkla ayırın",
+          text: "Lead Listesi ve panoda Eski form leadleri düğmesi yalnız onları gösterir, Eski formlar hariç düğmesi gizler; satırda Eski form etiketi de var.",
+        },
+      ],
+      en: [
+        {
+          title: "Separate old form leads instantly",
+          text: "In the Lead List and board, Old form leads shows only those and Exclude old forms hides them; each carries an Old form tag.",
+        },
+      ],
+      ar: [
+        {
+          title: "افصل عملاء النماذج القدامى بنقرة",
+          text: "في قائمة العملاء واللوحة يعرضهم زر «عملاء النماذج القدامى» وحدهم ويخفيهم زر «استبعاد النماذج القديمة»؛ ويحمل كل منهم وسم «نموذج قديم».",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-14-2",
     date: "2026-12-14",
     items: {
@@ -63,19 +87,19 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
       tr: [
         {
           title: "Eski form leadleri ortak havuzda",
-          text: "Kampanya form verisi Exceli'ndeki 1.864 eski lead ortak havuza eklendi; Kaynak süzgecinde Kampanya form verisi Exceli'ni seçerek bulabilirsiniz.",
+          text: "Kampanya form verisi Exceli'ndeki 1.864 eski lead ortak havuza eklendi; listenin üstündeki Eski form leadleri düğmesiyle bulabilirsiniz.",
         },
       ],
       en: [
         {
           title: "Old form leads in shared pool",
-          text: "1,864 older leads from the campaign form Excel are now in the shared pool; filter Source by Campaign form data Excel to find them.",
+          text: "1,864 older leads from the campaign form Excel are now in the shared pool; find them with Old form leads above the list.",
         },
       ],
       ar: [
         {
           title: "عملاء النماذج القدامى في المجموعة المشتركة",
-          text: "أُضيف 1864 عميلاً محتملاً قديماً من ملف Excel لبيانات نماذج الحملات إلى المجموعة المشتركة؛ اختر هذا المصدر في فلتر «المصدر» للعثور عليهم.",
+          text: "أُضيف 1864 عميلاً محتملاً قديماً من ملف Excel لبيانات نماذج الحملات إلى المجموعة المشتركة؛ اعثر عليهم بزر «عملاء النماذج القدامى» أعلى القائمة.",
         },
       ],
     },

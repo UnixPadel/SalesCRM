@@ -7,7 +7,7 @@ import { navigate, setHashParams } from "../router";
 import { useCrm } from "../state/CrmContext";
 import { useDisplayCurrency } from "../state/currency";
 import { ACTIVITY_ICON, dueState, followUpLabel } from "./activityBits";
-import { STAGE_TONE } from "./bits";
+import { STAGE_TONE, SourceBadge } from "./bits";
 import { pipelineApi } from "./api";
 import { CustomerStatusTag } from "./contact/LeadSections";
 import { courtLine, daysAgo, openWarnings, productLine, productNamesOf } from "./contact/trackingView";
@@ -22,6 +22,8 @@ import {
   recallFilter,
   rememberFilter,
   type BoardFilter,
+  LIVE_SOURCES,
+  OLD_FORM_SOURCE,
   SOURCES,
 } from "./boardFilter";
 import { useBoard, useErrorText, useNow, useReference, useTeamNames } from "./hooks";
@@ -241,6 +243,7 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
         {(s.code === "NEW" || s.code === "CONTACTED" || s.code === "QUALIFIED") && l.customerStatus && (
           <CustomerStatusTag status={l.customerStatus} />
         )}
+        {l.source === OLD_FORM_SOURCE && <SourceBadge source={l.source} />}
         {(s.code === "PROPOSAL" || s.code === "WON") && l.value && (
           <span
             className="kb-chip kb-chip-money"
@@ -357,6 +360,17 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
                 {t(`source.${s}`)}
               </option>
             ))}
+            {/* Birden çok kaynak seçiliyken kutu yanlışlıkla "Tüm kaynaklar" göstermesin. */}
+            {filter.source.includes(",") && (
+              <option value={filter.source}>
+                {filter.source === LIVE_SOURCES
+                  ? t("list.quick.noOldForm")
+                  : filter.source
+                      .split(",")
+                      .map((s) => t(`source.${s}`))
+                      .join(", ")}
+              </option>
+            )}
           </select>
           <button
             type="button"
@@ -383,6 +397,23 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
           >
             <Icon name="flame" size={14} /> {t("board.quick.hot")}
           </button>
+          {/* İkisi de `source` yazar: biri basılınca öteki kalkar. */}
+          {(
+            [
+              [OLD_FORM_SOURCE, "list.quick.oldForm", "file"],
+              [LIVE_SOURCES, "list.quick.noOldForm", "eyeOff"],
+            ] as const
+          ).map(([source, label, icon]) => (
+            <button
+              key={label}
+              type="button"
+              className="chip hit"
+              aria-pressed={filter.source === source}
+              onClick={() => setFilter({ source: filter.source === source ? "" : source })}
+            >
+              <Icon name={icon} size={14} /> {t(label)}
+            </button>
+          ))}
           {isAdmin && (
             <button
               type="button"

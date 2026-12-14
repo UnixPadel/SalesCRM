@@ -8,7 +8,7 @@ export interface BoardFilter {
   owner: string;
   /** ISO 3166-1 alpha-2 ya da "" */
   country: string;
-  /** Lead kaynağı (meta_form, google_form, web_form, manual, import, campaign_sheet) ya da "" */
+  /** Lead kaynağı (`SOURCES`), virgüllü birden çok kaynak (ör. `LIVE_SOURCES`) ya da "" */
   source: string;
   rotting: boolean;
   /** Faz 7g: hiç ulaşılmamış (temas kaydı yok, eski kayıt değil). */
@@ -25,6 +25,10 @@ export interface BoardFilter {
 }
 
 export const SOURCES = ["meta_form", "google_form", "web_form", "manual", "import", "campaign_sheet"] as const;
+/** Eski form lead'leri ("Kampanya form verisi Exceli"): listede ve panoda tek düğmeyle ayrılır (2026-12-14). */
+export const OLD_FORM_SOURCE = "campaign_sheet";
+/** "Eski formlar hariç": geri kalan bütün kaynaklar; `source` parametresinin değeri. */
+export const LIVE_SOURCES = SOURCES.filter((s) => s !== OLD_FORM_SOURCE).join(",");
 export const EMPTY_FILTER: BoardFilter = {
   owner: "",
   country: "",
@@ -37,6 +41,12 @@ export const EMPTY_FILTER: BoardFilter = {
 };
 const STORAGE_KEY = "unixcrm.v2.boardFilter";
 
+/** `source` parametresi → tanınan kaynaklar, hep aynı sırada (düğmenin basılı durumu metin eşitliğine bakar). */
+const knownSources = (raw: string | null): string => {
+  const asked = (raw ?? "").split(",").map((s) => s.trim());
+  return SOURCES.filter((s) => asked.includes(s)).join(",");
+};
+
 /** Etkin filtre sayısı ("3 filtre · Filtreleri temizle"). */
 export const filterCount = (f: BoardFilter) =>
   [f.owner, f.country, f.source, f.rotting, f.never, f.hot, f.warning].filter(Boolean).length;
@@ -45,11 +55,10 @@ export const isEmptyFilter = (f: BoardFilter) => filterCount(f) === 0 && !f.old;
 
 export function filterFromParams(p: URLSearchParams): BoardFilter {
   const country = (p.get("country") ?? "").trim().toUpperCase();
-  const source = (p.get("source") ?? "").trim();
   return {
     owner: (p.get("owner") ?? "").trim(),
     country: /^[A-Z]{2}$/.test(country) ? country : "",
-    source: (SOURCES as readonly string[]).includes(source) ? source : "",
+    source: knownSources(p.get("source")),
     rotting: p.get("rotting") === "1",
     never: p.get("contact") === "never",
     hot: p.get("hot") === "1",
