@@ -478,6 +478,8 @@ export const AR_CORE = {
   "app.name": "لوحة المبيعات",
   "app.home": "لوحة مبيعات Unixpadel، الصفحة الرئيسية",
   "a11y.skipToContent": "الانتقال إلى المحتوى",
+  "app.crash.title": "حدثت مشكلة غير متوقعة",
+  "app.crash.body": "إذا كانت ترجمة المتصفح مفعّلة فأوقفها ثم حدّث الصفحة. إذا تكررت المشكلة فأبلغ مديرك.",
   "page.stale.title": "تعذّر فتح الصفحة",
   "page.stale.body": "ربما صدر إصدار جديد. حدّث الصفحة.",
   "page.stale.reload": "تحديث الصفحة",

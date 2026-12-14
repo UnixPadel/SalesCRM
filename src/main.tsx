@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { AppBoundary } from "./components/AppBoundary";
 import { LangProvider, savedLang } from "./i18n";
 import { loadArabic } from "./i18n/dict";
 import { CrmProvider } from "./state/CrmContext";
@@ -14,11 +15,13 @@ import "./responsive.css";
 function start() {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      <LangProvider>
-        <CrmProvider>
-          <App />
-        </CrmProvider>
-      </LangProvider>
+      <AppBoundary>
+        <LangProvider>
+          <CrmProvider>
+            <App />
+          </CrmProvider>
+        </LangProvider>
+      </AppBoundary>
     </StrictMode>,
   );
 }

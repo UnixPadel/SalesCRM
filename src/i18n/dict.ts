@@ -759,6 +759,11 @@ export const DICT = {
   "app.name": ["Satış Panosu", "Sales Board"],
   "app.home": ["Unixpadel Satış Panosu, ana sayfa", "Unixpadel Sales Board, home"],
   "a11y.skipToContent": ["İçeriğe geç", "Skip to content"],
+  "app.crash.title": ["Beklenmeyen bir sorun oluştu", "Something went wrong"],
+  "app.crash.body": [
+    "Tarayıcı çevirisi açıksa kapatın ve sayfayı yenileyin. Sorun sürerse yöneticinize haber verin.",
+    "If browser translation is on, turn it off and refresh the page. If it happens again, tell your manager.",
+  ],
   "page.stale.title": ["Sayfa açılamadı", "The page did not open"],
   "page.stale.body": [
     "Yeni bir sürüm yayınlanmış olabilir. Sayfayı yenileyin.",

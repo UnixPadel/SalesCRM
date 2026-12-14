@@ -1,8 +1,10 @@
 <!doctype html>
-<html lang="tr">
+<!-- translate="no": tarayıcı çevirisi React'in yazı düğümlerini değiştirir, program çöker. Diller: TR, EN, AR. -->
+<html lang="tr" translate="no" class="notranslate">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="google" content="notranslate" />
     <title>Unixpadel Satış Panosu</title>
     <!-- Ana ekrana ekleme (iPhone'da anlık bildirim yalnız ana ekrana eklenmiş programda çalışır). -->
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -13,9 +15,64 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Unixpadel" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <style>
+      /* Program dosyaları inmezse görünen açıklama; normal açılışta React 8 saniye dolmadan bunu siler. */
+      .boot {
+        max-width: 46ch;
+        margin: 0 auto;
+        padding: 15vh 24px 24px;
+        background: #fff;
+        color: #1c1b18;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        visibility: hidden;
+        animation: boot-show 0s 8s forwards;
+      }
+      .boot a {
+        color: #1f3a5f;
+      }
+      @keyframes boot-show {
+        to {
+          visibility: visible;
+        }
+      }
+    </style>
+    <script>
+      // Stil dosyası askıda kalırsa tarayıcı hiçbir şey çizmez; 8 sn sonra açıklama görünsün diye bekletmeyi kaldırır.
+      // Dosya sonradan inerse uygulanır. Stil bağlantısından önce durmalı (betik, önündeki stil dosyasını bekler).
+      setTimeout(function () {
+        var boot = document.querySelector(".boot");
+        if (!boot) return;
+        boot.style.visibility = "visible";
+        document.querySelectorAll('link[rel="stylesheet"]').forEach(function (link) {
+          if (link.sheet) return;
+          link.onload = function () {
+            link.onload = null;
+            link.media = "all";
+          };
+          link.media = "print";
+        });
+      }, 8000);
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Dil bilinmeden, betiksiz görünür: üç dilde. Boş href sayfayı yeniler. -->
+      <div class="boot">
+        <p>
+          Program yüklenemedi. İnternet bağlantınızı, VPN'i ya da güvenlik yazılımını kontrol edip
+          <a href="">sayfayı yenileyin</a>.
+        </p>
+        <p lang="en">
+          The program could not load. Check your internet connection, VPN or security software, then
+          <a href="">refresh the page</a>.
+        </p>
+        <p lang="ar" dir="rtl">
+          تعذّر تحميل البرنامج. تحقّق من الاتصال بالإنترنت أو VPN أو برنامج الحماية، ثم <a href="">حدّث الصفحة</a>.
+        </p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

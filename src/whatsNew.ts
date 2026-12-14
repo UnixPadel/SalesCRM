@@ -33,6 +33,30 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-14-6",
+    date: "2026-12-14",
+    items: {
+      tr: [
+        {
+          title: "Tarayıcı çevirisi kapatıldı",
+          text: "Çeviri boş ekrana yol açabiliyordu; dilinizi programdaki dil menüsünden seçin, hata uyarısı çıkarsa Sayfayı yenile düğmesine basın.",
+        },
+      ],
+      en: [
+        {
+          title: "Browser translation is off",
+          text: "Translation could blank the screen; choose your language from the program's language menu, and press Refresh the page if an error appears.",
+        },
+      ],
+      ar: [
+        {
+          title: "إيقاف ترجمة المتصفح",
+          text: "كانت الترجمة قد تسبب شاشة فارغة؛ اختر لغتك من قائمة اللغة في البرنامج، واضغط «تحديث الصفحة» إذا ظهر خطأ.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-14-5",
     date: "2026-12-14",
     audience: "managers",
