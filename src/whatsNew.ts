@@ -39,19 +39,19 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
       tr: [
         {
           title: "Eski form leadlerini tek tıkla ayırın",
-          text: "Lead Listesi ve panoda Eski form leadleri düğmesi yalnız onları gösterir, Eski formlar hariç düğmesi gizler; satırda Eski form etiketi de var.",
+          text: "Lead Listesi ve panodaki mavi ikili düğmede Eski form leadleri yalnız onları gösterir, Eski formlar hariç gizler; satırda Eski form etiketi de var.",
         },
       ],
       en: [
         {
           title: "Separate old form leads instantly",
-          text: "In the Lead List and board, Old form leads shows only those and Exclude old forms hides them; each carries an Old form tag.",
+          text: "On the list and board, the blue button pair shows only Old form leads or hides them; each carries an Old form tag.",
         },
       ],
       ar: [
         {
           title: "افصل عملاء النماذج القدامى بنقرة",
-          text: "في قائمة العملاء واللوحة يعرضهم زر «عملاء النماذج القدامى» وحدهم ويخفيهم زر «استبعاد النماذج القديمة»؛ ويحمل كل منهم وسم «نموذج قديم».",
+          text: "في الزرين الأزرقين بالقائمة واللوحة يعرضهم زر «عملاء النماذج القدامى» وحدهم ويخفيهم زر «استبعاد النماذج القديمة»؛ ويحمل كل منهم وسم «نموذج قديم».",
         },
       ],
     },

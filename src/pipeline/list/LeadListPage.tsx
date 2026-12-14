@@ -15,8 +15,8 @@ import { navigate, setHashParams } from "../../router";
 import { useCrm } from "../../state/CrmContext";
 import { pipelineApi } from "../api";
 import { followUpLabel } from "../activityBits";
-import { SourceBadge, StageTag } from "../bits";
-import { LIVE_SOURCES, OLD_FORM_SOURCE } from "../boardFilter";
+import { OldFormFilter, SourceBadge, StageTag } from "../bits";
+import { OLD_FORM_SOURCE } from "../boardFilter";
 import { contactApi } from "../contact/contactApi";
 import { ContactLinks } from "../contact/ContactQuickBar";
 import { ANSWER_LIST, CustomerStatusTag } from "../contact/LeadSections";
@@ -789,11 +789,9 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
           {chip("contact", "never", t("list.quick.never"), "warn")}
           {chip("hot", "1", t("hot.short"), "flame")}
           {chip("rotting", "1", t("activity.rotting"), "clock")}
-          {/* İkisi de `source` yazar: biri basılınca öteki kalkar. */}
-          {chip("source", OLD_FORM_SOURCE, t("list.quick.oldForm"), "file")}
-          {chip("source", LIVE_SOURCES, t("list.quick.noOldForm"), "eyeOff")}
           {isAdmin && chip("warning", "1", t("list.quick.warning"), "warn")}
         </div>
+        <OldFormFilter source={params.get("source") ?? ""} onChange={(source) => set({ source })} />
         {phone && (
           <label className="ll-sort">
             {t("list.sortBy")}

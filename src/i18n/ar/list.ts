@@ -11,6 +11,7 @@ export const AR_LIST: Record<keyof typeof LIST_DICT, string> = {
   "list.quick": "تصفية سريعة",
   "list.quick.never": "لم يتم التواصل",
   "list.quick.warning": "بها تحذيرات",
+  "list.quick.oldFormGroup": "تصفية النماذج القديمة",
   "list.quick.oldForm": "عملاء النماذج القدامى",
   "list.quick.noOldForm": "استبعاد النماذج القديمة",
   "list.columns": "الأعمدة",

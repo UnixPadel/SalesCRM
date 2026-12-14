@@ -7,7 +7,7 @@ import { navigate, setHashParams } from "../router";
 import { useCrm } from "../state/CrmContext";
 import { useDisplayCurrency } from "../state/currency";
 import { ACTIVITY_ICON, dueState, followUpLabel } from "./activityBits";
-import { STAGE_TONE, SourceBadge } from "./bits";
+import { OldFormFilter, STAGE_TONE, SourceBadge } from "./bits";
 import { pipelineApi } from "./api";
 import { CustomerStatusTag } from "./contact/LeadSections";
 import { courtLine, daysAgo, openWarnings, productLine, productNamesOf } from "./contact/trackingView";
@@ -397,23 +397,6 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
           >
             <Icon name="flame" size={14} /> {t("board.quick.hot")}
           </button>
-          {/* İkisi de `source` yazar: biri basılınca öteki kalkar. */}
-          {(
-            [
-              [OLD_FORM_SOURCE, "list.quick.oldForm", "file"],
-              [LIVE_SOURCES, "list.quick.noOldForm", "eyeOff"],
-            ] as const
-          ).map(([source, label, icon]) => (
-            <button
-              key={label}
-              type="button"
-              className="chip hit"
-              aria-pressed={filter.source === source}
-              onClick={() => setFilter({ source: filter.source === source ? "" : source })}
-            >
-              <Icon name={icon} size={14} /> {t(label)}
-            </button>
-          ))}
           {isAdmin && (
             <button
               type="button"
@@ -433,6 +416,7 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
           >
             <Icon name="clock" size={14} /> {t("board.old.show")}
           </button>
+          <OldFormFilter source={filter.source} onChange={(source) => setFilter({ source })} />
           {active && (
             <span className="ll-active">
               {t("board.filtersActive", { n: nActive })} ·{" "}

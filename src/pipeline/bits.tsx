@@ -2,7 +2,7 @@ import { Icon } from "../components/ui";
 import { countryName, flagOf } from "../domain/constants";
 import { useLang } from "../i18n";
 import type { LeadDto, StageCodeDto } from "../modules/sales-pipeline/api/dto";
-import { OLD_FORM_SOURCE } from "./boardFilter";
+import { LIVE_SOURCES, OLD_FORM_SOURCE } from "./boardFilter";
 import { sourceText } from "./contact/trackingView";
 import { ageTone, useReference, useSince } from "./hooks";
 
@@ -36,6 +36,25 @@ export function SourceBadge({
       <Icon name={SOURCE_ICON[source]} size={13} />
       {lead ? sourceText(lead, t, name) : name}
     </span>
+  );
+}
+
+/**
+ * Eski form süzgeci (liste ve pano ortak): iki seçenek tek bitişik grupta, öteki hızlı süzgeçlerden ayrı renk ve
+ * biçimde. İkisi de `source` yazar: biri basılınca öteki kalkar, basılı olana yeniden basınca süzgeç kalkar ("").
+ */
+export function OldFormFilter({ source, onChange }: { source: string; onChange: (source: string) => void }) {
+  const { t } = useLang();
+  const option = (value: string, label: string, icon: string) => (
+    <button type="button" aria-pressed={source === value} onClick={() => onChange(source === value ? "" : value)}>
+      <Icon name={icon} size={14} /> {label}
+    </button>
+  );
+  return (
+    <div className="old-form-filter" role="group" aria-label={t("list.quick.oldFormGroup")}>
+      {option(OLD_FORM_SOURCE, t("list.quick.oldForm"), "file")}
+      {option(LIVE_SOURCES, t("list.quick.noOldForm"), "eyeOff")}
+    </div>
   );
 }
 

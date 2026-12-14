@@ -48,6 +48,49 @@
   background: var(--warn-weak);
   color: var(--warn-ink);
 }
+/* Eski form süzgeci: tek çerçeve içinde iki bitişik seçenek; beyaz yuvarlak çiplerden marka tonuyla ayrılır. */
+.old-form-filter {
+  display: inline-flex;
+  flex: none;
+  max-inline-size: 100%;
+  border: 1px solid var(--brand-ink);
+  border-radius: var(--r-2);
+  background: var(--brand-weak);
+  color: var(--brand-ink);
+}
+.old-form-filter button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-1);
+  min-block-size: calc(var(--hit) - 2px);
+  padding-inline: var(--s-3);
+  border: 0;
+  border-radius: calc(var(--r-2) - 1px);
+  background: none;
+  font-size: var(--t-sm);
+  font-weight: 700;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.old-form-filter button:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.old-form-filter button + button {
+  border-inline-start: 1px solid var(--brand-ink);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+.old-form-filter button[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--brand-text);
+}
+@media (hover: hover) {
+  .old-form-filter button[aria-pressed="false"]:hover {
+    background: color-mix(in srgb, var(--brand) 14%, var(--brand-weak));
+  }
+}
 .country {
   display: inline-flex;
   align-items: center;
