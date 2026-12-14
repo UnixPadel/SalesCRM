@@ -39,19 +39,19 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
       tr: [
         {
           title: "Mail atılan eski leadler işaretlendi",
-          text: "Eski form leadlerinden daha önce e-posta gönderilen 1.135'i İletişim kuruldu'ya alındı; her mailin tarihi ve gönderen hesap temas geçmişinde yazıyor.",
+          text: "Eski form leadlerinden daha önce e-posta gönderilen 1.184'ü İletişim kuruldu'ya alındı; her mailin tarihi ve gönderen hesap temas geçmişinde yazıyor.",
         },
       ],
       en: [
         {
           title: "Emailed old leads marked Contacted",
-          text: "1,135 old form leads we had already emailed are now in Contacted; each email's date and sending account is in the contact history.",
+          text: "1,184 old form leads we had already emailed are now in Contacted; each email's date and sending account is in the contact history.",
         },
       ],
       ar: [
         {
           title: "تعليم العملاء القدامى الذين راسلناهم",
-          text: "نُقل 1135 عميلاً محتملاً قديماً سبق أن راسلناهم بالبريد إلى «تم التواصل»؛ تاريخ كل رسالة والحساب المرسل مدوَّنان في سجل التواصل.",
+          text: "نُقل 1184 عميلاً محتملاً قديماً سبق أن راسلناهم بالبريد إلى «تم التواصل»؛ تاريخ كل رسالة والحساب المرسل مدوَّنان في سجل التواصل.",
         },
       ],
     },
