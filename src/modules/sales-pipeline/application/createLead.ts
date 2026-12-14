@@ -215,7 +215,7 @@ export class CreateLead {
       if (!r.ok) return r;
       platformId = r.value;
     }
-    if (!platformId && input.source !== "manual" && input.source !== "import") {
+    if (!platformId && input.source !== "manual" && input.source !== "import" && input.source !== "campaign_sheet") {
       return err(
         new RuleError("lead.platform_id_required", "Reklam kaynaklı lead için platform kimliği zorunlu.", {
           source: input.source,

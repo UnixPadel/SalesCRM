@@ -3,7 +3,7 @@
  * olmasın diye yaprak dosyadır.
  */
 export type StageCodeDto = "NEW" | "CONTACTED" | "QUALIFIED" | "PROPOSAL" | "WON" | "LOST";
-export type LeadSourceDto = "meta_form" | "google_form" | "web_form" | "manual" | "import";
+export type LeadSourceDto = "meta_form" | "google_form" | "web_form" | "manual" | "import" | "campaign_sheet";
 export type StageEventOriginDto = "manual" | "auto_fill" | "system";
 export type ActivityTypeDto = "call" | "email" | "whatsapp" | "meeting" | "proposal_sent" | "site_visit" | "other";
 /** Temas sonucu (Faz 7g). */

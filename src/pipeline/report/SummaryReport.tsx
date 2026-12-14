@@ -136,7 +136,7 @@ export function SummaryReport() {
         <span className="field-l">{t("board.filter.source")}</span>
         <select value={source} onChange={(e) => patch({ source: e.target.value })}>
           <option value="">{t("board.filter.allSources")}</option>
-          {(["meta_form", "google_form", "web_form", "manual", "import"] as const).map((s) => (
+          {(["meta_form", "google_form", "web_form", "manual", "import", "campaign_sheet"] as const).map((s) => (
             <option key={s} value={s}>
               {t(`source.${s}`)}
             </option>

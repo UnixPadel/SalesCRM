@@ -116,7 +116,11 @@ export function dataWarnings(lead: Lead, contact: ContactSummary, timeZone: stri
   } else if (text(extra.phone_raw) !== "") {
     found.push({ code: "phone_unreadable" });
   }
-  if (!lead.country) found.push({ code: "country_missing", severity: lead.source === "import" ? "info" : "warn" });
+  if (!lead.country)
+    found.push({
+      code: "country_missing",
+      severity: lead.source === "import" || lead.source === "campaign_sheet" ? "info" : "warn",
+    });
   if (contact.firstAt && calendarDay(contact.firstAt, timeZone) < calendarDay(lead.createdAt, timeZone)) {
     found.push({ code: "contact_before_lead" });
   }

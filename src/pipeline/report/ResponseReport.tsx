@@ -16,7 +16,7 @@ const COLS = ["leads", "responded", "waiting", "rate24", "avg", "median"] as con
 /** Telefonda ekrana ilk sığan sütunlar sayfanın asıl cevabıdır: oran, süre, bekleyen. */
 const PHONE_COLS = ["rate24", "median", "waiting", "leads", "responded", "avg"] as const;
 type ColId = (typeof COLS)[number];
-const SOURCES = ["meta_form", "google_form", "web_form", "manual", "import"] as const;
+const SOURCES = ["meta_form", "google_form", "web_form", "manual", "import", "campaign_sheet"] as const;
 
 /**
  * İlk yanıt süresi (A5, 2026-12-01): satışçı bazında ortalama ve ortanca süre, 24 saatte dönülen lead oranı. Süre

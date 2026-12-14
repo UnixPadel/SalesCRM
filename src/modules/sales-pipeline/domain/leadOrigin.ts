@@ -8,5 +8,7 @@ import type { Lead } from "./lead";
  */
 export function isLegacyImport(lead: Pick<Lead, "source" | "platformLeadId" | "extraAnswers">): boolean {
   if (lead.extraAnswers["import_source"] === "wp-legacy") return true;
+  // Kampanya form verisi Exceli (2026-12-14): geçmiş tarihli toplu aktarım, sistemde yaşanmadı.
+  if (lead.source === "campaign_sheet") return true;
   return lead.source === "import" && !(lead.platformLeadId ?? "").startsWith("sheet:");
 }

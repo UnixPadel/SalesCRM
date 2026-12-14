@@ -33,6 +33,30 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-14",
+    date: "2026-12-14",
+    items: {
+      tr: [
+        {
+          title: "Eski form leadleri ortak havuzda",
+          text: "Kampanya form verisi Exceli'ndeki 1.864 eski lead ortak havuza eklendi; Kaynak süzgecinde Kampanya form verisi Exceli'ni seçerek bulabilirsiniz.",
+        },
+      ],
+      en: [
+        {
+          title: "Old form leads in shared pool",
+          text: "1,864 older leads from the campaign form Excel are now in the shared pool; filter Source by Campaign form data Excel to find them.",
+        },
+      ],
+      ar: [
+        {
+          title: "عملاء النماذج القدامى في المجموعة المشتركة",
+          text: "أُضيف 1864 عميلاً محتملاً قديماً من ملف Excel لبيانات نماذج الحملات إلى المجموعة المشتركة؛ اختر هذا المصدر في فلتر «المصدر» للعثور عليهم.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-11-2",
     date: "2026-12-11",
     items: {

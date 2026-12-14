@@ -36,6 +36,7 @@ export const AR_CORE = {
   "source.web_form": "الموقع",
   "source.manual": "يدوي",
   "source.import": "استيراد",
+  "source.campaign_sheet": "ملف Excel لبيانات نماذج الحملات",
   "since.justNow": "الآن",
   "since.min": "{n} د",
   "since.hour": "{n} س",

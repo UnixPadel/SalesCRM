@@ -4,7 +4,7 @@ import type { CourtCountBand, CustomerProfile, CustomerStatus, InstallSite, Inst
 import { emptyProducts, type ProductPrefs } from "./products";
 import type { StageCode } from "./stage";
 
-export const LEAD_SOURCES = ["meta_form", "google_form", "web_form", "manual", "import"] as const;
+export const LEAD_SOURCES = ["meta_form", "google_form", "web_form", "manual", "import", "campaign_sheet"] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
 export const isLeadSource = (v: unknown): v is LeadSource =>
   typeof v === "string" && (LEAD_SOURCES as readonly string[]).includes(v);

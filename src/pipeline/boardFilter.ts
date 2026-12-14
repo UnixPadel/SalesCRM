@@ -8,7 +8,7 @@ export interface BoardFilter {
   owner: string;
   /** ISO 3166-1 alpha-2 ya da "" */
   country: string;
-  /** Lead kaynağı (meta_form, google_form, web_form, manual, import) ya da "" */
+  /** Lead kaynağı (meta_form, google_form, web_form, manual, import, campaign_sheet) ya da "" */
   source: string;
   rotting: boolean;
   /** Faz 7g: hiç ulaşılmamış (temas kaydı yok, eski kayıt değil). */
@@ -24,7 +24,7 @@ export interface BoardFilter {
   old: boolean;
 }
 
-export const SOURCES = ["meta_form", "google_form", "web_form", "manual", "import"] as const;
+export const SOURCES = ["meta_form", "google_form", "web_form", "manual", "import", "campaign_sheet"] as const;
 export const EMPTY_FILTER: BoardFilter = {
   owner: "",
   country: "",

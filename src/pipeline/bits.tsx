@@ -13,6 +13,7 @@ const SOURCE_ICON: Record<LeadDto["source"], string> = {
   web_form: "mail",
   manual: "edit",
   import: "file",
+  campaign_sheet: "file",
 };
 
 /** Kaynak rozeti; lead verilirse kökeni de yazar ("Excel · Instagram", "Form tablosu · Facebook") [U-M8]. */

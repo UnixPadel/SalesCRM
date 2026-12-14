@@ -53,7 +53,8 @@ export function skipReasonFor(
   if (!opts.enabled) return "emergency_stop";
   if (ctx.undoneAt) return "undone";
   if (ctx.lead.isTest) return "test_lead";
-  if (ctx.lead.source === "manual" || ctx.lead.source === "import") return "manual_source";
+  if (ctx.lead.source === "manual" || ctx.lead.source === "import" || ctx.lead.source === "campaign_sheet")
+    return "manual_source";
   if (!consentAllows(ctx, opts.consentRequiredType)) return "no_consent";
   if (opts.mappingEnabled === undefined) return "mapping_missing";
   if (!opts.mappingEnabled) return "mapping_disabled";
