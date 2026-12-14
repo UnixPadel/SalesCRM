@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Icon } from "../components/ui";
 import { countryName, flagOf } from "../domain/constants";
 import { useLang } from "../i18n";
@@ -40,20 +41,25 @@ export function SourceBadge({
 }
 
 /**
- * Eski form süzgeci (liste ve pano ortak): iki seçenek tek bitişik grupta, öteki hızlı süzgeçlerden ayrı renk ve
- * biçimde. İkisi de `source` yazar: biri basılınca öteki kalkar, basılı olana yeniden basınca süzgeç kalkar ("").
+ * Eski form süzgeci (liste ve pano ortak): görünür etiketli üçlü tek seçim; hangisinin geçerli olduğu hep görünür.
+ * `source` yazar; "Tümü" kaynak süzgecini kaldırır. Panodan başka bir kaynak seçiliyse hiçbiri basılı görünmez.
  */
 export function OldFormFilter({ source, onChange }: { source: string; onChange: (source: string) => void }) {
   const { t } = useLang();
-  const option = (value: string, label: string, icon: string) => (
-    <button type="button" aria-pressed={source === value} onClick={() => onChange(source === value ? "" : value)}>
-      <Icon name={icon} size={14} /> {label}
+  const id = useId();
+  const option = (value: string, label: string) => (
+    <button type="button" aria-pressed={source === value} onClick={() => onChange(value)}>
+      {label}
     </button>
   );
   return (
-    <div className="old-form-filter" role="group" aria-label={t("list.quick.oldFormGroup")}>
-      {option(OLD_FORM_SOURCE, t("list.quick.oldForm"), "file")}
-      {option(LIVE_SOURCES, t("list.quick.noOldForm"), "eyeOff")}
+    <div className="old-form-filter" role="group" aria-labelledby={id}>
+      <span id={id}>{t("list.quick.oldFormGroup")}</span>
+      <div className="seg">
+        {option("", t("list.quick.oldFormAll"))}
+        {option(OLD_FORM_SOURCE, t("list.quick.oldFormOnly"))}
+        {option(LIVE_SOURCES, t("list.quick.oldFormHide"))}
+      </div>
     </div>
   );
 }

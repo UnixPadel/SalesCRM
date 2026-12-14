@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Button, Empty, Icon, Skeleton, StatusTag, relDays } from "../../components/ui";
+import { Button, Empty, Icon, IconButton, Skeleton, StatusTag, relDays } from "../../components/ui";
 import { usePhone } from "../../components/useMediaQuery";
 import { countryName, countryOptions } from "../../domain/constants";
 import { dirOf, localeOf, refName, translate, useLang, type Lang } from "../../i18n";
@@ -37,6 +37,7 @@ import { ColumnFilterPopover } from "./ColumnFilterPopover";
 import { ExcelImportDialog } from "./ExcelImportDialog";
 import { PickCell, type PickOption } from "./PickCell";
 import { SheetSyncBadge } from "./SheetSyncBadge";
+import { ToolMenu } from "./ToolMenu";
 import { ANSWER_COLUMNS, cellAction, cellPerms, forwardStages, frozenRows, type CellAction } from "./cellEdit";
 import { downloadBlob } from "./csv";
 import { XLSX_MIME, buildWorkbook } from "./excelFile";
@@ -220,11 +221,12 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
 
   const set = (patch: Record<string, string | null>) => {
     const p = new URLSearchParams(params);
+    // Süzgeç, sıralama ya da sayfa boyu değişince ilk sayfaya döner; sayfa okları `page`i kendisi yazar.
+    p.delete("page");
     for (const [k, v] of Object.entries(patch)) {
       if (v === null || v === "") p.delete(k);
       else p.set(k, v);
     }
-    p.delete("page");
     setHashParams("list", p, true);
   };
   // Arama kutusu: yazarken 250 ms bekler.
@@ -287,6 +289,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
   const page = Math.min(pages, Math.max(1, Number(params.get("page")) || 1));
   const pageRows = shown.slice((page - 1) * size, page * size);
   const nFilters = activeFilterCount(params);
+  const withTest = params.get("includeTest") === "1";
   const sort = params.get("sort") || "-createdAt";
   const gapFiltered = (cols: readonly ColumnDef[]) => cols.some((c) => filters.has(c.id));
   const gapLabel = (cols: readonly ColumnDef[]) =>
@@ -772,108 +775,160 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
   const fromReport = params.get("from");
   return (
     <section className="pl-page ll-page" aria-labelledby="ll-h">
-      <div className="pl-toolbar ll-toolbar">
-        <h1 id="ll-h">
-          {t("list.title")} <span className="count">{t("list.count", { n: shown.length })}</span>
-        </h1>
-        <input
-          className="ll-search"
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("list.search")}
-          aria-label={t("list.search")}
-        />
-        <div className="chips" role="group" aria-label={t("list.quick")}>
-          {chip("owner", "pool", t("common.pool"), "users")}
-          {chip("contact", "never", t("list.quick.never"), "warn")}
-          {chip("hot", "1", t("hot.short"), "flame")}
-          {chip("rotting", "1", t("activity.rotting"), "clock")}
-          {isAdmin && chip("warning", "1", t("list.quick.warning"), "warn")}
-        </div>
-        <OldFormFilter source={params.get("source") ?? ""} onChange={(source) => set({ source })} />
-        {phone && (
-          <label className="ll-sort">
-            {t("list.sortBy")}
-            <select value={sort} onChange={(e) => set({ sort: e.target.value })}>
-              {[
-                ["-createdAt", "list.sort.newest"],
-                ["createdAt", "list.sort.oldest"],
-                ["name", "list.sort.name"],
-              ].map(([v, k]) => (
-                <option key={v} value={v}>
-                  {t(k!)}
-                </option>
-              ))}
-              {!["-createdAt", "createdAt", "name"].includes(sort) && (
-                <option value={sort}>{t("list.sort.custom")}</option>
+      <div className="ll-toolbar">
+        {/* Üst satır: liste ve araçlar. Alt satır: yalnız listeyi daraltan süzgeçler ve sayfalama. */}
+        <div className="ll-bar">
+          <h1 id="ll-h">
+            {t("list.title")} <span className="count">{t("list.count", { n: shown.length })}</span>
+          </h1>
+          <input
+            className="ll-search"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t("list.search")}
+            aria-label={t("list.search")}
+          />
+          {phone && (
+            <label className="ll-sort">
+              {t("list.sortBy")}
+              <select value={sort} onChange={(e) => set({ sort: e.target.value })}>
+                {[
+                  ["-createdAt", "list.sort.newest"],
+                  ["createdAt", "list.sort.oldest"],
+                  ["name", "list.sort.name"],
+                ].map(([v, k]) => (
+                  <option key={v} value={v}>
+                    {t(k!)}
+                  </option>
+                ))}
+                {!["-createdAt", "createdAt", "name"].includes(sort) && (
+                  <option value={sort}>{t("list.sort.custom")}</option>
+                )}
+              </select>
+            </label>
+          )}
+          <div className="ll-tools">
+            {isAdmin && <SheetSyncBadge now={now} onSynced={load} />}
+            <ToolMenu
+              className="ll-cols"
+              icon="columns"
+              label={t("list.columns")}
+              badge={
+                nHidden > 0 && (
+                  <span className="ll-hidden-n" title={t("list.showAllCols", { n: nHidden })}>
+                    <span className="sr-only">{t("list.hiddenCount", { n: nHidden })}</span>
+                    <span aria-hidden="true">{nHidden}</span>
+                  </span>
+                )
+              }
+            >
+              {groups
+                .filter((g) => !g.fixed)
+                .map((g) => (
+                  <label key={g.id} className="menu-item">
+                    <input type="checkbox" checked={!collapsed.includes(g.id)} onChange={() => toggleGroup(g.id)} />{" "}
+                    {t(g.label)}
+                  </label>
+                ))}
+              {nHidden > 0 && (
+                <button type="button" className="menu-item ll-show-all" onClick={() => changeHidden(() => [])}>
+                  <Icon name="eye" size={14} /> {t("list.showAllCols", { n: nHidden })}
+                </button>
               )}
-            </select>
-          </label>
-        )}
-        <details className="menu-dd">
-          <summary className="btn btn-sec btn-md">
-            <Icon name="columns" size={16} /> {t("list.columns")}
-            {nHidden > 0 && (
-              <span className="ll-hidden-n" title={t("list.showAllCols", { n: nHidden })}>
-                <span className="sr-only">{t("list.hiddenCount", { n: nHidden })}</span>
-                <span aria-hidden="true">{nHidden}</span>
-              </span>
-            )}
-          </summary>
-          <div className="pop">
-            {groups
-              .filter((g) => !g.fixed)
-              .map((g) => (
-                <label key={g.id} className="menu-item">
-                  <input type="checkbox" checked={!collapsed.includes(g.id)} onChange={() => toggleGroup(g.id)} />{" "}
-                  {t(g.label)}
-                </label>
-              ))}
-            {nHidden > 0 && (
-              <button type="button" className="menu-item ll-show-all" onClick={() => changeHidden(() => [])}>
-                <Icon name="eye" size={14} /> {t("list.showAllCols", { n: nHidden })}
-              </button>
-            )}
-          </div>
-        </details>
-        {/* Dışa aktarım satışçıya da açık (gördüğü lead'ler iner); içe aktarım yalnız yöneticide. */}
-        {!isViewer && (
-          <Button icon="download" onClick={() => void exportXlsx()} disabled={!live.length} loading={exporting}>
-            {t("list.export")}
-          </Button>
-        )}
-        {isAdmin && (
-          <>
-            {/* İçe aktarım masaüstü işi (dosya seçip sütun eşlemek); telefonda araç çubuğunu kalabalıklaştırmasın. */}
-            {!phone && (
-              <Button icon="upload" onClick={() => setImporting(true)} disabled={!ref}>
-                {t("list.import")}
+            </ToolMenu>
+            {/* Dışa aktarım satışçıya da açık (gördüğü lead'ler iner) ve tek aracı olduğu için düğme olarak durur;
+                yöneticinin Excel işleri ve test lead'leri "Diğer" menüsündedir. */}
+            {!isAdmin && !isViewer && (
+              <Button icon="download" onClick={() => void exportXlsx()} disabled={!live.length} loading={exporting}>
+                {t("list.export")}
               </Button>
             )}
-            <label className="cd-check">
-              <input
-                type="checkbox"
-                checked={params.get("includeTest") === "1"}
-                onChange={(e) => set({ includeTest: e.target.checked ? "1" : null })}
-              />
-              {t("inbox.includeTest")}
-            </label>
-            <SheetSyncBadge now={now} onSynced={load} />
-          </>
-        )}
-        {nFilters > 0 && (
-          <span className="ll-active">
-            {t("list.activeFilters", { n: nFilters })} ·{" "}
-            <button
-              type="button"
-              className="link-btn"
-              onClick={() => (setSearch(""), setHashParams("list", clearFilters(params), true))}
-            >
-              {t("board.filter.clear")}
+            {isAdmin && (
+              <ToolMenu label={t("list.more")} busy={exporting}>
+                <button
+                  type="button"
+                  className="menu-item"
+                  disabled={!live.length || exporting}
+                  onClick={() => void exportXlsx()}
+                >
+                  <Icon name="download" size={16} /> {t("list.export")}
+                </button>
+                {/* İçe aktarım masaüstü işi (dosya seçip sütun eşlemek); telefonda gösterilmez. */}
+                {!phone && (
+                  <button type="button" className="menu-item" disabled={!ref} onClick={() => setImporting(true)}>
+                    <Icon name="upload" size={16} /> {t("list.import")}
+                  </button>
+                )}
+                <label className="menu-item ll-more-test">
+                  <input
+                    type="checkbox"
+                    checked={withTest}
+                    onChange={(e) => set({ includeTest: e.target.checked ? "1" : null })}
+                  />{" "}
+                  {t("inbox.includeTest")}
+                </label>
+              </ToolMenu>
+            )}
+          </div>
+        </div>
+        <div className="ll-filters">
+          <div className="chips" role="group" aria-label={t("list.quick")}>
+            {chip("owner", "pool", t("common.pool"), "users")}
+            {chip("contact", "never", t("list.quick.never"), "phone")}
+            {chip("hot", "1", t("hot.short"), "flame")}
+            {chip("rotting", "1", t("activity.rotting"), "clock")}
+            {isAdmin && chip("warning", "1", t("list.quick.warning"), "warn")}
+          </div>
+          <OldFormFilter source={params.get("source") ?? ""} onChange={(source) => set({ source })} />
+          {/* Menüdeki seçim kapalıyken de görünsün; basınca kalkar. */}
+          {isAdmin && withTest && (
+            <button type="button" className="chip hit" aria-pressed onClick={() => set({ includeTest: null })}>
+              {t("inbox.includeTest")} <Icon name="x" size={14} />
             </button>
-          </span>
-        )}
+          )}
+          {nFilters > 0 && (
+            <span className="ll-active">
+              {t("list.activeFilters", { n: nFilters })} ·{" "}
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => (setSearch(""), setHashParams("list", clearFilters(params), true))}
+              >
+                {t("board.filter.clear")}
+              </button>
+            </span>
+          )}
+          {!error && (pages > 1 || shown.length > 100) && (
+            <div className="ll-pager">
+              {pages > 1 && (
+                <span className="ll-pages">
+                  <IconButton
+                    icon="arrowL"
+                    label={t("list.prevPage")}
+                    disabled={page <= 1}
+                    onClick={() => set({ page: String(page - 1) })}
+                  />
+                  {t("list.page", { p: page, n: pages })}
+                  <IconButton
+                    icon="arrow"
+                    label={t("list.nextPage")}
+                    disabled={page >= pages}
+                    onClick={() => set({ page: String(page + 1) })}
+                  />
+                </span>
+              )}
+              <label>
+                {t("list.pageSize")}{" "}
+                <select value={size} onChange={(e) => set({ size: e.target.value })}>
+                  {SIZES.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+        </div>
       </div>
       {fromReport && (
         <div className="ll-from" role="note">
@@ -917,29 +972,6 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
         </Empty>
       ) : (
         <>
-          {pages > 1 || shown.length > 100 ? (
-            <div className="ll-pager">
-              <label>
-                {t("list.pageSize")}{" "}
-                <select value={size} onChange={(e) => set({ size: e.target.value })}>
-                  {SIZES.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </label>
-              {pages > 1 && (
-                <span>
-                  <Button size="sm" disabled={page <= 1} onClick={() => set({ page: String(page - 1) })}>
-                    ‹
-                  </Button>{" "}
-                  {t("list.page", { p: page, n: pages })}{" "}
-                  <Button size="sm" disabled={page >= pages} onClick={() => set({ page: String(page + 1) })}>
-                    ›
-                  </Button>
-                </span>
-              )}
-            </div>
-          ) : null}
           {phone ? (
             <ul className="ll-cards" aria-label={t("list.caption", { n: shown.length })}>
               {pageRows.map((l) => (

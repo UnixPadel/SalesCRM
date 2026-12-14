@@ -48,47 +48,27 @@
   background: var(--warn-weak);
   color: var(--warn-ink);
 }
-/* Eski form süzgeci: tek çerçeve içinde iki bitişik seçenek; beyaz yuvarlak çiplerden marka tonuyla ayrılır. */
+/* Eski form süzgeci: görünür etiket + üçlü tek seçim (.seg); çiplerden biçimiyle ayrılır. */
 .old-form-filter {
   display: inline-flex;
   flex: none;
-  max-inline-size: 100%;
-  border: 1px solid var(--brand-ink);
-  border-radius: var(--r-2);
-  background: var(--brand-weak);
-  color: var(--brand-ink);
-}
-.old-form-filter button {
-  display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: var(--s-1);
-  min-block-size: calc(var(--hit) - 2px);
-  padding-inline: var(--s-3);
-  border: 0;
-  border-radius: calc(var(--r-2) - 1px);
-  background: none;
+  gap: var(--s-1) var(--s-2);
+  max-inline-size: 100%;
+  color: var(--text-2);
   font-size: var(--t-sm);
-  font-weight: 700;
+}
+.old-form-filter .seg {
+  border: 1px solid var(--border-strong);
+}
+.old-form-filter .seg button {
+  min-block-size: calc(var(--hit) - 6px);
   text-transform: capitalize;
-  cursor: pointer;
-}
-.old-form-filter button:first-child {
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
-}
-.old-form-filter button + button {
-  border-inline-start: 1px solid var(--brand-ink);
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
-}
-.old-form-filter button[aria-pressed="true"] {
-  background: var(--brand);
-  color: var(--brand-text);
 }
 @media (hover: hover) {
-  .old-form-filter button[aria-pressed="false"]:hover {
-    background: color-mix(in srgb, var(--brand) 14%, var(--brand-weak));
+  .old-form-filter .seg button[aria-pressed="false"]:hover {
+    color: var(--text-1);
   }
 }
 .country {

@@ -33,25 +33,86 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-14-5",
+    date: "2026-12-14",
+    audience: "managers",
+    items: {
+      tr: [
+        {
+          title: "Excel işlemleri Diğer menüsünde",
+          text: "Lead Listesinde Excel'e aktar, Excel'den içe aktar ve Test lead'leri artık sağ üstteki Diğer menüsünde.",
+        },
+      ],
+      en: [
+        {
+          title: "Excel actions moved to More",
+          text: "On the Lead List, Export to Excel, Import from Excel and Test leads are now in the More menu at the top right.",
+        },
+      ],
+      ar: [
+        {
+          title: "عمليات Excel في قائمة المزيد",
+          text: "في قائمة العملاء أصبح التصدير إلى Excel والاستيراد منه والعملاء التجريبيون داخل قائمة «المزيد» في أعلى الصفحة.",
+        },
+      ],
+    },
+  },
+  {
+    id: "2026-12-14-4",
+    date: "2026-12-14",
+    items: {
+      tr: [
+        {
+          title: "Eski formlar için tek seçim",
+          text: "Lead Listesi ve panoda Eski formlar yanındaki Tümü, Yalnız eski ve Hariç seçeneklerinden birine basın; geçerli seçim hep görünür.",
+        },
+        {
+          title: "Sayfa okları düzeldi",
+          text: "Lead Listesinde sayfa okları artık sonraki ve önceki sayfayı açıyor.",
+        },
+      ],
+      en: [
+        {
+          title: "One choice for old forms",
+          text: "On the list and board, pick All, Only old or Exclude next to Old forms; the current choice is always visible.",
+        },
+        {
+          title: "Page arrows fixed",
+          text: "The page arrows on the Lead List now open the next and previous pages.",
+        },
+      ],
+      ar: [
+        {
+          title: "اختيار واحد للنماذج القديمة",
+          text: "في القائمة واللوحة اختر «الكل» أو «القديمة فقط» أو «استبعاد» بجانب «النماذج القديمة»، ويبقى اختيارك ظاهراً دائماً.",
+        },
+        {
+          title: "إصلاح أسهم الصفحات",
+          text: "أصبحت أسهم الصفحات في قائمة العملاء تفتح الصفحة التالية والسابقة.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-14-3",
     date: "2026-12-14",
     items: {
       tr: [
         {
           title: "Eski form leadlerini tek tıkla ayırın",
-          text: "Lead Listesi ve panodaki mavi ikili düğmede Eski form leadleri yalnız onları gösterir, Eski formlar hariç gizler; satırda Eski form etiketi de var.",
+          text: "Lead Listesi ve panoda eski form leadlerini tek tıkla yalnız gösterebilir ya da gizleyebilirsiniz; her birinde Eski form etiketi de var.",
         },
       ],
       en: [
         {
           title: "Separate old form leads instantly",
-          text: "On the list and board, the blue button pair shows only Old form leads or hides them; each carries an Old form tag.",
+          text: "On the list and board, one click shows only old form leads or hides them; each carries an Old form tag.",
         },
       ],
       ar: [
         {
           title: "افصل عملاء النماذج القدامى بنقرة",
-          text: "في الزرين الأزرقين بالقائمة واللوحة يعرضهم زر «عملاء النماذج القدامى» وحدهم ويخفيهم زر «استبعاد النماذج القديمة»؛ ويحمل كل منهم وسم «نموذج قديم».",
+          text: "في القائمة واللوحة يمكنك بنقرة واحدة عرضهم وحدهم أو إخفاؤهم؛ ويحمل كل منهم وسم «نموذج قديم».",
         },
       ],
     },
@@ -87,19 +148,19 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
       tr: [
         {
           title: "Eski form leadleri ortak havuzda",
-          text: "Kampanya form verisi Exceli'ndeki 1.864 eski lead ortak havuza eklendi; listenin üstündeki Eski form leadleri düğmesiyle bulabilirsiniz.",
+          text: "Kampanya form verisi Exceli'ndeki 1.864 eski lead ortak havuza eklendi; listenin üstünde Eski formlar için Yalnız eski seçerek bulabilirsiniz.",
         },
       ],
       en: [
         {
           title: "Old form leads in shared pool",
-          text: "1,864 older leads from the campaign form Excel are now in the shared pool; find them with Old form leads above the list.",
+          text: "1,864 older leads from the campaign form Excel are now in the shared pool; choose Only old above the list to find them.",
         },
       ],
       ar: [
         {
           title: "عملاء النماذج القدامى في المجموعة المشتركة",
-          text: "أُضيف 1864 عميلاً محتملاً قديماً من ملف Excel لبيانات نماذج الحملات إلى المجموعة المشتركة؛ اعثر عليهم بزر «عملاء النماذج القدامى» أعلى القائمة.",
+          text: "أُضيف 1864 عميلاً محتملاً قديماً من ملف Excel لبيانات نماذج الحملات إلى المجموعة المشتركة؛ اعثر عليهم باختيار «القديمة فقط» أعلى القائمة.",
         },
       ],
     },

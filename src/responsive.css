@@ -289,7 +289,9 @@
   }
 
   /* ---- Lead listesi: kartlar ---- */
-  .ll-toolbar {
+  .ll-toolbar,
+  .ll-bar,
+  .ll-filters {
     gap: var(--s-2);
   }
   .ll-toolbar h1 {
@@ -297,7 +299,7 @@
     font-size: var(--t-lg);
   }
   .ll-search {
-    inline-size: 100%;
+    flex: 1 1 100%;
   }
   .ll-toolbar .chips {
     flex-wrap: nowrap;
@@ -313,7 +315,7 @@
   .ll-toolbar .chip {
     flex: 0 0 auto;
   }
-  .ll-toolbar > .menu-dd {
+  .ll-tools > .ll-cols {
     display: none;
   }
   .ll-sort {
@@ -412,7 +414,8 @@
   .ll-card-acts .qlinks {
     flex: 1 1 auto;
   }
-  .ll-pager {
+  .ll-filters > .ll-pager {
+    inline-size: 100%;
     justify-content: space-between;
     gap: var(--s-2);
   }

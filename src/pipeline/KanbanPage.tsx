@@ -387,7 +387,7 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
             aria-pressed={filter.never}
             onClick={() => setFilter({ never: !filter.never })}
           >
-            <Icon name="warn" size={14} /> {t("board.quick.never")}
+            <Icon name="phone" size={14} /> {t("board.quick.never")}
           </button>
           <button
             type="button"
