@@ -66,6 +66,10 @@
   min-block-size: calc(var(--hit) - 6px);
   text-transform: capitalize;
 }
+/* Rusçada cümle düzeni (bkz. styles.css). */
+:root[lang="ru"] .old-form-filter .seg button {
+  text-transform: none;
+}
 @media (hover: hover) {
   .old-form-filter .seg button[aria-pressed="false"]:hover {
     color: var(--text-1);

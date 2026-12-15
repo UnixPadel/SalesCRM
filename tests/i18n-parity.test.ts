@@ -1,14 +1,20 @@
-// Üç dilin sözlük uyumu: Arapçada eksik ya da fazla anahtar olmamalı, her anahtarın yer tutucuları ({n}, {name}…)
-// üç dilde aynı olmalı ve ICU çoğul blokları her sayı için çözülmeli. Çevirmen yer tutucuyu silerse ya da
-// adını çevirirse bu test kırılır.
+// Dillerin sözlük uyumu: ayrı dosyadaki dillerde (Arapça, Rusça) eksik ya da fazla anahtar olmamalı, her anahtarın
+// yer tutucuları ({n}, {name}…) bütün dillerde aynı olmalı ve ICU çoğul blokları her sayı için çözülmeli. Çevirmen
+// yer tutucuyu silerse ya da adını çevirirse bu test kırılır.
 import { beforeAll, describe, expect, it } from "vitest";
-import { DICT, loadArabic, translate } from "../src/i18n/dict";
+import { DICT, loadLang, translate } from "../src/i18n/dict";
 import { LANGS, type Lang } from "../src/i18n/lang";
 import { AR, AR_REF } from "../src/i18n/ar";
+import { RU, RU_REF } from "../src/i18n/ru";
 
 const entries = Object.entries(DICT) as [string, readonly [string, string]][];
+/** Ayrı dosyadaki diller ve aşama/kayıp nedeni adları. Yeni dil buraya da eklenir. */
+const SEPARATE: Partial<Record<Lang, { dict: Record<string, string>; ref: Readonly<Record<string, string>> }>> = {
+  ar: { dict: AR, ref: AR_REF },
+  ru: { dict: RU, ref: RU_REF },
+};
 const text = (key: string, lang: Lang): string =>
-  lang === "ar" ? (AR as Record<string, string>)[key]! : DICT[key as keyof typeof DICT][lang === "tr" ? 0 : 1];
+  lang === "tr" || lang === "en" ? DICT[key as keyof typeof DICT][lang === "tr" ? 0 : 1] : SEPARATE[lang]!.dict[key]!;
 
 /** Metindeki değişken adları: çoğul bloğunun değişkeni (`{n, plural, …}`) ve blok dışındaki düz `{ad}`'lar. */
 function placeholders(s: string): string[] {
@@ -20,11 +26,15 @@ function placeholders(s: string): string[] {
   return [...names].sort();
 }
 
-beforeAll(loadArabic);
+beforeAll(() => Promise.all(LANGS.map((l) => loadLang(l.code))));
 
-describe("sözlük uyumu (TR / EN / AR)", () => {
-  it("Arapça sözlükte eksik ya da fazla anahtar yok", () => {
-    expect(Object.keys(AR).sort()).toEqual(entries.map(([k]) => k).sort());
+describe("sözlük uyumu (TR / EN / AR / RU)", () => {
+  it("her dilin ayrı dosyası var", () => {
+    expect(LANGS.map((l) => l.code).filter((l) => l !== "tr" && l !== "en" && !SEPARATE[l])).toEqual([]);
+  });
+
+  it.each(Object.keys(SEPARATE))("%s sözlüğünde eksik ya da fazla anahtar yok", (lang) => {
+    expect(Object.keys(SEPARATE[lang as Lang]!.dict).sort()).toEqual(entries.map(([k]) => k).sort());
   });
 
   it("hiçbir metin boş değil", () => {
@@ -32,7 +42,7 @@ describe("sözlük uyumu (TR / EN / AR)", () => {
     expect(empty).toEqual([]);
   });
 
-  it("yer tutucular üç dilde aynı", () => {
+  it("yer tutucular bütün dillerde aynı", () => {
     const diff = entries
       .filter(([k]) => new Set(LANGS.map((l) => placeholders(text(k, l.code)).join(","))).size > 1)
       .map(([k]) => `${k}: ${LANGS.map((l) => `${l.code}=[${placeholders(text(k, l.code))}]`).join(" ")}`);
@@ -44,7 +54,7 @@ describe("sözlük uyumu (TR / EN / AR)", () => {
     for (const [k] of entries) {
       for (const { code } of LANGS) {
         if (!text(k, code).includes(", plural,")) continue;
-        for (const n of [0, 1, 2, 3, 11, 100, 101]) {
+        for (const n of [0, 1, 2, 3, 5, 11, 21, 22, 100, 101]) {
           const out = translate(code, k, { n });
           if (out.includes("plural") || out.includes("#") || /\{n\b/.test(out))
             bad.push(`${k} (${code}, n=${n}): ${out}`);
@@ -63,11 +73,19 @@ describe("sözlük uyumu (TR / EN / AR)", () => {
     expect(translate("ar", "list.count", { n: 5 })).toBe("5 عملاء محتملين");
     expect(translate("ar", "list.count", { n: 25 })).toBe("25 عميلًا محتملًا");
     expect(translate("ar", "list.count", { n: 100 })).toBe("100 عميل محتمل");
+    expect(translate("ru", "list.count", { n: 1 })).toBe("1 лид");
+    expect(translate("ru", "list.count", { n: 2 })).toBe("2 лида");
+    expect(translate("ru", "list.count", { n: 5 })).toBe("5 лидов");
+    expect(translate("ru", "list.count", { n: 11 })).toBe("11 лидов");
+    expect(translate("ru", "list.count", { n: 21 })).toBe("21 лид");
+    expect(translate("ru", "list.count", { n: 24 })).toBe("24 лида");
   });
 
-  it("aşama ve kayıp nedeni adlarının Arapçası var", () => {
+  it.each(Object.keys(SEPARATE))("aşama ve kayıp nedeni adlarının %s karşılığı var", (lang) => {
+    const ref = SEPARATE[lang as Lang]!.ref;
     for (const code of ["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "WON", "LOST"]) {
-      expect(AR_REF[`stage.${code}`], code).toBeTruthy();
+      expect(ref[`stage.${code}`], code).toBeTruthy();
     }
+    expect(Object.keys(ref).sort()).toEqual(Object.keys(AR_REF).sort());
   });
 });

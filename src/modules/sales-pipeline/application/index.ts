@@ -198,7 +198,7 @@ export {
   type SweepSource,
   type UntouchedLeadRow,
 } from "./notificationSweeps";
-export { isPushLang, pushSummaryText, pushText, type PushLang } from "./notificationText";
+export { isPushLang, pushLangOf, pushSummaryText, pushText, type PushLang } from "./notificationText";
 export {
   InMemoryNtfyChannelStore,
   NTFY_PRIORITY,

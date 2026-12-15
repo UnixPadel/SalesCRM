@@ -27,7 +27,7 @@ export function money(v: number, cur: Currency = "EUR", compact = false) {
         : n
             .toFixed(1)
             .replace(/\.0$/, "")
-            .replace(".", activeLang() === "tr" ? "," : ".");
+            .replace(".", activeLang() === "tr" || activeLang() === "ru" ? "," : ".");
     return `${sign(cur)}${s}${unit}`;
   }
   return `${sign(cur)}${Math.round(v).toLocaleString(activeLocale())}`;

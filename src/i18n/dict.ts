@@ -930,14 +930,23 @@ export const DICT = {
 
 export type TKey = keyof typeof DICT;
 
-// Arapça sözlük her anahtarı taşımalı: eksik anahtar burada derleme hatası verir.
-/** Arapça ayrı dosyadır; yalnız Arapça seçilince iner. İnene kadar (ya da inemezse) metinler İngilizce görünür. */
-let arabic: { dict: Record<string, string>; ref: Readonly<Record<string, string>> } | null = null;
-export const arabicReady = () => arabic !== null;
-export async function loadArabic(): Promise<void> {
-  if (arabic) return;
-  const { AR, AR_REF } = await import("./ar");
-  arabic = { dict: AR satisfies Record<TKey, string>, ref: AR_REF };
+/**
+ * Türkçe ve İngilizce `DICT` içindedir; öteki diller ayrı dosyadır ve yalnız seçilince iner. İnene kadar (ya da
+ * inemezse) metinler İngilizce görünür. Her dil bütün anahtarları taşımalı: eksik anahtar burada derleme hatası verir.
+ */
+type Loaded = { dict: Readonly<Record<string, string>>; ref: Readonly<Record<string, string>> };
+const LAZY: Partial<Record<Lang, () => Promise<Loaded>>> = {
+  ar: () => import("./ar").then(({ AR, AR_REF }) => ({ dict: AR satisfies Record<TKey, string>, ref: AR_REF })),
+  ru: () => import("./ru").then(({ RU, RU_REF }) => ({ dict: RU satisfies Record<TKey, string>, ref: RU_REF })),
+};
+const loaded: Partial<Record<Lang, Loaded>> = {};
+/** Bu dilin sözlüğü ayrı dosyada mı (Türkçe ve İngilizce değil)? */
+export const needsLoad = (lang: Lang): boolean => lang in LAZY;
+export const langReady = (lang: Lang): boolean => !needsLoad(lang) || lang in loaded;
+export async function loadLang(lang: Lang): Promise<void> {
+  const load = LAZY[lang];
+  if (!load || loaded[lang]) return;
+  loaded[lang] = await load();
 }
 
 const PLURAL = /\{(\w+), plural,((?:\s*(?:=\d+|\w+) \{(?:[^{}]|\{\w+\})*\})+)\s*\}/g;
@@ -964,19 +973,18 @@ function plural(lang: Lang, s: string, vars: Record<string, string | number>): s
 
 export function translate(lang: Lang, key: TKey | string, vars: Record<string, string | number> = {}): string {
   const entry = (DICT as Record<string, readonly [string, string]>)[key];
-  let s = entry ? (lang === "ar" ? (arabic?.dict[key] ?? entry[1]) : entry[lang === "tr" ? 0 : 1]) : key;
+  let s = entry ? (lang === "tr" ? entry[0] : lang === "en" ? entry[1] : (loaded[lang]?.dict[key] ?? entry[1])) : key;
   if (s.includes(", plural,")) s = plural(lang, s, vars);
   for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
   return s;
 }
 
-/** Aşama ve kayıp nedeni adı: Türkçe ve İngilizce API'den, Arapça `AR_REF`'ten (yoksa İngilizce). */
+/** Aşama ve kayıp nedeni adı: Türkçe ve İngilizce API'den, öteki diller kendi `*_REF`'inden (yoksa İngilizce). */
 export function refName(
   lang: Lang,
   kind: "stage" | "reason",
   item: { code: string | number; nameTr: string; nameEn: string },
 ): string {
   if (lang === "tr") return item.nameTr;
-  if (lang === "ar") return arabic?.ref[`${kind}.${item.code}`] ?? item.nameEn;
-  return item.nameEn;
+  return loaded[lang]?.ref[`${kind}.${item.code}`] ?? item.nameEn;
 }

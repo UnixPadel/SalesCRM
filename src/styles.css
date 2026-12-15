@@ -248,6 +248,30 @@ th,
 .no-cap * {
   text-transform: none;
 }
+/* Rusçada başlık ve düğmeler cümle düzeninde yazılır (yalnız ilk harf büyük); kelime başı büyütmesi yanlış okunur. */
+:root[lang="ru"]
+  :is(
+    h1,
+    h2,
+    h3,
+    h4,
+    legend,
+    th,
+    .btn,
+    .tab,
+    .nav-link,
+    .menu-item,
+    .sec-h,
+    .field-l,
+    .chip,
+    .seg-chip,
+    .seg-opt,
+    .link-btn,
+    .col-name,
+    .toast-action
+  ) {
+  text-transform: none;
+}
 p {
   margin: 0;
 }

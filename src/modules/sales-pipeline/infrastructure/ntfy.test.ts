@@ -32,6 +32,10 @@ describe("ntfy kanal deposu", () => {
       createdAt: T,
       updatedAt: later,
     });
+    // Rusça saklanır ve geri okunur (Türkçeye düşmez).
+    await store.upsert({ userId: "14", topic: "unx-cccccccccccccccccccc", lang: "ru", createdAt: T, updatedAt: T });
+    expect((await store.get("14"))?.lang).toBe("ru");
+    await store.remove("14");
     // Aynı kanal adı iki kişiye verilemez.
     await expect(
       store.upsert({ userId: "13", topic: "unx-bbbbbbbbbbbbbbbbbbbb", lang: "tr", createdAt: T, updatedAt: T }),

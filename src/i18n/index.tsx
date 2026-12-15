@@ -1,6 +1,6 @@
 import { setCountryLang } from "../domain/constants";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { arabicReady, loadArabic, translate, type TKey } from "./dict";
+import { langReady, loadLang, translate, type TKey } from "./dict";
 import { dirOf, isLang, setActiveLang, type Lang } from "./lang";
 import { watchTurkishTitleCase } from "./turkishTitleCase";
 
@@ -30,17 +30,17 @@ const Ctx = createContext<LangCtx | null>(null);
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => {
     const saved = savedLang();
-    // Arapça sözlük inemediyse (bkz. main.tsx) program İngilizce açılır; seçim saklı kalır.
-    return saved === "ar" && !arabicReady() ? "en" : saved;
+    // Ayrı dosyadaki sözlük inemediyse (bkz. main.tsx) program İngilizce açılır; seçim saklı kalır.
+    return langReady(saved) ? saved : "en";
   });
   const wanted = useRef(lang);
   const setLang = useCallback((l: Lang) => {
     wanted.current = l;
-    if (l === "ar" && !arabicReady()) {
+    if (!langReady(l)) {
       // İnerken dil yeniden değiştirildiyse son seçim geçerlidir.
-      loadArabic().then(
-        () => wanted.current === "ar" && setLangState("ar"),
-        () => wanted.current === "ar" && setLangState("en"),
+      loadLang(l).then(
+        () => wanted.current === l && setLangState(l),
+        () => wanted.current === l && setLangState("en"),
       );
     } else setLangState(l);
     try {

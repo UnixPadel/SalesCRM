@@ -4,7 +4,14 @@
  */
 import { randomInt } from "node:crypto";
 import type { Queryable } from "../../shared/db";
-import type { NtfyChannel, NtfyChannelStore, NtfyTransport, PushLang, TopicGenerator } from "../application";
+import {
+  pushLangOf,
+  type NtfyChannel,
+  type NtfyChannelStore,
+  type NtfyTransport,
+  type PushLang,
+  type TopicGenerator,
+} from "../application";
 
 interface Row extends Record<string, unknown> {
   user_id: string;
@@ -15,7 +22,7 @@ interface Row extends Record<string, unknown> {
 }
 
 const date = (v: Date | string): Date => (v instanceof Date ? v : new Date(v));
-const lang = (v: string): PushLang => (v === "en" || v === "ar" ? v : "tr");
+const lang = (v: string): PushLang => pushLangOf(v);
 
 const fromRow = (r: Row): NtfyChannel => ({
   userId: r.user_id,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Button, Icon, Modal } from "../../components/ui";
 import { LANGS, useLang, type Lang } from "../../i18n";
+import { loadLang } from "../../i18n/dict";
 import type { LeadListDto, UpdateLeadBody } from "../../modules/sales-pipeline/api/dto";
 import { PipelineError, pipelineApi } from "../api";
 import { contactApi } from "../contact/contactApi";
@@ -89,7 +90,10 @@ export function ExcelImportDialog({
     } catch {
       return fail({ text: t("xl.err.read") });
     }
-    // Başlıklar hangi dilde dışa aktarıldıysa o dilin düzeniyle kelimesi kelimesine aynı olmalı.
+    // Başlıklar hangi dilde dışa aktarıldıysa o dilin düzeniyle kelimesi kelimesine aynı olmalı. Ayrı dosyadaki
+    // sözlükler (Arapça, Rusça) önce iner; inmeyen dil İngilizce başlıklarla karşılaştırılırdı.
+    await Promise.all(LANGS.map((l) => loadLang(l.code).catch(() => undefined)));
+    if (n !== seq.current) return;
     const langs = [lang, ...LANGS.map((l) => l.code).filter((l) => l !== lang)];
     const fileLang = langs.find((l) => !layoutMismatch(excelHeader(ctxFor(l).t), sheet.header));
     if (!fileLang) {

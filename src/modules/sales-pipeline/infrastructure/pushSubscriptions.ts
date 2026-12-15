@@ -1,5 +1,5 @@
 import type { Queryable } from "../../shared/db";
-import type { PushLang, PushSubscription, PushSubscriptionStore } from "../application";
+import { pushLangOf, type PushLang, type PushSubscription, type PushSubscriptionStore } from "../application";
 
 /** Web Push abonelikleri (migration 0023 `push_subscriptions`). */
 interface Row extends Record<string, unknown> {
@@ -14,7 +14,7 @@ interface Row extends Record<string, unknown> {
 }
 
 const date = (v: Date | string): Date => (v instanceof Date ? v : new Date(v));
-const lang = (v: string): PushLang => (v === "en" || v === "ar" ? v : "tr");
+const lang = (v: string): PushLang => pushLangOf(v);
 
 const fromRow = (r: Row): PushSubscription => ({
   id: r.id,

@@ -156,6 +156,9 @@ describe("Web Push", () => {
       body: "Teklif araması · AE",
     });
     expect(pushText({ type: "eski" as never, title: "Düz başlık", body: "bozuk" }, "ar").title).toBe("Düz başlık");
+    expect(pushText({ type: "hot_untouched", title: "x", body }, "ru").title).toBe(
+      "Ждёт лид с установкой в ближайшие 3 месяца: Omar · нет действий 26 ч",
+    );
   });
 
   it("dönüş zinciri: temas yoksa satışçıya, varsa lead'e göre; saat/gün; cihazda lead başına tek bildirim (tag)", async () => {

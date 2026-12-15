@@ -5,8 +5,11 @@
  */
 import type { Notification, NotificationType } from "./notifications";
 
-export type PushLang = "tr" | "en" | "ar";
-export const isPushLang = (v: unknown): v is PushLang => v === "tr" || v === "en" || v === "ar";
+export type PushLang = "tr" | "en" | "ar" | "ru";
+const PUSH_LANGS: readonly PushLang[] = ["tr", "en", "ar", "ru"];
+export const isPushLang = (v: unknown): v is PushLang => PUSH_LANGS.includes(v as PushLang);
+/** Saklı dil kodu: tanınmayan ya da boş değer Türkçedir. */
+export const pushLangOf = (v: unknown): PushLang => (isPushLang(v) ? v : "tr");
 
 const TEXT: Record<PushLang, Record<NotificationType, string>> = {
   tr: {
@@ -66,6 +69,26 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     vacation_ended: "انتهت إجازتك؛ العملاء المحتملون الجدد يصلونك مجددًا",
     pool_distributed: "أسند إليك {user} {count} عملاء محتملين من المجموعة المشتركة",
   },
+  // Rusçada ad sayıya göre çekilir; burada çoğul bloğu yok, sayı "ч" / "дн." kısaltmasıyla ya da iki noktadan sonra yazılır.
+  ru: {
+    lead_assigned: "Вам назначен новый лид: {name}",
+    lead_transferred: "Вам передан лид: {name}",
+    form_resubmitted: "Повторная заявка через форму: {name}",
+    activity_due: "Пора выполнить задачу: {name}",
+    activity_overdue: "Просроченная задача: {name}",
+    hot_untouched: "Ждёт лид с установкой в ближайшие 3 месяца: {name} · нет действий {hours} ч",
+    hot_untouched_manager: "Лид с установкой в ближайшие 3 месяца без действий {hours} ч: {name}",
+    activity_overdue_manager: "Задача не выполнена уже {hours} ч: {name}",
+    lead_untouched: "Лид без действий {hours} ч: {name}",
+    lead_untouched_manager: "С лидом нет контакта {hours} ч: {name}",
+    pool_lead: "Новый лид в общем пуле: {name}",
+    lead_no_reply: "Вы не связывались с лидом уже {hours} ч: {name}",
+    lead_lost_followup: "{name}: лид проигран {hours} дн. назад, свяжитесь снова",
+    vacation_pool_lead: "Новый лид в общем пуле, его можно взять: {name}",
+    vacation_pool_released: "{user} в отпуске; лидов в общем пуле: {count}",
+    vacation_ended: "Ваш отпуск завершён; новые лиды снова приходят вам",
+    pool_distributed: "{user} передал(а) вам лиды из общего пула: {count}",
+  },
 };
 
 /**
@@ -92,6 +115,12 @@ const NO_REPLY: Record<PushLang, Record<NoReplyVariant, string>> = {
     "contacted.h": "لم يردّ {name} منذ {hours} ساعة، حاول مرة أخرى",
     "contacted.d": "لم يردّ {name} منذ {hours} يوم، حاول مرة أخرى",
   },
+  ru: {
+    "none.h": "Вы не связывались с лидом уже {hours} ч: {name}",
+    "none.d": "Вы не связывались с лидом уже {hours} дн.: {name}",
+    "contacted.h": "{name} не отвечает уже {hours} ч, попробуйте ещё раз",
+    "contacted.d": "{name} не отвечает уже {hours} дн., попробуйте ещё раз",
+  },
 };
 
 /** Bildirim gövdesinden dönüş zinciri metninin çeşidi. */
@@ -113,6 +142,7 @@ const SUMMARY: Record<PushLang, string> = {
   tr: "{n} yeni bildirim",
   en: "{n} new notifications",
   ar: "إشعارات جديدة: {n}",
+  ru: "Новых уведомлений: {n}",
 };
 
 /** Bir turda aynı kişiye birden fazla bildirim: tek push. Gövde: ilk üç lead'in adı. */

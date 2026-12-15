@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { AppBoundary } from "./components/AppBoundary";
 import { LangProvider, savedLang } from "./i18n";
-import { loadArabic } from "./i18n/dict";
+import { langReady, loadLang } from "./i18n/dict";
 import { CrmProvider } from "./state/CrmContext";
 import "./fonts.css";
 import "./styles.css";
@@ -26,6 +26,6 @@ function start() {
   );
 }
 
-// Arapça sözlük ilk çizimden önce iner; inemezse program İngilizce açılır.
-if (savedLang() === "ar") loadArabic().then(start, start);
+// Ayrı dosyadaki sözlük (Arapça, Rusça) ilk çizimden önce iner; inemezse program İngilizce açılır.
+if (!langReady(savedLang())) loadLang(savedLang()).then(start, start);
 else start();

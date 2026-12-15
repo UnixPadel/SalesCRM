@@ -69,14 +69,19 @@ export const COUNTRY_NAME: Record<string, string> = {
 };
 /**
  * Ülke adları arayüz dilini izler. Türkçede tablodaki adlar önceliklidir; tabloda olmayan her ISO kodu (OM, NZ, AM,
- * IQ…) ile İngilizce ve Arapçadaki bütün adlar tarayıcının ülke adlarından gelir. Dili `LangProvider` bildirir.
+ * IQ…) ile İngilizce, Arapça ve Rusçadaki bütün adlar tarayıcının ülke adlarından gelir. Dili `LangProvider` bildirir.
  */
-export type CountryLang = "tr" | "en" | "ar";
+export type CountryLang = "tr" | "en" | "ar" | "ru";
 let countryLang: CountryLang = "tr";
 export const setCountryLang = (l: CountryLang) => {
   countryLang = l;
 };
-const UNKNOWN_COUNTRY: Record<CountryLang, string> = { tr: "Belirsiz", en: "Unknown", ar: "غير محدد" };
+const UNKNOWN_COUNTRY: Record<CountryLang, string> = {
+  tr: "Belirsiz",
+  en: "Unknown",
+  ar: "غير محدد",
+  ru: "Не указана",
+};
 const regionNames = (l: CountryLang) => {
   try {
     return new Intl.DisplayNames([l], { type: "region", fallback: "none" });
@@ -88,6 +93,7 @@ const REGION_NAMES: Record<CountryLang, Intl.DisplayNames | null> = {
   tr: regionNames("tr"),
   en: regionNames("en"),
   ar: regionNames("ar"),
+  ru: regionNames("ru"),
 };
 export const countryName = (c: string, lang: CountryLang = countryLang): string => {
   if (!c) return UNKNOWN_COUNTRY[lang];
