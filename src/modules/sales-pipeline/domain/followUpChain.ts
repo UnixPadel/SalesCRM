@@ -92,3 +92,10 @@ export function followUpOf(
   const step = nextChainStep(lead.createdAt, chains.noReplyHours, now);
   return step ? { ...step, source: "no_reply" } : null;
 }
+
+/**
+ * Lead temizliği (2026-12-15): müşteri henüz dönüş vermediyse sonraki adımı dönüş zinciri hatırlatır; temas
+ * kaydında tarihli iş istenmez. Temas geçmişi bilinmeyen eski lead'de zincir yoktur (`followUpOf` ile aynı koşul).
+ */
+export const replyChainCovers = (lead: Pick<Lead, "contactHistoryUnknown">, replied: boolean): boolean =>
+  !lead.contactHistoryUnknown && !replied;

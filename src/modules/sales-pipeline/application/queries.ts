@@ -4,6 +4,7 @@ import {
   DEFAULT_TIME_ZONE,
   activeTasks,
   aggregateContacts,
+  cleanupInfo,
   allowedTransitions,
   followUpOf,
   contactedCannotBeNew,
@@ -18,6 +19,7 @@ import {
   stageSummary,
   summarizeActivities,
   visibleWarnings,
+  type CleanupInfo,
   type ContactAggregateRow,
   type InstallTimeline,
   type LeadTracking,
@@ -46,7 +48,10 @@ const hotTimelines: readonly InstallTimeline[] = ["m0_3"];
  * Liste ve detaydaki lead: aktivite özeti (açık sayısı, sonraki, takipsiz), aşama özeti (aşamaya giriş anı, son
  * geçerli tutar) ve satış takip bilgisi (Faz 7g: temas özeti, teklif, uyarılar, sıcak, ürün toplamları) ile.
  */
-export interface LeadListItem extends Lead, ActivitySummary, StageSummary, LeadTracking {}
+export interface LeadListItem extends Lead, ActivitySummary, StageSummary, LeadTracking {
+  /** Lead temizliği grubu; kazanılan ve kaybedilen lead'de null. */
+  cleanup: CleanupInfo | null;
+}
 
 function groupByLead<T extends { leadId: string }>(rows: readonly T[]): Map<string, T[]> {
   const by = new Map<string, T[]>();
@@ -88,12 +93,14 @@ export async function withSummaries(
     const evs = eventsByLead.get(l.id) ?? [];
     const t = leadTracking(l, evs, aggByLead.get(l.id) ?? [], tz);
     const followUp = followUpOf(l, evs, t.contact.replied, opts.chains, now);
+    const acts = summarizeActivities(l.currentStage, activeTasks(l, actsByLead.get(l.id) ?? [], evs), followUp);
     return {
       ...l,
-      ...summarizeActivities(l.currentStage, activeTasks(l, actsByLead.get(l.id) ?? [], evs), followUp),
+      ...acts,
       ...stageSummary(l, evs),
       ...t,
       warnings: opts.isAdmin === false ? visibleWarnings(t.warnings, false) : t.warnings,
+      cleanup: cleanupInfo({ ...l, ...acts, contact: t.contact }, now, tz),
     };
   });
 }
@@ -438,17 +445,20 @@ export class LeadQueries {
         aggregateContacts(activities),
         this.deps.timeZone ?? DEFAULT_TIME_ZONE,
       );
+      const acts = summarizeActivities(
+        lead.currentStage,
+        activeTasks(lead, activities, events),
+        followUpOf(lead, events, tracking.contact.replied, this.deps.followUpChains, now),
+      );
+      const tz = this.deps.timeZone ?? DEFAULT_TIME_ZONE;
       return ok({
         lead: {
           ...lead,
-          ...summarizeActivities(
-            lead.currentStage,
-            activeTasks(lead, activities, events),
-            followUpOf(lead, events, tracking.contact.replied, this.deps.followUpChains, now),
-          ),
+          ...acts,
           ...stageSummary(lead, events),
           ...tracking,
           warnings: actor.isAdmin ? tracking.warnings : visibleWarnings(tracking.warnings, false),
+          cleanup: cleanupInfo({ ...lead, ...acts, contact: tracking.contact }, now, tz),
         },
         contactLogs,
         events,

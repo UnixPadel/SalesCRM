@@ -172,6 +172,7 @@ function contactFormDto(f: ContactForm): ContactFormDto {
       customerStatus: f.lead.customerStatus,
       currency: f.lead.currency,
       createdAt: f.lead.createdAt.toISOString(),
+      replyChain: f.replyChain,
     },
     openActivities: f.openActivities.map((a) => ({
       id: a.id,

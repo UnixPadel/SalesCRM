@@ -263,6 +263,10 @@ export interface TrackingReferenceDto {
     noteMax: number;
     minContactDate: string;
     futureToleranceMinutes: number;
+    /** Açık kalan lead'de, başka açık iş yoksa sonraki takip zorunlu (lead temizliği). */
+    requireNextStep: boolean;
+    /** Dönüş sayılan sonuçlar (`replyOutcomes` ile aynı): bu kayıt dönüşse zincir durur, sonraki adım istenir. */
+    replyOutcomes: ActivityOutcomeDto[];
   };
   timeZone: string;
   customerStatuses: { code: string; tone: string; icon: string }[];

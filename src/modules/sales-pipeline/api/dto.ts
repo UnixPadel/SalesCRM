@@ -261,6 +261,17 @@ export interface LeadListDto extends LeadDto, LeadTrackingDto {
   stageEnteredAt: string;
   /** Son geçerli tutar (Teklif ya da Kazanıldı); yoksa null. */
   value: { amount: number; currency: string } | null;
+  /** Lead temizliği grubu (domain `cleanupInfo`); kazanılan ve kaybedilen lead'de null. */
+  cleanup: CleanupInfoDto | null;
+}
+
+export type CleanupSegmentDto = "new" | "unreached" | "no_next_step" | "hot" | "parked" | "stale" | "on_track";
+
+export interface CleanupInfoDto {
+  segment: CleanupSegmentDto;
+  ageDays: number;
+  channelsTried: number;
+  closeSuggested: boolean;
 }
 
 /** Kolon istatistiği (kural 4), filtrelenmiş kümeden. */

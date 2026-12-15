@@ -193,6 +193,13 @@
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: var(--s-3);
 }
+.cd-park {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
 .cd-block {
   color: var(--warn-ink);
 }
@@ -1423,6 +1430,59 @@
   display: flex;
   margin-block-start: var(--s-1);
   white-space: normal;
+}
+/* Lead temizliği (2026-12-15) */
+.sr-tile.cl-due {
+  border-color: var(--warn);
+}
+.sr-tile.cl-done .sr-tv {
+  color: var(--ok-ink);
+}
+/* Satırlar ortak sütunları paylaşır (subgrid): en uzun grup adı hangi dilde olursa olsun sayılar aynı hizada durur. */
+.cl-groups {
+  display: grid;
+  grid-template-columns: max-content 4rem 1fr;
+  column-gap: var(--s-3);
+  row-gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cl-group {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  row-gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  background: var(--surface-1);
+}
+.cl-n {
+  font-size: var(--t-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.cl-do {
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+.cl-met {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  color: var(--ok-ink);
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .cl-groups {
+    grid-template-columns: 1fr auto;
+  }
+  .cl-do {
+    grid-column: 1 / -1;
+  }
 }
 .drill {
   color: inherit;

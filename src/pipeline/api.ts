@@ -64,9 +64,10 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
 
 export const pipelineApi = {
   reference: () => call<ReferenceDto>("GET", "/reference"),
-  list: (p: { stage?: StageCodeDto; q?: string; includeTest?: boolean } = {}) => {
+  list: (p: { stage?: StageCodeDto; q?: string; includeTest?: boolean; limit?: number } = {}) => {
     const qs = new URLSearchParams();
     if (p.stage) qs.set("stage", p.stage);
+    if (p.limit) qs.set("limit", String(p.limit));
     if (p.q) qs.set("q", p.q);
     if (p.includeTest) qs.set("includeTest", "1");
     const s = qs.toString();

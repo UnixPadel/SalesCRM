@@ -20,6 +20,7 @@ export * from "./formLead";
 export * from "./lostConsistency";
 export * from "./responseReport";
 export * from "./teamReport";
+export * from "./cleanup";
 export * from "./events";
 export * from "./filter";
 export * from "./adminRules";

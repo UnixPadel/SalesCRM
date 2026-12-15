@@ -250,6 +250,27 @@ export function nextBlocked(s: DialogState, form: ContactFormDto, rules: Contact
   return null;
 }
 
+/**
+ * Sonraki adım kuralı (lead temizliği, 2026-12-15): sunucu açtıysa (`requireNextStep`), lead açık kalıyor ve bu
+ * kayıttan sonra başka açık iş kalmıyorsa sonraki takip planlanmalı. Teklif ve kapanış hedeflerinde (`nextBlocked`)
+ * aranmaz. Müşteri henüz dönüş vermediyse sonraki adımı dönüş zinciri hatırlatır (`form.lead.replyChain`), iş
+ * istenmez; bu kayıt dönüş sayılıyorsa zincir durur ve iş istenir. Yönetici (`admin`) muaftır (2026-12-11 kuralı).
+ */
+export function needsNext(s: DialogState, form: ContactFormDto, rules: ContactRules, admin = false): boolean {
+  if (admin || !rules.requireNextStep || s.planNext || nextBlocked(s, form, rules) !== null) return false;
+  const repliesNow = (showsReplied(s.outcome, rules) && s.replied) || rules.replyOutcomes.includes(s.outcome);
+  if (form.lead.replyChain && !repliesNow) return false;
+  return form.openActivities.every((a) => a.id === s.activityId);
+}
+
+/** "Sonraya bırak" kısayolu: bugünden `days` gün sonra, yerel saat 10:00 (ISO). */
+export function parkedDue(days: number, now: Date = new Date()): string {
+  const d = new Date(now);
+  d.setDate(d.getDate() + days);
+  d.setHours(10, 0, 0, 0);
+  return d.toISOString();
+}
+
 const amountOk = (v: string) => /^\d+([.,]\d{1,2})?$/.test(v.trim()) && Number(v.replace(",", ".")) > 0;
 
 /** İlk iletişimde dosyanın zorunlu olduğu kanallar: WhatsApp ve telefon. */
@@ -316,6 +337,7 @@ export function saveBlockers(
   if (target === "PROPOSAL" && s.amount.trim() && !amountOk(s.amount)) out.push("contact.badAmount");
   if (target === "LOST" && !s.lostReason) out.push("contact.needReason");
   if (!admin && target === "LOST" && !s.lostNote.trim()) out.push("contact.needLostNote");
+  if (needsNext(s, form, rules, admin)) out.push("contact.needNext");
   if (s.occurredAt && new Date(s.occurredAt).getTime() > nowMs + rules.futureToleranceMinutes * 60_000) {
     out.push("contact.futureTime");
   }

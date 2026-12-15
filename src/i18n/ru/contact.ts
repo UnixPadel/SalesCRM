@@ -1,6 +1,6 @@
 /** Rusça temas kaydı ve satış takip metinleri (`../contact.ts` ile aynı anahtarlar). */
 import type { CONTACT_DICT } from "../contact";
-import { COURTS, OPEN_LEADS } from "./plurals";
+import { COURTS, DAYS, OPEN_LEADS } from "./plurals";
 
 export const RU_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "err.contact.type": "Этот тип нельзя выбрать как канал контакта.",
@@ -13,6 +13,8 @@ export const RU_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "err.contact.note_too_long": "Заметка может содержать не более 4000 символов.",
   "err.contact.activity_not_open": "Задача, которую нужно завершить, уже закрыта; обновите список.",
   "err.contact.next_past": "Повторный контакт нельзя запланировать на прошедшее время.",
+  "err.contact.next_required":
+    "Если лид остаётся открытым, добавьте следующий шаг с датой. Если клиент не заинтересован, выберите «Проиграно».",
   "err.contact.next_with_stage": "На этом этапе повторный контакт отдельно не планируется.",
   "err.contact.proposal_stage_required": "Если предложение отправлено, этап должен быть «Горячий лид».",
   "err.contact.stage_not_allowed": "С этим результатом нельзя перейти на этот этап.",
@@ -168,6 +170,7 @@ export const RU_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "contact.nextSummary": "Повторный контакт: {what}",
   "contact.planNext": "Запланировать повторный контакт",
   "contact.noNext": "Следующего шага нет — лид будет отмечен как «Без следующего шага».",
+  "contact.noNextRequired": "Следующего шага нет; открытому лиду он нужен.",
   "contact.closedNoNext": "Для закрытого лида повторный контакт не планируется.",
   "contact.stageFixed": "После сохранения этап станет «{stage}».",
   "contact.replyAsk": "Клиент ответил?",
@@ -362,4 +365,8 @@ export const RU_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "err.attachment.reason": "Укажите причину удаления.",
   "err.attachment.deleted": "Этот файл удалён.",
   "err.attachment.not_owner": "Удалить файл может только тот, кто его загрузил, или руководитель.",
+  // Чистка лидов (2026-12-15).
+  "contact.needNext": "Добавьте следующий шаг с датой или выберите «Проиграно»",
+  "contact.park": "Отложить на потом",
+  "contact.parkDays": `Через ${DAYS}`,
 };

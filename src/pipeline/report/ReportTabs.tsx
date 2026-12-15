@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { onTabKey } from "../../components/tabKeys";
 import { useLang } from "../../i18n";
 
-export type ReportTab = "team" | "summary" | "stage" | "response" | "lostCheck" | "logs" | "mail";
+export type ReportTab = "team" | "summary" | "stage" | "response" | "cleanup" | "lostCheck" | "logs" | "mail";
 export interface TabGroup {
   key: "perf" | "audit";
   tabs: ReportTab[];

@@ -30,8 +30,8 @@ export interface UseCaseDeps {
   team?: TeamDirectory | undefined;
   /** İşlem günlüğü (yönetimdeki "Loglar" sekmesi); verilmezse kayıt tutulmaz. */
   actions?: ActionRecorder | undefined;
-  /** Yetki anahtarları (Faz 7g, D4); verilmezse hepsi kapalı. */
-  policy?: { repsEditProducts: boolean } | undefined;
+  /** Yetki ve kural anahtarları (Faz 7g, D4; lead temizliği); verilmezse hepsi kapalı. */
+  policy?: { repsEditProducts: boolean; requireNextStep?: boolean | undefined } | undefined;
   /**
    * Hatırlatma zincirleri (bildirim ayarıyla aynı eşikler): listede ve detayda "Sonraki adım" zincir tarihini
    * gösterir. Verilmezse zincir gösterilmez.

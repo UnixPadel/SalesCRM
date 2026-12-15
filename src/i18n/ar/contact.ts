@@ -1,6 +1,6 @@
 /** Arapça temas kaydı ve satış takip metinleri (`../contact.ts` ile aynı anahtarlar). */
 import type { CONTACT_DICT } from "../contact";
-import { MINUTES } from "./plurals";
+import { DAYS, MINUTES } from "./plurals";
 
 const COURTS = "{n, plural, one {ملعب واحد} two {ملعبان} few {# ملاعب} many {# ملعبًا} other {# ملعب}}";
 
@@ -13,6 +13,8 @@ export const AR_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "err.contact.too_old": "تاريخ التواصل لا يمكن أن يكون قبل 01.01.2024.",
   "err.contact.note_too_long": "ملاحظة التواصل 4000 حرف على الأكثر.",
   "err.contact.activity_not_open": "النشاط المراد إكماله لم يعد مفتوحًا؛ حدّث القائمة.",
+  "err.contact.next_required":
+    "سيبقى هذا العميل المحتمل مفتوحًا، فأضف خطوة تالية بتاريخ. إن لم يكن العميل مهتمًا فاختر «تمت الخسارة».",
   "err.contact.next_past": "لا يمكن جدولة المتابعة التالية في وقت مضى.",
   "err.contact.next_with_stage": "لا تُجدوَل متابعة منفصلة في هذه المرحلة.",
   "err.contact.proposal_stage_required": "إذا أُرسل عرض السعر فيجب أن تكون المرحلة «عميل محتمل ساخن».",
@@ -167,6 +169,7 @@ export const AR_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "contact.now": "الآن",
   "contact.nextSummary": "المتابعة التالية: {what}",
   "contact.planNext": "جدولة المتابعة التالية",
+  "contact.noNextRequired": "لا خطوة تالية؛ العميل المفتوح يحتاج إليها.",
   "contact.noNext": "لا توجد خطوة تالية — سيظهر العميل المحتمل «بلا متابعة».",
   "contact.closedNoNext": "لا تُجدوَل متابعة لعميل محتمل مغلق.",
   "contact.stageFixed": "عند الحفظ تصبح المرحلة «{stage}».",
@@ -289,6 +292,9 @@ export const AR_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "history.lead": "العميل المحتمل",
   "history.next": "المتابعة التالية",
   "history.by": "سجّله",
+  "contact.needNext": "أضف الخطوة التالية بتاريخ، أو اختر «تمت الخسارة»",
+  "contact.park": "متابعة لاحقة",
+  "contact.parkDays": `بعد ${DAYS}`,
   "attach.title": "المرفقات",
   "attach.add": "إضافة ملف",
   "attach.hint": "PDF، صور، Word، Excel، CSV؛ بحد أقصى {mb} ميغابايت لكل ملف.",

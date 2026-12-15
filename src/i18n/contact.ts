@@ -27,6 +27,10 @@ export const CONTACT_DICT = {
     "Sonraki takip geçmiş bir zamana planlanamaz.",
     "The next follow-up cannot be in the past.",
   ],
+  "err.contact.next_required": [
+    "Lead açık kalacaksa bir sonraki adımı ve tarihini girin. Müşteri ilgilenmiyorsa “Kaybedildi” seçin.",
+    "This lead stays open, so add a next step with a date. If the customer is not interested, choose “Lost”.",
+  ],
   "err.contact.next_with_stage": [
     "Bu aşamada sonraki takip ayrıca planlanmaz.",
     "No separate follow-up is planned for this stage.",
@@ -242,6 +246,7 @@ export const CONTACT_DICT = {
     "Sonraki adım yok — lead 'Takipsiz' görünecek.",
     "No next step — the lead will show as 'No next step'.",
   ],
+  "contact.noNextRequired": ["Sonraki adım yok; açık lead için gerekli.", "No next step; an open lead needs one."],
   "contact.closedNoNext": ["Kapanan lead'de takip planlanmaz.", "No follow-up for a closed lead."],
   "contact.stageFixed": ["Kaydedince aşama '{stage}' olur.", "Saving moves the stage to '{stage}'."],
   "contact.replyAsk": ["Dönüş alındı mı?", "Did the customer reply?"],
@@ -426,6 +431,13 @@ export const CONTACT_DICT = {
   "history.next": ["Sonraki takip", "Next follow-up"],
   "history.by": ["Kaydeden", "Logged by"],
   // ---- Dosya ekleri (2026-11-19).
+  // ---- Lead temizliği (2026-12-15).
+  "contact.needNext": [
+    "Sonraki adımı ve tarihini girin ya da “Kaybedildi” seçin",
+    "Add the next step with a date, or choose “Lost”",
+  ],
+  "contact.park": ["Sonraya bırak", "Follow up later"],
+  "contact.parkDays": ["{n} gün sonra", "In {n} days"],
   "attach.title": ["Dosya ekleri", "Attachments"],
   "attach.add": ["Dosya ekle", "Add file"],
   "attach.hint": [

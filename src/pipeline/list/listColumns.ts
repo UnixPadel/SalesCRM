@@ -6,6 +6,7 @@
 import { localeOf } from "../../i18n/lang";
 import type { LeadListDto } from "../../modules/sales-pipeline/api/dto";
 import { phoneText, productLine, type ProductNames, type T } from "../contact/trackingView";
+import { CLEANUP_PARAM, SEGMENT_ORDER } from "../cleanup/cleanupView";
 
 export type GroupId = "lead" | "reach" | "customer" | "proposal" | "products" | "follow" | "form" | "check";
 
@@ -367,6 +368,20 @@ export const COLUMNS: ColumnDef[] = [
         : l.followUp
           ? `${c.t("list.chain")} ${ddmm(l.followUp.at, c)}`
           : "",
+  },
+  {
+    id: "cleanup",
+    group: "follow",
+    label: "list.col.cleanup",
+    param: CLEANUP_PARAM,
+    kind: "values",
+    values: (l) => [l.cleanup?.segment ?? NONE],
+    valueLabel: (v, c) => (v === NONE ? c.t("cleanup.closed") : c.t(`cleanup.seg.${v}`)),
+    order: [...SEGMENT_ORDER, NONE],
+    sort: (l) => (l.cleanup ? SEGMENT_ORDER.indexOf(l.cleanup.segment) : SEGMENT_ORDER.length),
+    csv: (l, c) => (l.cleanup ? c.t(`cleanup.seg.${l.cleanup.segment}`) : ""),
+    // Hesaplanan grup; Excel satış takip dosyasının sütunu değil (dışa/içe aktarım değişmez).
+    noCsv: true,
   },
   {
     id: "note",

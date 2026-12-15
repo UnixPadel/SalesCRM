@@ -106,7 +106,7 @@ export function parseLeadFilter(
 
 /** /reference'ın Faz 7g listeleri. */
 export function trackingReference(
-  policy: { repsEditProducts: boolean },
+  policy: { repsEditProducts: boolean; requireNextStep?: boolean | undefined },
   timeZone?: string,
   products: readonly CatalogProduct[] = [],
 ): TrackingReferenceDto {
@@ -128,6 +128,8 @@ export function trackingReference(
       noteMax: CONTACT_RULES.noteMax,
       minContactDate: CONTACT_RULES.minContactDate,
       futureToleranceMinutes: CONTACT_RULES.futureToleranceMinutes,
+      requireNextStep: policy.requireNextStep === true,
+      replyOutcomes: [...REPLY_OUTCOMES],
     },
     timeZone: timeZone ?? DEFAULT_TIME_ZONE,
     customerStatuses: CUSTOMER_STATUSES.map((code) => ({ code, ...CUSTOMER_STATUS_STYLE[code] })),

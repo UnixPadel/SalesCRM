@@ -15,6 +15,7 @@ import { FilterRow, ReportGate, useReportData } from "./report/reportData";
 import { TeamReport } from "./report/TeamReport";
 import { LogsTab } from "./admin/LogsTab";
 import { MailStatsTab } from "./admin/MailStatsTab";
+import { CleanupReport } from "./cleanup/CleanupReport";
 import { setHashParams } from "../router";
 import { useCrm } from "../state/CrmContext";
 
@@ -31,7 +32,7 @@ const rememberedMonths = () => {
 const TAB_KEY = "unixcrm.v2.reportTab";
 
 /**
- * Raporlar, iki grup (2026-12-02): **Performans** (Ekip, Özet, Aşama, İlk yanıt) ve **Denetim** (Kayıp kontrolü, Loglar,
+ * Raporlar, iki grup (2026-12-02): **Performans** (Ekip, Özet, Aşama, İlk yanıt, Lead temizliği) ve **Denetim** (Kayıp kontrolü, Loglar,
  * Mail gönderimleri). Ekip ve Kayıp kontrolü yalnız yöneticiye görünür. Loglar ve Mail, Yönetim panelindeki aynı
  * sekmelerdir; sunucunun oturumda verdiği `seesLogs` / `seesMailStats` iznine bakar.
  * Sekme ve süzgeçler adrestedir (`reportParams`); son sekme tarayıcıda hatırlanır.
@@ -42,7 +43,13 @@ export function ReportsPage({ params }: { params: URLSearchParams }) {
   const groups: TabGroup[] = [
     {
       key: "perf" as const,
-      tabs: [...(manager ? (["team"] as const) : []), "summary" as const, "stage" as const, "response" as const],
+      tabs: [
+        ...(manager ? (["team"] as const) : []),
+        "summary" as const,
+        "stage" as const,
+        "response" as const,
+        "cleanup" as const,
+      ],
     },
     {
       key: "audit" as const,
@@ -123,6 +130,8 @@ export function ReportsPage({ params }: { params: URLSearchParams }) {
                 <SummaryReport />
               ) : tab === "response" ? (
                 <ResponseReport />
+              ) : tab === "cleanup" ? (
+                <CleanupReport />
               ) : (
                 <LostCheckReport />
               )}

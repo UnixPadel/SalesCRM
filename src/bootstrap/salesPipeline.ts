@@ -277,7 +277,7 @@ export async function bootSalesPipeline(opts: BootOptions = {}): Promise<SalesPi
     eurRatesSource: eurRates.current,
     team: opts.team,
     actions,
-    policy: { repsEditProducts: config.repsEditProducts },
+    policy: { repsEditProducts: config.repsEditProducts, requireNextStep: config.requireNextStep },
     followUpChains: {
       noReplyHours: config.notify.noReplyHours,
       lostFollowUpHours: config.notify.lostFollowUpHours,
@@ -294,7 +294,7 @@ export async function bootSalesPipeline(opts: BootOptions = {}): Promise<SalesPi
     logger,
     undoWindowMinutes: config.undoWindowMinutes,
     eurRatesSource: eurRates.current,
-    policy: { repsEditProducts: config.repsEditProducts },
+    policy: { repsEditProducts: config.repsEditProducts, requireNextStep: config.requireNextStep },
     actorOf: (req: Request) => actorFromSession((req as Request & { session?: SessionLike }).session),
   });
   logger.info("sales-pipeline hazır", {

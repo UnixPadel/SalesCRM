@@ -38,6 +38,7 @@ import { ExcelImportDialog } from "./ExcelImportDialog";
 import { PickCell, type PickOption } from "./PickCell";
 import { SheetSyncBadge } from "./SheetSyncBadge";
 import { ToolMenu } from "./ToolMenu";
+import { SEGMENT_ICON, SEGMENT_TONE } from "../cleanup/cleanupView";
 import { ANSWER_COLUMNS, cellAction, cellPerms, forwardStages, frozenRows, type CellAction } from "./cellEdit";
 import { downloadBlob } from "./csv";
 import { XLSX_MIME, buildWorkbook } from "./excelFile";
@@ -718,6 +719,22 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
             {t("activity.rotting")}
           </StatusTag>,
           t("activity.rotting"),
+        );
+      }
+      case "cleanup": {
+        if (!l.cleanup) return "—";
+        const seg = l.cleanup.segment;
+        const hint =
+          seg === "new"
+            ? t("cleanup.ageDays", { n: l.cleanup.ageDays })
+            : seg === "unreached"
+              ? t("cleanup.channels", { n: l.cleanup.channelsTried })
+              : t("cleanup.sinceContact", { n: l.cleanup.ageDays });
+        return (
+          <StatusTag tone={SEGMENT_TONE[seg]} icon={SEGMENT_ICON[seg]} title={hint}>
+            {t(`cleanup.seg.${seg}`)}
+            {l.cleanup.closeSuggested ? ` · ${t("cleanup.closeSuggested")}` : ""}
+          </StatusTag>
         );
       }
       case "note": {

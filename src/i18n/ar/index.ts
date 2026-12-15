@@ -3,12 +3,13 @@
  * yakalar; fazla anahtarı ve yer tutucu uyumunu `tests/i18n-parity.test.ts` denetler.
  */
 import { AR_ADMIN } from "./admin";
+import { AR_CLEANUP } from "./cleanup";
 import { AR_CONTACT } from "./contact";
 import { AR_CORE } from "./core";
 import { AR_LIST } from "./list";
 import { AR_REPORT } from "./report";
 
-export const AR = { ...AR_CORE, ...AR_CONTACT, ...AR_LIST, ...AR_REPORT, ...AR_ADMIN };
+export const AR = { ...AR_CORE, ...AR_CONTACT, ...AR_LIST, ...AR_REPORT, ...AR_ADMIN, ...AR_CLEANUP };
 
 /** Aşama ve kayıp nedeni adları (API yalnız Türkçe ve İngilizce verir); anahtar `stage.<kod>` / `reason.<kod>`. */
 export const AR_REF: Readonly<Record<string, string>> = {

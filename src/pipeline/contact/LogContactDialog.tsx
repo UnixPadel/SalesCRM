@@ -18,6 +18,7 @@ import {
   isReplyQuestion,
   statusDrivenTarget,
   nextBlocked,
+  parkedDue,
   pickPlan,
   retarget,
   saveBlockers,
@@ -144,7 +145,9 @@ export function LogContactDialog({
           ? t("contact.nextSummary", {
               what: `${typeLabel(s.nextType)}, ${new Date(s.nextDueAt).toLocaleString(localeOf(lang), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`,
             })
-          : t("contact.noNext");
+          : blockers.includes("contact.needNext")
+            ? t("contact.noNextRequired")
+            : t("contact.noNext");
     const createdMs = new Date(form.lead.createdAt).getTime();
     const beforeLead = s.occurredAt && new Date(s.occurredAt).getTime() < createdMs;
     const futureErr = blockers.includes("contact.futureTime");
@@ -301,7 +304,7 @@ export function LogContactDialog({
             {t("contact.change")}
           </button>
         </div>
-        {moreOpen && (
+        {(moreOpen || blockers.includes("contact.needNext")) && (
           <div className="cd-more">
             <label className={"field" + (futureErr ? " has-error" : "")}>
               <span className="field-l">{t("contact.when")}</span>
@@ -325,7 +328,12 @@ export function LogContactDialog({
             {!blocked && (
               <>
                 <label className="cd-check">
-                  <input type="checkbox" checked={s.planNext} onChange={(e) => up({ planNext: e.target.checked })} />
+                  <input
+                    type="checkbox"
+                    checked={s.planNext}
+                    aria-invalid={blockers.includes("contact.needNext") || undefined}
+                    onChange={(e) => up({ planNext: e.target.checked })}
+                  />
                   {t("contact.planNext")}
                 </label>
                 {s.planNext && (
@@ -350,6 +358,14 @@ export function LogContactDialog({
                         }
                       />
                     </label>
+                    <div className="cd-park" role="group" aria-label={t("contact.park")}>
+                      <span className="field-l">{t("contact.park")}</span>
+                      {[30, 60].map((d) => (
+                        <Button key={d} size="sm" onClick={() => up({ nextDueAt: parkedDue(d) })}>
+                          {t("contact.parkDays", { n: d })}
+                        </Button>
+                      ))}
+                    </div>
                   </div>
                 )}
               </>

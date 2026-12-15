@@ -56,6 +56,8 @@ export interface ContactFormDto {
     /** Müşteriye özel çalışma para birimi; teklif tutarı varsayılan olarak bu birimle açılır. */
     currency?: string | null;
     createdAt: string;
+    /** Müşteri henüz dönüş vermedi: sonraki adımı dönüş zinciri hatırlatır (lead temizliği, 2026-12-15). */
+    replyChain: boolean;
   };
   /** Vade sırasıyla. */
   openActivities: { id: string; type: ActivityTypeDto; subject: string; dueAt: string }[];

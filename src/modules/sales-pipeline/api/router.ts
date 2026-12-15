@@ -65,7 +65,7 @@ export interface RouterDeps {
   /** Faz 7b: kurların güncel kaynağı (yönetim ekranı ayarı); verilirse `eurRates` yerine bu okunur. */
   eurRatesSource?: (() => Promise<EurRates>) | undefined;
   /** Yetki anahtarları (Faz 7g, D4); arayüze `/reference.permissions` olarak gider. */
-  policy?: { repsEditProducts: boolean } | undefined;
+  policy?: { repsEditProducts: boolean; requireNextStep?: boolean | undefined } | undefined;
   /** Satış ekibinin saat dilimi; verilmezse Europe/Istanbul. */
   timeZone?: string | undefined;
   /** Oturumdan kişiyi çıkarır; yoksa undefined (401). `readOnly` görüntüleyici rolü. */

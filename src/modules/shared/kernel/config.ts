@@ -61,6 +61,11 @@ export interface AppConfig {
    */
   repsEditProducts: boolean;
   /**
+   * Lead temizliği (2026-12-15): açık kalan lead'e temas kaydedilirken başka açık iş yoksa tarihli sonraki adım
+   * zorunlu. Varsayılan açık; REQUIRE_NEXT_STEP=0 kapatır.
+   */
+  requireNextStep: boolean;
+  /**
    * Form tablosu eşitlemesi (2026-11-11): Google E-Tablolar'ın CSV dışa aktarım adresi (bağlantıyla paylaşılmış Meta
    * form dökümü). Boşsa kapalı. Adres tablodaki kişisel veriye erişim verir: loglanmaz, arayüze gitmez.
    * 2026-12-01: birden çok sekme; `SHEET_SYNC_CSV_URL` virgülle ayrılmış adresler, isteğe bağlı "Ad=adres".
@@ -270,6 +275,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     },
     eurRatesJson: env["EUR_RATES"] ?? "",
     repsEditProducts: env["REPS_EDIT_PRODUCTS"] !== "0",
+    requireNextStep: env["REQUIRE_NEXT_STEP"] !== "0",
     sheetSync: {
       sources: parseSheetSources(env["SHEET_SYNC_CSV_URL"] ?? ""),
       minutes: Math.max(1, num(env["SHEET_SYNC_MINUTES"], 5)),

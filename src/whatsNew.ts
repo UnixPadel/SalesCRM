@@ -33,6 +33,52 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-15",
+    date: "2026-12-15",
+    items: {
+      tr: [
+        {
+          title: "Lead temizliği sekmesi",
+          text: "Raporlar'da Lead temizliği sekmesi açık lead'leri gruplara ayırır ve her grupta ne yapacağınızı yazar; en üstteki gruptan başlayın.",
+        },
+        {
+          title: "Sonraki adım zorunlu",
+          text: "Müşteri cevap verdiyse ve lead açık kalıyorsa temas kaydında tarihli sonraki adım girin ya da Sonraya bırak düğmesini kullanın.",
+        },
+      ],
+      en: [
+        {
+          title: "Lead cleanup tab",
+          text: "In Reports, the Lead cleanup tab sorts open leads into groups and says what to do in each; start with the top group.",
+        },
+        {
+          title: "Next step required",
+          text: "If the customer has replied and the lead stays open, add a dated next step when logging a contact, or use Follow up later.",
+        },
+      ],
+      ar: [
+        {
+          title: "تبويب تنظيف العملاء المحتملين",
+          text: "في «التقارير» يقسّم تبويب «تنظيف العملاء المحتملين» العملاء المفتوحين إلى مجموعات ويذكر المطلوب في كل منها؛ ابدأ بالمجموعة العليا.",
+        },
+        {
+          title: "الخطوة التالية مطلوبة",
+          text: "إذا ردّ العميل وبقي العميل المحتمل مفتوحًا فأضف خطوة تالية بتاريخ عند تسجيل التواصل، أو استخدم «متابعة لاحقة».",
+        },
+      ],
+      ru: [
+        {
+          title: "Вкладка «Чистка лидов»",
+          text: "В «Отчётах» вкладка «Чистка лидов» делит открытые лиды на группы и подсказывает, что делать в каждой; начните с верхней группы.",
+        },
+        {
+          title: "Следующий шаг обязателен",
+          text: "Если клиент ответил и лид остаётся открытым, при записи контакта добавьте следующий шаг с датой или нажмите «Отложить на потом».",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-14-6",
     date: "2026-12-14",
     items: {

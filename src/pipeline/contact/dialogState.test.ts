@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ContactDefaultsDto, ContactFormDto } from "../../modules/sales-pipeline/api/dto.contact";
 import {
+  needsNext,
   buildBody,
   changeChannel,
   effectiveTarget,
@@ -43,6 +44,8 @@ const RULES: ContactRules = {
   noteMax: 4000,
   minContactDate: "2024-01-01",
   futureToleranceMinutes: 5,
+  requireNextStep: false,
+  replyOutcomes: ["reply_received", "negative", "agreed"],
 };
 
 const next = { type: "call" as const, dueAt: "2026-11-13T06:00:00.000Z", subject: "Takip araması" };
@@ -68,6 +71,7 @@ const FORM: ContactFormDto = {
     assignedUserId: null,
     customerStatus: null,
     createdAt: "2026-11-01T09:00:00Z",
+    replyChain: true,
   },
   openActivities: [{ id: "a1", type: "whatsapp", subject: "WhatsApp takibi", dueAt: "2026-11-10T06:00:00Z" }],
   completableId: "a1",
@@ -367,6 +371,41 @@ describe("dialogState", () => {
       const same = { ...FORM, lead: { ...FORM.lead, customerStatus: "interested" } };
       const s = { ...initialState(same, RULES, { type: "call", outcome: "reply_received" }), status: "interested" };
       expect(stageLineView(s, same, RULES)).toEqual({ target: "CONTACTED", mode: "checked" });
+    });
+  });
+
+  describe("sonraki adım kuralı (lead temizliği)", () => {
+    const ON = { ...RULES, requireNextStep: true };
+    // Tek açık iş tamamlanıyor, sonraki takip planlanmadı.
+    const bare = (form: ContactFormDto, outcome: "awaiting_reply" | "reply_received") => ({
+      ...initialState(form, ON, { type: "call", outcome }),
+      activityId: "a1",
+      planNext: false,
+    });
+
+    it("dönüş vermemiş lead'de zincir hatırlatır: cevapsız temasta takip istenmez", () => {
+      expect(needsNext(bare(FORM, "awaiting_reply"), FORM, ON)).toBe(false);
+    });
+
+    it("bu kayıt dönüşse ya da lead daha önce dönüş verdiyse takip istenir", () => {
+      expect(needsNext(bare(FORM, "reply_received"), FORM, ON)).toBe(true);
+      const replied = { ...FORM, lead: { ...FORM.lead, replyChain: false } };
+      expect(needsNext(bare(replied, "awaiting_reply"), replied, ON)).toBe(true);
+      expect(saveBlockers(bare(replied, "awaiting_reply"), replied, ON, Date.now())).toContain("contact.needNext");
+    });
+
+    it("yönetici, kural kapalıyken ve başka açık iş kalırken takip istenmez", () => {
+      const replied = { ...FORM, lead: { ...FORM.lead, replyChain: false } };
+      expect(needsNext(bare(replied, "reply_received"), replied, ON, true)).toBe(false);
+      expect(needsNext(bare(replied, "reply_received"), replied, RULES)).toBe(false);
+      const two = {
+        ...replied,
+        openActivities: [
+          ...replied.openActivities,
+          { id: "a2", type: "meeting" as const, subject: "Toplantı", dueAt: "2026-11-20T06:00:00Z" },
+        ],
+      };
+      expect(needsNext(bare(two, "reply_received"), two, ON)).toBe(false);
     });
   });
 });

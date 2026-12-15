@@ -1,4 +1,5 @@
 import { ADMIN_DICT } from "./admin";
+import { CLEANUP_DICT } from "./cleanup";
 import { CONTACT_DICT } from "./contact";
 import { localeOf, type Lang } from "./lang";
 import { LIST_DICT } from "./list";
@@ -926,6 +927,7 @@ export const DICT = {
   ...LIST_DICT,
   ...REPORT_DICT,
   ...ADMIN_DICT,
+  ...CLEANUP_DICT,
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type TKey = keyof typeof DICT;

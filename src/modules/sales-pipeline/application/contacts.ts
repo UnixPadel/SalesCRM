@@ -9,6 +9,8 @@ import {
   NO_NEXT_TARGETS,
   aggregateContacts,
   isCustomerStatus,
+  isReply,
+  replyChainCovers,
   isOpenActivity,
   isTerminal,
   pickCompletable,
@@ -98,6 +100,8 @@ export interface ContactForm {
   defaults: Partial<Record<ActivityType, Record<ActivityOutcome, ContactFormDefaults>>>;
   canSetStatus: boolean;
   assignsOnSave: boolean;
+  /** Müşteri henüz dönüş vermedi: sonraki adımı dönüş zinciri hatırlatır (`replyChainCovers`). */
+  replyChain: boolean;
   now: Date;
   timeZone: string;
 }
@@ -135,11 +139,13 @@ export class LogContact {
     const checked = await uow.run(async (repos) => {
       const lead = await loadActionableLead(repos, input.leadId, input.actor);
       if (!lead.ok) return lead;
-      const open = (await repos.activities.listByLead(lead.value.id)).filter(isOpenActivity);
-      return ok({ lead: lead.value, open });
+      const all = await repos.activities.listByLead(lead.value.id);
+      const open = all.filter(isOpenActivity);
+      const replied = all.some((a) => a.doneAt !== null && isReply(a.outcome, a.customerReplied));
+      return ok({ lead: lead.value, open, replied });
     });
     if (!checked.ok) return checked;
-    const { lead, open } = checked.value;
+    const { lead, open, replied } = checked.value;
 
     const quick = input.quick === true;
     let activityId = input.activityId ?? null;
@@ -235,6 +241,26 @@ export class LogContact {
         return err(new RuleError("contact.next_past", "Sonraki takip geçmiş bir zamana planlanamaz.", {}));
       }
       nextDraft = d.value;
+    }
+
+    // Sonraki adım kuralı (lead temizliği, 2026-12-15): açık kalan lead'in tarihli bir sonraki işi olmalı. Kazanılan
+    // ve kaybedilen lead'de iş gerekmez. Müşteri henüz dönüş vermediyse sonraki adımı dönüş zinciri hatırlatır; bu
+    // kayıt dönüşse zincir durur ve iş istenir. Yönetici muaftır (2026-12-11). Hızlı kayıt sunucu varsayılanıyla takip
+    // açar; açmıyorsa kural uygulanmaz, lead "Sonraki adımı yok" grubunda görünür.
+    if (this.deps.policy?.requireNextStep === true && !input.actor.isAdmin && !quick && nextDraft === null) {
+      const finalStage = stage?.target ?? lead.currentStage;
+      const keepsOpen = !isTerminal(finalStage) && !(stage && NO_NEXT_TARGETS.includes(stage.target));
+      const remaining = open.filter((a) => a.id !== completing?.id).length;
+      const chained = replyChainCovers(lead, replied || isReply(c.outcome, c.customerReplied));
+      if (keepsOpen && remaining === 0 && !chained) {
+        return err(
+          new RuleError(
+            "contact.next_required",
+            "Lead açık kalacaksa bir sonraki adımı ve tarihini girin. Müşteri ilgilenmiyorsa “Kaybedildi” seçin.",
+            {},
+          ),
+        );
+      }
     }
 
     // 4. Aşama: kendi işlemiyle, mevcut bütün kurallar ve platform olaylarıyla.
@@ -646,6 +672,7 @@ export class ContactFormQuery {
         defaults,
         canSetStatus: true,
         assignsOnSave: lead.assignedUserId === null && !actor.isAdmin,
+        replyChain: replyChainCovers(lead, summary.replied),
         now,
         timeZone: tz,
       });
