@@ -33,36 +33,6 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
-    id: "2026-12-15",
-    date: "2026-12-15",
-    items: {
-      tr: [
-        {
-          title: "Rusça dil seçeneği",
-          text: "Dil menüsünden Русский seçilince program, bildirimler ve Neler yeni notları Rusça görünür.",
-        },
-      ],
-      en: [
-        {
-          title: "Russian language option",
-          text: "Choose Русский in the language menu to see the program, notifications and What's new notes in Russian.",
-        },
-      ],
-      ar: [
-        {
-          title: "خيار اللغة الروسية",
-          text: "اختر Русский من قائمة اللغة لعرض البرنامج والإشعارات وملاحظات «ما الجديد» باللغة الروسية.",
-        },
-      ],
-      ru: [
-        {
-          title: "Русский язык",
-          text: "Выберите «Русский» в меню языка, и программа, уведомления и заметки «Что нового» будут на русском.",
-        },
-      ],
-    },
-  },
-  {
     id: "2026-12-14-6",
     date: "2026-12-14",
     items: {
