@@ -55,7 +55,11 @@ export const RU_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "activity.outcome.negative": "Отказ",
   "activity.outcome.agreed": "Договорились",
   "contact.help.awaiting_reply": "Сообщение отправлено или на звонок не ответили.",
-  "contact.help.reply_received": "Клиент ответил или вы поговорили.",
+  "contact.help.reply_received": "Клиент ответил и заинтересован; лид переходит в «В работе».",
+  "contact.help.reply_not_interested":
+    "Клиент ответил, но не заинтересован; лид станет «Проиграно», укажите причину и короткий комментарий.",
+  "contact.reply.interested": "Ответ получен · Заинтересован",
+  "contact.reply.notInterested": "Ответ получен · Не заинтересован",
   "contact.help.follow_up": "С клиентом поговорили; свяжетесь с ним снова позже.",
   "contact.help.proposal_sent": "Предложение передано; этап станет «Горячий лид».",
   "contact.help.negative": "Клиент отказался. Если ответа нет, выберите «Ждём ответа».",

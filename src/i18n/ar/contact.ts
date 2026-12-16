@@ -56,7 +56,11 @@ export const AR_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "activity.outcome.negative": "سلبي",
   "activity.outcome.agreed": "تم الاتفاق",
   "contact.help.awaiting_reply": "أُرسلت رسالة أو لم يُردّ على الاتصال.",
-  "contact.help.reply_received": "ردّ العميل أو تحدّثتما.",
+  "contact.help.reply_received": "ردّ العميل وهو مهتم؛ ينتقل العميل المحتمل إلى «قيد العمل».",
+  "contact.help.reply_not_interested":
+    "ردّ العميل لكنه غير مهتم؛ يصبح العميل المحتمل «تمت الخسارة»، فاكتب السبب وملاحظة قصيرة.",
+  "contact.reply.interested": "تم استلام الرد · مهتم",
+  "contact.reply.notInterested": "تم استلام الرد · غير مهتم",
   "contact.help.follow_up": "جرى الحديث مع العميل، وسيُعاد التواصل معه لاحقًا.",
   "contact.help.proposal_sent": "أُرسل عرض السعر؛ تصبح المرحلة «عميل محتمل ساخن».",
   "contact.help.negative": "العميل قال لا. إذا لم يرد فاختر «بانتظار الرد».",

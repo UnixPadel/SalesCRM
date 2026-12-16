@@ -109,7 +109,16 @@ export const CONTACT_DICT = {
     "Mesaj gönderildi ya da arama yanıtlanmadı.",
     "Message sent or the call was not answered.",
   ],
-  "contact.help.reply_received": ["Müşteri cevap verdi ya da görüştünüz.", "The customer replied or you talked."],
+  "contact.help.reply_received": [
+    "Müşteri cevap verdi ve ilgileniyor; lead Üzerinde çalışılıyor'a geçer.",
+    "The customer replied and is interested; the lead moves to Working on it.",
+  ],
+  "contact.help.reply_not_interested": [
+    "Müşteri cevap verdi ama ilgilenmiyor; lead Kaybedildi olur, neden ve kısa not yazın.",
+    "The customer replied but is not interested; the lead becomes Lost, so give a reason and a short note.",
+  ],
+  "contact.reply.interested": ["Dönüş alındı · İlgili", "Reply received · Interested"],
+  "contact.reply.notInterested": ["Dönüş alındı · İlgisiz", "Reply received · Not interested"],
   "contact.help.follow_up": [
     "Müşteriyle görüşüldü; ileri bir tarihte yeniden iletişime geçilecek.",
     "You talked; you will contact them again later.",

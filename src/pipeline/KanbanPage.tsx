@@ -181,7 +181,8 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
       contact.openDialog({
         leadId: lead.id,
         leadName: lead.fullName,
-        outcome: "reply_received",
+        // "Dönüş alındı" Üzerinde çalışılıyor'a taşır (2026-12-16); İletişim kuruldu'da kalan sonuç "Dönüş bekleniyor".
+        outcome: "awaiting_reply",
       });
       return;
     }

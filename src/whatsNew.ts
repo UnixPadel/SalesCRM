@@ -38,42 +38,58 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
     items: {
       tr: [
         {
-          title: "Dönüş alınca Üzerinde çalışılıyor",
-          text: "Temas kaydında Dönüş alındı seçilince lead kendiliğinden Üzerinde çalışılıyor sütununa geçer.",
+          title: "Dönüş alındı: İlgili ya da İlgisiz",
+          text: "Temas kaydında Dönüş alındı · İlgili lead'i Üzerinde çalışılıyor'a, Dönüş alındı · İlgisiz Kaybedildi'ye taşır.",
         },
         {
           title: "Kartlarda son temas etiketi",
-          text: "Pano kartlarında son temasın sonucu görünür: Dönüş bekleniyor, Dönüş alındı ya da Takip edilecek.",
+          text: "Pano kartlarında son temasın sonucu etiket olarak görünür: Dönüş bekleniyor ya da Dönüş alındı.",
+        },
+        {
+          title: "Sonuç listesi sadeleşti",
+          text: "Temas kaydında Takip edilecek ve Olumsuz kalktı; müşteri vazgeçtiyse Dönüş alındı · İlgisiz seçin.",
         },
       ],
       en: [
         {
-          title: "Reply received moves lead forward",
-          text: "Choosing Reply received when logging contact moves the lead to the Working on it column automatically.",
+          title: "Reply received: Interested or not",
+          text: "When logging contact, Reply received · Interested moves the lead to Working on it and Reply received · Not interested to Lost.",
         },
         {
           title: "Last contact tag on cards",
-          text: "Board cards show the last contact result: Awaiting reply, Reply received or To follow up.",
+          text: "Board cards show the last contact result as a tag: Awaiting reply or Reply received.",
+        },
+        {
+          title: "Shorter result list",
+          text: "To follow up and Negative are gone when logging contact; if the customer drops out, pick Reply received · Not interested.",
         },
       ],
       ar: [
         {
-          title: "«تم استلام الرد» ينقل العميل",
-          text: "عند اختيار «تم استلام الرد» في تسجيل التواصل ينتقل العميل المحتمل تلقائيًا إلى عمود «قيد العمل».",
+          title: "«تم استلام الرد» بخيارين",
+          text: "في تسجيل التواصل ينقل «تم استلام الرد · مهتم» العميل المحتمل إلى «قيد العمل»، و«تم استلام الرد · غير مهتم» إلى «تمت الخسارة».",
         },
         {
           title: "وسم آخر تواصل على البطاقات",
-          text: "تعرض بطاقات «اللوحة» نتيجة آخر تواصل: «بانتظار الرد» أو «تم استلام الرد» أو «للمتابعة».",
+          text: "تعرض بطاقات «اللوحة» نتيجة آخر تواصل كوسم: «بانتظار الرد» أو «تم استلام الرد».",
+        },
+        {
+          title: "قائمة النتائج أصبحت أقصر",
+          text: "أُزيلت «للمتابعة» و«سلبي» من تسجيل التواصل؛ إذا تراجع العميل فاختر «تم استلام الرد · غير مهتم».",
         },
       ],
       ru: [
         {
-          title: "«Ответ получен» переводит в работу",
-          text: "Если при записи контакта выбрать «Ответ получен», лид сам переходит в колонку «В работе».",
+          title: "«Ответ получен»: два варианта",
+          text: "При записи контакта «Ответ получен · Заинтересован» переводит лид в «В работе», а «Ответ получен · Не заинтересован» — в «Проиграно».",
         },
         {
           title: "Метка последнего контакта на карточках",
-          text: "На карточках доски виден результат последнего контакта: «Ждём ответа», «Ответ получен» или «Нужен повторный контакт».",
+          text: "На карточках доски результат последнего контакта виден как метка: «Ждём ответа» или «Ответ получен».",
+        },
+        {
+          title: "Список результатов стал короче",
+          text: "При записи контакта убраны «Нужен повторный контакт» и «Отказ»; если клиент отказался, выберите «Ответ получен · Не заинтересован».",
         },
       ],
     },

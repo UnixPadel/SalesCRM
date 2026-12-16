@@ -30,6 +30,10 @@ import {
   toLocalInput,
   type DialogState,
 } from "./dialogState";
+import { pickOutcome, pickReply, replyChoice, type ReplyChoice } from "./replyChoice";
+
+const REPLY_CHOICES: readonly ReplyChoice[] = ["interested", "not_interested"];
+const HIDDEN_OUTCOMES: readonly ActivityOutcomeDto[] = ["follow_up", "negative"];
 
 export interface LogContactOpen {
   leadId: string;
@@ -104,7 +108,12 @@ export function LogContactDialog({
     }
   }, [form, rules, s, open]);
 
-  const order = useMemo<ActivityOutcomeDto[]>(() => (ref?.outcomeDisplayOrder ?? []) as ActivityOutcomeDto[], [ref]);
+  // Yeni kayıtta "Takip edilecek" ve "Olumsuz" seçilmez (2026-12-16): olumsuz cevap "Dönüş alındı · İlgisiz"dir. Eski
+  // kayıtlarda bu sonuçlar durur; geçmiş süzgeci ve kayıt düzeltme penceresi tam listeyi kullanır.
+  const order = useMemo<ActivityOutcomeDto[]>(
+    () => ((ref?.outcomeDisplayOrder ?? []) as ActivityOutcomeDto[]).filter((o) => !HIDDEN_OUTCOMES.includes(o)),
+    [ref],
+  );
   const requestClose = () => (s && (s.note.trim() || files.length) && !saving ? setConfirmClose(true) : onClose());
 
   const body = () => {
@@ -137,6 +146,7 @@ export function LogContactDialog({
     const blockers = saveBlockers(s, form, rules, nowMs, files.length, isAdmin);
     const evidence = evidenceRule(s.type, form.lead.currentStage, target, isAdmin);
     const statusVisible = showsStatus(form, s, rules);
+    const reply = replyChoice(s, form);
     const typeLabel = (x: ActivityTypeDto) => t(`activity.type.${x}`);
     const nextText =
       blocked === "closed"
@@ -236,21 +246,37 @@ export function LogContactDialog({
         <fieldset className="cd-seg" role="radiogroup" aria-describedby={helpId}>
           <legend className="field-l">{t("contact.outcome")}</legend>
           <div className="seg-row">
-            {order.map((o) => (
-              <label key={o} className={"seg-chip" + (s.outcome === o ? " on" : "")}>
-                <input
-                  type="radio"
-                  name="cd-outcome"
-                  value={o}
-                  checked={s.outcome === o}
-                  onChange={() => up({ outcome: o }, true)}
-                />
-                <span>{t(`activity.outcome.${o}`)}</span>
-              </label>
-            ))}
+            {order.flatMap((o) =>
+              // "Dönüş alındı" iki seçenektir (2026-12-16): İlgili → Üzerinde çalışılıyor, İlgisiz → Kaybedildi.
+              o === "reply_received"
+                ? REPLY_CHOICES.map((c) => (
+                    <label key={`${o}-${c}`} className={"seg-chip" + (reply === c ? " on" : "")}>
+                      <input
+                        type="radio"
+                        name="cd-outcome"
+                        value={`${o}-${c}`}
+                        checked={reply === c}
+                        onChange={() => setS(pickReply(s, c, form, rules))}
+                      />
+                      <span>{t(c === "interested" ? "contact.reply.interested" : "contact.reply.notInterested")}</span>
+                    </label>
+                  ))
+                : [
+                    <label key={o} className={"seg-chip" + (s.outcome === o ? " on" : "")}>
+                      <input
+                        type="radio"
+                        name="cd-outcome"
+                        value={o}
+                        checked={s.outcome === o}
+                        onChange={() => setS(pickOutcome(s, o, form, rules))}
+                      />
+                      <span>{t(`activity.outcome.${o}`)}</span>
+                    </label>,
+                  ],
+            )}
           </div>
           <p className="field-h" id={helpId}>
-            {t(`contact.help.${s.outcome}`)}
+            {t(reply === "not_interested" ? "contact.help.reply_not_interested" : `contact.help.${s.outcome}`)}
           </p>
           {showsReplied(s.outcome, rules) && (
             <label className="cd-check">
