@@ -262,8 +262,8 @@ export const STAGE_LINE_MODES: readonly StageLineMode[] = ["fixed", "checked", "
 export const FIRST_TOUCH_OUTCOMES: readonly ActivityOutcome[] = ["awaiting_reply", "reply_received", "follow_up"];
 
 /**
- * Sonuç ve mevcut aşamaya göre önerilen aşama satırı (iş emri §3.3.2). Üzerinde çalışılıyor sonuçtan önerilmez; onu
- * müşteri durumu taşır (`stageForStatus`).
+ * Sonuç ve mevcut aşamaya göre önerilen aşama satırı (iş emri §3.3.2). Üzerinde çalışılıyor'a iki yol taşır:
+ * "Dönüş alındı" sonucu (sabit satır, 2026-12-16) ve olumlu müşteri durumu (`stageForStatus`).
  *
  * Pano revizyonu (2026-12-01, ADR-0017): Yeni lead'e kaydedilen ilk temas, cevap gelsin gelmesin ("aradık açmadı"
  * dahil), lead'i doğrudan "İletişim kuruldu"ya taşır: satır sabittir, "Dönüş alındı mı?" sorusu yok.
@@ -279,6 +279,10 @@ export function stageLine(i: {
   }
   if (i.outcome === "agreed") return { target: "WON", mode: "unchecked" };
   if (i.outcome === "negative") return { target: "LOST", mode: "fixed" };
+  // Müşteriden dönüş geldi (2026-12-16): lead Üzerinde çalışılıyor'a geçer; Yeni lead'den de doğrudan.
+  if (i.outcome === "reply_received" && stageIndex(i.current) < stageIndex("QUALIFIED")) {
+    return { target: "QUALIFIED", mode: "fixed" };
+  }
   if (i.current === "NEW" && FIRST_TOUCH_OUTCOMES.includes(i.outcome)) return { target: "CONTACTED", mode: "fixed" };
   return null;
 }

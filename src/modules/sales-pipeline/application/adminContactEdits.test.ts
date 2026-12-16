@@ -90,7 +90,7 @@ describe("DeleteContactLog", () => {
         actor: REP,
         activityId: plan.id,
         type: "whatsapp",
-        outcome: "reply_received",
+        outcome: "awaiting_reply",
         stage: { target: "CONTACTED" },
       }),
     );

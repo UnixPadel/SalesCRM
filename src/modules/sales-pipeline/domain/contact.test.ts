@@ -263,10 +263,13 @@ describe("stageLine", () => {
     }
     if (outcome === "agreed") return { target: "WON", mode: "unchecked" };
     if (outcome === "negative") return { target: "LOST", mode: "fixed" };
+    // Dönüş alındı → Üzerinde çalışılıyor (2026-12-16), Yeni lead'den de.
+    if (outcome === "reply_received" && ["NEW", "CONTACTED"].includes(current)) {
+      return { target: "QUALIFIED", mode: "fixed" };
+    }
     if (current !== "NEW") return null;
     // Selam verdik → İletişim kuruldu (2026-12-01): ilk temas, cevap gelmese de, aşamayı sabit olarak taşır.
-    if (["reply_received", "follow_up", "awaiting_reply"].includes(outcome))
-      return { target: "CONTACTED", mode: "fixed" };
+    if (["follow_up", "awaiting_reply"].includes(outcome)) return { target: "CONTACTED", mode: "fixed" };
     return null;
   };
 
@@ -282,9 +285,12 @@ describe("stageLine", () => {
     expect(stageLine({ outcome: "awaiting_reply", current: "NEW" })).toEqual({ target: "CONTACTED", mode: "fixed" });
   });
 
-  it("QUALIFIED hiçbir birleşimde önerilmez", () => {
+  it("Üzerinde çalışılıyor yalnız Dönüş alındı ile, açık ve gerideki aşamadan önerilir", () => {
     for (const current of STAGE_CODES) {
-      for (const outcome of OUTCOMES) expect(stageLine({ outcome, current })?.target).not.toBe("QUALIFIED");
+      for (const outcome of OUTCOMES) {
+        const qualified = stageLine({ outcome, current })?.target === "QUALIFIED";
+        expect(qualified).toBe(outcome === "reply_received" && (current === "NEW" || current === "CONTACTED"));
+      }
     }
   });
 });

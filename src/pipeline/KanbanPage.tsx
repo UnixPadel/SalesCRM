@@ -1,8 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, Empty, Icon, Skeleton, StatusTag, eur, fmtDate, leadMoney, relDays } from "../components/ui";
+import {
+  Button,
+  Empty,
+  Icon,
+  Skeleton,
+  StatusTag,
+  eur,
+  fmtDate,
+  leadMoney,
+  relDays,
+  type Tone,
+} from "../components/ui";
 import { countryOptions } from "../domain/constants";
 import { refName, useLang } from "../i18n";
-import type { ColumnStatsDto, LeadListDto, ReferenceDto, StageCodeDto } from "../modules/sales-pipeline/api/dto";
+import type {
+  ActivityOutcomeDto,
+  ColumnStatsDto,
+  LeadListDto,
+  ReferenceDto,
+  StageCodeDto,
+} from "../modules/sales-pipeline/api/dto";
 import { navigate, setHashParams } from "../router";
 import { useCrm } from "../state/CrmContext";
 import { useDisplayCurrency } from "../state/currency";
@@ -35,6 +52,13 @@ import { useAwayLabel } from "./vacation";
 type StageDto = ReferenceDto["stages"][number];
 
 const isBuyerReady = (l: LeadListDto) => l.customerStatus === "buyer_ready";
+
+/** Kartta etiket olarak görünen son temas sonuçları; ötekiler (teklif, olumsuz, anlaşma) aşamanın kendisinde görünür. */
+const OUTCOME_TAG: Partial<Record<ActivityOutcomeDto, { tone: Tone; icon: string }>> = {
+  awaiting_reply: { tone: "warn", icon: "arrowOut" },
+  reply_received: { tone: "ok", icon: "arrowIn" },
+  follow_up: { tone: "info", icon: "bell" },
+};
 
 /**
  * Kanban: sütunlar aşamalardır. Sürükle-bırak aynı komutu çağırır ve aynı pencereleri açar;
@@ -237,6 +261,16 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
         {l.hot && (
           <StatusTag tone="warn" icon="flame">
             {t("hot.label")}
+          </StatusTag>
+        )}
+        {/* Son temas sonucu (2026-12-16): Dönüş bekleniyor / Dönüş alındı / Takip edilecek, açık sütunlarda. */}
+        {!s.isTerminal && l.contact.lastOutcome && OUTCOME_TAG[l.contact.lastOutcome] && (
+          <StatusTag
+            tone={OUTCOME_TAG[l.contact.lastOutcome]!.tone}
+            icon={OUTCOME_TAG[l.contact.lastOutcome]!.icon}
+            title={`${t("summary.last")}: ${t(`activity.outcome.${l.contact.lastOutcome}`)}`}
+          >
+            {t(`activity.outcome.${l.contact.lastOutcome}`)}
           </StatusTag>
         )}
         {/* Müşteri durumu (2026-12-01): ilk üç sütunda; olumlu durum lead'i Üzerinde çalışılıyor'a taşır. */}

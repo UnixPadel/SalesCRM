@@ -276,13 +276,47 @@ describe("LogContact", () => {
         leadId: lead.id,
         actor: REP,
         type: "call",
-        outcome: "reply_received",
+        outcome: "awaiting_reply",
         stage: { target: "CONTACTED" },
       }),
     ).rejects.toThrow("disk dolu");
     h.uow.run = original;
     expect(h.uow.state.leads[0]?.currentStage).toBe("NEW");
     expect(h.uow.state.contactLogs).toHaveLength(0);
+  });
+
+  it("Dönüş alındı tek başına Üzerinde çalışılıyor'a taşır; İletişim kuruldu'ya bırakılamaz (2026-12-16)", async () => {
+    const lead = await newLead();
+    expect(
+      errCode(
+        await sp.logContact.execute({
+          leadId: lead.id,
+          actor: REP,
+          type: "call",
+          outcome: "reply_received",
+          stage: { target: "CONTACTED" },
+        }),
+      ),
+    ).toBe("contact.stage_not_allowed");
+    // İstemci aşama göndermese de (hızlı kayıt dahil) sabit satır uygulanır.
+    unwrap(
+      await sp.logContact.execute({
+        leadId: lead.id,
+        actor: REP,
+        type: "whatsapp",
+        outcome: "reply_received",
+        quick: true,
+      }),
+    );
+    expect(h.uow.state.leads[0]?.currentStage).toBe("QUALIFIED");
+    expect(h.uow.state.events.map((e) => [e.stageCode, e.origin])).toEqual([
+      ["NEW", "system"],
+      ["CONTACTED", "auto_fill"],
+      ["QUALIFIED", "manual"],
+    ]);
+    // Üzerinde çalışılıyor'daki lead'e yeni "Dönüş alındı" aşamayı değiştirmez.
+    unwrap(await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "call", outcome: "reply_received" }));
+    expect(h.uow.state.leads[0]?.currentStage).toBe("QUALIFIED");
   });
 
   it("Dönüş alındı + İlgili tek istekte Üzerinde çalışılıyor; geri almada durum ve aşama döner", async () => {
@@ -392,7 +426,7 @@ describe("LogContact", () => {
   it("iletişim kaydı olan lead Yeni lead'e dönmez: ne aşama geri almasıyla ne yönetici geri çekmesiyle", async () => {
     const lead = await newLead();
     const r = unwrap(
-      await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "call", outcome: "reply_received" }),
+      await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "call", outcome: "awaiting_reply" }),
     );
     expect(errCode(await sp.undoStageChange.execute({ leadId: lead.id, actor: REP }))).toBe("stage.contacted_not_new");
     expect(errCode(await sp.changeLeadStage.execute({ leadId: lead.id, target: "NEW", actor: ADMIN }))).toBe(
@@ -414,7 +448,7 @@ describe("UndoLogContact", () => {
         leadId: lead.id,
         actor: REP,
         type: "call",
-        outcome: "reply_received",
+        outcome: "awaiting_reply",
         stage: { target: "CONTACTED" },
       }),
     );
@@ -437,7 +471,7 @@ describe("UndoLogContact", () => {
         leadId: lead.id,
         actor: REP,
         type: "call",
-        outcome: "reply_received",
+        outcome: "awaiting_reply",
         stage: { target: "CONTACTED" },
       }),
     );
@@ -682,7 +716,7 @@ describe("Aktivite kuralları, durum ve uyarılar", () => {
     expect(f.defaultType).toBe("email");
     expect(f.assignsOnSave).toBe(true);
     expect(f.channels).toEqual(["call", "whatsapp", "email", "meeting", "other"]);
-    expect(f.defaults.call?.reply_received.stage).toEqual({ target: "CONTACTED", mode: "fixed" });
+    expect(f.defaults.call?.reply_received.stage).toEqual({ target: "QUALIFIED", mode: "fixed" });
     expect(f.defaults.call?.awaiting_reply.stage).toEqual({ target: "CONTACTED", mode: "fixed" });
     expect(f.defaults.email?.proposal_sent).toEqual({ stage: { target: "PROPOSAL", mode: "fixed" }, next: null });
     // 2026-12-01: hiçbir sonuçta takip önerilmez.

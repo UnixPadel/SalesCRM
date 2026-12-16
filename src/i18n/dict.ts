@@ -562,8 +562,8 @@ export const DICT = {
     "A lead comes here when you log the first contact.",
   ],
   "board.emptyHint.QUALIFIED": [
-    "Müşteri durumu İlgili olunca lead buraya gelir.",
-    "A lead comes here when its customer status is set to Interested.",
+    "Dönüş alındı kaydedilince ya da müşteri durumu İlgili olunca lead buraya gelir.",
+    "A lead comes here when you log Reply received or its customer status is set to Interested.",
   ],
   "board.emptyHint.PROPOSAL": ["Teklif gönderilince lead buraya gelir.", "A lead comes here when a proposal is sent."],
   "board.emptyHint.WON": ["Kazanıldı olarak işaretlenen lead'ler burada durur.", "Leads marked as won appear here."],
@@ -575,8 +575,8 @@ export const DICT = {
     "A lead from a form, an ad or added by hand; it moves to Contacted when you log the first contact.",
   ],
   "board.colInfo.CONTACTED": [
-    "İlk temas kaydedildi; müşteri durumu İlgili, Proje aşamasında, Fiyat toplama ya da Alıcı hazır olunca Üzerinde çalışılıyor'a geçer.",
-    "The first contact is logged; it moves to Working on it when the customer status is Interested, In project phase, Collecting prices or Buyer ready.",
+    "İlk temas kaydedildi; Dönüş alındı kaydedilince ya da müşteri durumu İlgili, Proje aşamasında, Fiyat toplama ya da Alıcı hazır olunca Üzerinde çalışılıyor'a geçer.",
+    "The first contact is logged; it moves to Working on it when you log Reply received, or when the customer status is Interested, In project phase, Collecting prices or Buyer ready.",
   ],
   "board.colInfo.QUALIFIED": [
     "Müşteri ilgi gösterdi; teklif gönderilince Sıcak lead'e geçer, Alıcı hazır olanlar en üstte durur.",

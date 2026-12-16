@@ -33,6 +33,52 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-16-2",
+    date: "2026-12-16",
+    items: {
+      tr: [
+        {
+          title: "Dönüş alınca Üzerinde çalışılıyor",
+          text: "Temas kaydında Dönüş alındı seçilince lead kendiliğinden Üzerinde çalışılıyor sütununa geçer.",
+        },
+        {
+          title: "Kartlarda son temas etiketi",
+          text: "Pano kartlarında son temasın sonucu görünür: Dönüş bekleniyor, Dönüş alındı ya da Takip edilecek.",
+        },
+      ],
+      en: [
+        {
+          title: "Reply received moves lead forward",
+          text: "Choosing Reply received when logging contact moves the lead to the Working on it column automatically.",
+        },
+        {
+          title: "Last contact tag on cards",
+          text: "Board cards show the last contact result: Awaiting reply, Reply received or To follow up.",
+        },
+      ],
+      ar: [
+        {
+          title: "«تم استلام الرد» ينقل العميل",
+          text: "عند اختيار «تم استلام الرد» في تسجيل التواصل ينتقل العميل المحتمل تلقائيًا إلى عمود «قيد العمل».",
+        },
+        {
+          title: "وسم آخر تواصل على البطاقات",
+          text: "تعرض بطاقات «اللوحة» نتيجة آخر تواصل: «بانتظار الرد» أو «تم استلام الرد» أو «للمتابعة».",
+        },
+      ],
+      ru: [
+        {
+          title: "«Ответ получен» переводит в работу",
+          text: "Если при записи контакта выбрать «Ответ получен», лид сам переходит в колонку «В работе».",
+        },
+        {
+          title: "Метка последнего контакта на карточках",
+          text: "На карточках доски виден результат последнего контакта: «Ждём ответа», «Ответ получен» или «Нужен повторный контакт».",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-16",
     date: "2026-12-16",
     items: {
