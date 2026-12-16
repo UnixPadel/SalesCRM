@@ -33,6 +33,36 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-16",
+    date: "2026-12-16",
+    items: {
+      tr: [
+        {
+          title: "Görüşme zamanı sorulmuyor",
+          text: "İletişim kaydında, aşama değiştirirken ve yeni lead eklerken görüşme zamanı sorulmaz; kayıt anı yazılır.",
+        },
+      ],
+      en: [
+        {
+          title: "No contact time question",
+          text: "Log contact, stage changes and new leads no longer ask when you spoke; the save time is used.",
+        },
+      ],
+      ar: [
+        {
+          title: "لم يعد وقت التواصل مطلوبًا",
+          text: "لم يعد «تسجيل تواصل» وتغيير المرحلة وإضافة عميل محتمل جديد تسأل عن وقت التواصل؛ يُسجَّل وقت الحفظ.",
+        },
+      ],
+      ru: [
+        {
+          title: "Время контакта не спрашивается",
+          text: "«Записать контакт», смена этапа и новый лид больше не спрашивают время контакта; записывается время сохранения.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-15",
     date: "2026-12-15",
     items: {

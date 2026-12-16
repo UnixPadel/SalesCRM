@@ -282,7 +282,7 @@ export const AR_CORE = {
   "dialog.contacted.title": "تم التواصل",
   "dialog.contacted.confirm": "تحديد كـ«تم التواصل»",
   "stage.contact.title": "كيف تم التواصل مع العميل؟",
-  "stage.contact.help": "لا يوجد سجل تواصل لهذا العميل المحتمل بعد. اختر القناة والوقت؛ يُحفظ مع المرحلة.",
+  "stage.contact.help": "لا يوجد سجل تواصل لهذا العميل المحتمل بعد. اختر القناة؛ يُحفظ مع المرحلة.",
   "err.stage.contact_required": "للانتقال إلى هذه المرحلة، أدخل كيف تم التواصل مع العميل.",
   "dialog.proposal.title": "عميل محتمل ساخن",
   "dialog.proposal.lede":

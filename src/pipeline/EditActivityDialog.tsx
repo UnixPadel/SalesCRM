@@ -19,7 +19,7 @@ const REASON_MIN = 3;
 
 /**
  * Aktivite düzenleme ve temas silme pencereleri (2026-11-25). Açık iş: tür, konu, vade, not (işi açabilen herkes).
- * Tamamlanmış temas: kanal, sonuç, "müşteri cevap verdi", görüşme notu, tarih (yalnız yönetici). Kurallar sunucudadır;
+ * Tamamlanmış temas: kanal, sonuç, "müşteri cevap verdi", görüşme notu (yalnız yönetici; tarih değişmez). Kurallar sunucudadır;
  * pencere yalnız `/reference` listelerini kullanır ve sunucunun hatasını gösterir.
  */
 export function EditActivityDialog({
@@ -42,7 +42,6 @@ export function EditActivityDialog({
   const [outcome, setOutcome] = useState<ActivityOutcomeDto | "">(activity.outcome ?? "");
   const [replied, setReplied] = useState(activity.customerReplied);
   const [resultNote, setResultNote] = useState(activity.resultNote);
-  const [at, setAt] = useState(toLocalInput(activity.doneAt ?? activity.dueAt));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,15 +56,12 @@ export function EditActivityDialog({
     let body: UpdateActivityBody;
     if (done) {
       if (!outcome) return setError(t("err.contact.outcome"));
-      const when = new Date(at);
-      if (Number.isNaN(when.getTime())) return setError(t("err.contact.occurred_invalid"));
+      // Temas zamanı düzenlenmez (2026-12-16): kayıt anı yerinde kalır, `doneAt` gönderilmez.
       body = {
         type,
         outcome,
         customerReplied: repliedApplies && replied,
         resultNote: resultNote.trim(),
-        // Dakika hassasiyetinde değişmediyse gönderilmez: saniyeli kayıt tarihi yerinde kalsın.
-        ...(toLocalInput(activity.doneAt ?? activity.dueAt) !== at ? { doneAt: when.toISOString() } : {}),
       };
     } else {
       const when = new Date(due);
@@ -130,15 +126,6 @@ export function EditActivityDialog({
               <span>{t("contact.replied")}</span>
             </label>
           )}
-          <Field label={t("contact.when")}>
-            <input
-              type="datetime-local"
-              value={at}
-              max={toLocalInput(new Date().toISOString())}
-              onChange={(e) => setAt(e.target.value)}
-              required
-            />
-          </Field>
           <Field label={t("contact.note")}>
             <textarea
               rows={4}

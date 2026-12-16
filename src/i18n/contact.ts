@@ -238,8 +238,6 @@ export const CONTACT_DICT = {
     "Ör. Fiyat listesi istedi; ölçüleri hafta içinde gönderecek.",
     "E.g. Asked for the price list; will send measurements this week.",
   ],
-  "contact.when": ["Ne zaman", "When"],
-  "contact.now": ["Şimdi", "Now"],
   "contact.nextSummary": ["Sonraki takip: {what}", "Next follow-up: {what}"],
   "contact.planNext": ["Sonraki takip planla", "Schedule a follow-up"],
   "contact.noNext": [
@@ -265,10 +263,6 @@ export const CONTACT_DICT = {
   "contact.needReason": ["Kayıp nedenini seçin", "Choose a loss reason"],
   "contact.needLostNote": ["Kayıp için kısa bir açıklama yazın", "Write a short explanation for the loss"],
   "contact.futureTime": ["Gelecekteki bir zaman seçilemez.", "You can't choose a time in the future."],
-  "contact.beforeLead": [
-    "Bu tarih lead'in oluşturulmasından önce. Doğruysa kaydedebilirsiniz.",
-    "This is before the lead was created. Save if it is correct.",
-  ],
   "contact.netError": [
     "Kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
     "Could not save. Check your connection and try again.",

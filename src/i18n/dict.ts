@@ -408,8 +408,8 @@ export const DICT = {
   "dialog.contacted.confirm": ["İletişim kuruldu olarak işaretle", "Mark as contacted"],
   "stage.contact.title": ["Müşteriye nasıl ulaşıldı?", "How was the customer reached?"],
   "stage.contact.help": [
-    "Bu lead için henüz iletişim kaydı yok. Kanalı ve zamanı seçin; aşamayla birlikte kaydedilir.",
-    "This lead has no contact record yet. Pick the channel and time; it is saved with the stage.",
+    "Bu lead için henüz iletişim kaydı yok. Kanalı seçin; aşamayla birlikte kaydedilir.",
+    "This lead has no contact record yet. Pick the channel; it is saved with the stage.",
   ],
   "err.stage.contact_required": [
     "Bu aşamaya geçmek için müşteriye nasıl ulaşıldığını girin.",

@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import { Button, Field, Modal } from "../components/ui";
 import { refName, useLang } from "../i18n";
 import type { ActivityTypeDto, ChangeStageBody, ReferenceDto } from "../modules/sales-pipeline/api/dto";
-import { toLocalInput } from "./contact/dialogState";
 
 /** Aşamaya özel pencereler (Genel plan, satışçı arayüzü 3): ek bilgi yalnız gereken aşamada istenir. */
 
@@ -423,7 +422,7 @@ export function LostDialog({
 
 /**
  * Aşama kapısı (2026-11-24): lead'in hiç temas kaydı yokken İletişim kuruldu / Nitelikli / Teklif / Kazanıldı'ya
- * geçilirse aşama penceresi müşteriye hangi kanaldan ve ne zaman ulaşıldığını sorar; temas aşamayla birlikte yazılır.
+ * geçilirse aşama penceresi müşteriye hangi kanaldan ulaşıldığını sorar; temas aşamayla birlikte, kayıt anıyla yazılır.
  */
 export function StageContactFields({
   channels,
@@ -437,7 +436,7 @@ export function StageContactFields({
   onChange: (v: { type: ActivityTypeDto; at: string | null }) => void;
 }) {
   const { t } = useLang();
-  const now = toLocalInput(new Date().toISOString());
+  // Temas zamanı sorulmaz, kayıt anı yazılır (2026-12-16); `at` hep null kalır.
   return (
     <fieldset className="stage-contact">
       <legend className="field-l">{t("stage.contact.title")}</legend>
@@ -455,15 +454,6 @@ export function StageContactFields({
               </option>
             ))}
           </select>
-        </Field>
-        <Field label={t("contact.when")}>
-          <input
-            type="datetime-local"
-            max={now}
-            value={value.at ?? now}
-            disabled={disabled}
-            onChange={(e) => onChange({ ...value, at: e.target.value || null })}
-          />
         </Field>
       </div>
     </fieldset>

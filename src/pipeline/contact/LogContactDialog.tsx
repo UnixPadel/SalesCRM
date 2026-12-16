@@ -148,9 +148,6 @@ export function LogContactDialog({
           : blockers.includes("contact.needNext")
             ? t("contact.noNextRequired")
             : t("contact.noNext");
-    const createdMs = new Date(form.lead.createdAt).getTime();
-    const beforeLead = s.occurredAt && new Date(s.occurredAt).getTime() < createdMs;
-    const futureErr = blockers.includes("contact.futureTime");
 
     return (
       <div className="cd" ref={bodyRef}>
@@ -297,34 +294,16 @@ export function LogContactDialog({
         {/* 5. Zaman ve takip özeti */}
         <div className="cd-line">
           <Icon name="clock" size={16} />
-          <span>
-            {s.occurredAt ? fmtDate(new Date(s.occurredAt).toISOString(), true) : t("contact.now")} · {nextText}
-          </span>
-          <button type="button" className="link-btn" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
-            {t("contact.change")}
-          </button>
+          <span>{nextText}</span>
+          {!blocked && (
+            <button type="button" className="link-btn" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
+              {t("contact.change")}
+            </button>
+          )}
         </div>
+        {/* Görüşme zamanı sorulmaz, kayıt anı yazılır (2026-12-16); burada yalnız sonraki takip planlanır. */}
         {(moreOpen || blockers.includes("contact.needNext")) && (
           <div className="cd-more">
-            <label className={"field" + (futureErr ? " has-error" : "")}>
-              <span className="field-l">{t("contact.when")}</span>
-              <input
-                type="datetime-local"
-                min={`${rules.minContactDate}T00:00`}
-                max={toLocalInput(new Date().toISOString())}
-                value={s.occurredAt ?? toLocalInput(new Date().toISOString())}
-                onChange={(e) => up({ occurredAt: e.target.value || null })}
-              />
-              {futureErr ? (
-                <span className="field-err" role="alert">
-                  <Icon name="warn" size={14} /> {t("contact.futureTime")}
-                </span>
-              ) : beforeLead ? (
-                <span className="field-h">
-                  <Icon name="info" size={14} /> {t("contact.beforeLead")}
-                </span>
-              ) : null}
-            </label>
             {!blocked && (
               <>
                 <label className="cd-check">
