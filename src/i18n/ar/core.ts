@@ -22,6 +22,8 @@ export const AR_CORE = {
   "common.loading": "جارٍ التحميل…",
   "common.all": "الكل",
   "team.inactiveName": "{name} (غير نشط)",
+  "team.group.reps": "مندوبو المبيعات",
+  "team.group.managers": "المديرون",
   "common.pool": "المجموعة المشتركة",
   "common.me": "أنا",
   "common.unknown": "غير محدد",

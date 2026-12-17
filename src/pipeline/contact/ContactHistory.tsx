@@ -8,6 +8,7 @@ import { ACTIVITY_ICON } from "../activityBits";
 import { useActivityEditor } from "../EditActivityDialog";
 import { useErrorText, useReference, useTeamNames } from "../hooks";
 import { contactApi } from "./contactApi";
+import { OwnerOptions } from "../ownerGroups";
 
 type Range = "today" | "week" | "30" | "all";
 
@@ -123,11 +124,7 @@ export function ContactHistory() {
           <select aria-label={t("lead.owner")} value={owner} onChange={(e) => setOwner(e.target.value)}>
             <option value="">{t("history.allOwners")}</option>
             <option value="pool">{t("common.pool")}</option>
-            {team.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
+            <OwnerOptions team={team} />
           </select>
         )}
         <select aria-label={t("history.by")} value={doneBy} onChange={(e) => setDoneBy(e.target.value)}>
@@ -135,12 +132,7 @@ export function ContactHistory() {
             {t("history.by")}: {t("common.all")}
           </option>
           <option value="me">{t("common.me")}</option>
-          {isAdmin &&
-            team.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
+          {isAdmin && <OwnerOptions team={team} />}
         </select>
         <input
           type="search"

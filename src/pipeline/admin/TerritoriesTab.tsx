@@ -13,6 +13,7 @@ import { adminApi } from "./adminApi";
 import { ConfirmDialog, LoadError, SectionHead, useLoad, useAdminCanWrite, Write } from "./bits";
 import { PoolDistributeDialog } from "./PoolDistributeDialog";
 import { VacationsCard } from "./VacationsCard";
+import { OwnerOptions } from "../ownerGroups";
 
 /**
  * Bölgeler sekmesi (Faz 7b): ülke → sorumlu / yedek kuralları. Sorumlu ya da yedek seçimi satırda hemen kaydedilir.
@@ -330,11 +331,7 @@ export function TerritoriesTab() {
                         onChange={(e) => setDraft({ ...draft, [u.countryCode]: e.target.value })}
                       >
                         <option value="">{t("terr.chooseOwner")}</option>
-                        {team.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.name}
-                          </option>
-                        ))}
+                        <OwnerOptions team={team} />
                       </select>
                       <Write>
                         <Button
@@ -423,11 +420,7 @@ export function TerritoriesTab() {
                             onChange={(e) => setDraft({ ...draft, [code]: e.target.value })}
                           >
                             <option value="">{t("terr.chooseOwner")}</option>
-                            {team.map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {m.name}
-                              </option>
-                            ))}
+                            <OwnerOptions team={team} />
                           </select>
                           <Write>
                             <Button

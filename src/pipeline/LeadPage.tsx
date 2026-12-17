@@ -30,6 +30,7 @@ import {
   WarningsPanel,
 } from "./contact/LeadSections";
 import { useLogContact } from "./contact/useLogContact";
+import { OwnerOptions } from "./ownerGroups";
 
 /**
  * Lead detayı (Faz 7g, iş emri §5.2): tek birincil eylem "Temas kaydet"; aşama ikincil menüde. Solda iletişim, temas
@@ -435,11 +436,7 @@ export function LeadPage({ id, onName }: { id: string; onName: (name: string | n
                         onChange={(e) => assign(e.target.value || null, t("lead.assigned"))}
                       >
                         <option value="">{t("common.pool")}</option>
-                        {team.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {awayLabel(m.id, m.name)}
-                          </option>
-                        ))}
+                        <OwnerOptions team={team} label={(m) => awayLabel(m.id, m.name)} />
                       </select>
                     )}
                   </span>

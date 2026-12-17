@@ -62,6 +62,11 @@ export const currentEurRates = (
 export interface TeamDirectory {
   /** Aktif satış kullanıcıları (yönetici + temsilci). */
   activeSalesUserIds(): Promise<string[] | null>;
+  /**
+   * Aktif satış temsilcileri, yöneticiler hariç (2026-12-17): "Havuzu dağıt" yalnız bunlara dağıtır. Verilmezse
+   * yönetici ayrımı yapılmaz.
+   */
+  activeRepUserIds?(): Promise<string[] | null>;
   /** Pasif kullanıcılar (bölge kuralında atlanır). */
   inactiveUserIds?(): Promise<ReadonlySet<string> | null>;
 }

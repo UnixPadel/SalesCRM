@@ -48,6 +48,7 @@ import { forwardStages } from "./list/cellEdit";
 import { splitStageName } from "./stageName";
 import { useStageMove } from "./useStageMove";
 import { useAwayLabel } from "./vacation";
+import { OwnerOptions } from "./ownerGroups";
 
 type StageDto = ReferenceDto["stages"][number];
 
@@ -366,11 +367,7 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
             <option value="">{t("board.filter.allOwners")}</option>
             <option value="me">{t("common.me")}</option>
             <option value="pool">{t("common.pool")}</option>
-            {team.map((m) => (
-              <option key={m.id} value={m.id}>
-                {awayLabel(m.id, m.name)}
-              </option>
-            ))}
+            <OwnerOptions team={team} label={(m) => awayLabel(m.id, m.name)} />
           </select>
           <select
             aria-label={t("board.filter.country")}

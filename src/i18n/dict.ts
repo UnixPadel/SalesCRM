@@ -33,6 +33,8 @@ export const DICT = {
   "common.all": ["Hepsi", "All"],
   "common.pool": ["Ortak havuz", "Shared pool"],
   "team.inactiveName": ["{name} (pasif)", "{name} (inactive)"],
+  "team.group.reps": ["Satışçılar", "Sales reps"],
+  "team.group.managers": ["Yöneticiler", "Managers"],
   "common.me": ["Ben", "Me"],
   "common.unknown": ["Belirsiz", "Unknown"],
   "common.retry": ["Tekrar dene", "Retry"],

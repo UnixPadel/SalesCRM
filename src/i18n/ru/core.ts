@@ -24,6 +24,8 @@ export const RU_CORE = {
   "common.loading": "Загрузка…",
   "common.all": "Все",
   "team.inactiveName": "{name} (неактивен)",
+  "team.group.reps": "Менеджеры",
+  "team.group.managers": "Руководители",
   "common.pool": "Общий пул",
   "common.me": "Я",
   "common.unknown": "Не указано",

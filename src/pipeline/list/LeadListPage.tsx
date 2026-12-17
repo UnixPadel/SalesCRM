@@ -65,6 +65,7 @@ import {
   sortRows,
   valueCounts,
 } from "./listFilter";
+import { groupOwners } from "../ownerGroups";
 
 const COLLAPSE_KEY = "unixcrm.v2.listColumns";
 const FILTER_KEY = "unixcrm.v2.listFilter";
@@ -572,7 +573,16 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
             withCurrent(
               [
                 { value: "", label: t("common.pool") },
-                ...team.map((m) => ({ value: m.id, label: awayLabel(m.id, m.name) })),
+                ...groupOwners(team).reps.map((m) => ({
+                  value: m.id,
+                  label: awayLabel(m.id, m.name),
+                  group: t("team.group.reps"),
+                })),
+                ...groupOwners(team).managers.map((m) => ({
+                  value: m.id,
+                  label: awayLabel(m.id, m.name),
+                  group: t("team.group.managers"),
+                })),
               ],
               l.assignedUserId ?? "",
               owner,

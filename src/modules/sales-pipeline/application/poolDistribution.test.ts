@@ -155,6 +155,27 @@ describe("havuzu dağıt", () => {
     expect(h.uow.state.leads.find((l) => l.id === taken)?.assignedUserId).toBeNull();
   });
 
+  it("yöneticiler rastgele dağıtımda seçilemez; karışık seçimde hiçbir lead atanmaz (2026-12-17)", async () => {
+    for (let i = 0; i < 3; i++) await poolLead();
+    const team = {
+      activeSalesUserIds: async () => ["rep-1", "rep-2", "mgr-1"],
+      activeRepUserIds: async () => ["rep-1", "rep-2"],
+    };
+    const withReps = createSalesPipeline({ ...deps(), team });
+    const mixed = await withReps.territories.distributePool({
+      actor: ADMIN,
+      userIds: ["rep-1", "mgr-1"],
+      dryRun: false,
+    });
+    expect(!mixed.ok && mixed.error).toMatchObject({ code: "pool.user_is_manager", details: { userId: "mgr-1" } });
+    expect(owners().size).toBe(0);
+    const done = unwrap(
+      await withReps.territories.distributePool({ actor: ADMIN, userIds: ["rep-1", "rep-2"], dryRun: false }),
+    );
+    expect(done.total).toBe(3);
+    expect([...owners().keys()].sort()).toEqual(["rep-1", "rep-2"]);
+  });
+
   it("havuz boşsa hiçbir şey yazılmaz, bildirim gitmez", async () => {
     const done = unwrap(await sp.territories.distributePool({ actor: ADMIN, userIds: ["rep-1"], dryRun: false }));
     expect(done).toEqual({ dryRun: false, total: 0, byUser: [], skipped: 0 });

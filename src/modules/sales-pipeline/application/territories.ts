@@ -4,7 +4,8 @@
  *  - Kaydet / kaldır: kural yalnız **yeni** lead'in otomatik atamasını belirler; mevcut lead'e dokunmaz.
  *  - Havuza uygula: kuralı olan ülkelerin açık havuz lead'leri kural sahibine atanır. Önce kuru çalıştırma sonucu
  *    gösterilir; uygulama tek transaction'dır ve lead başına bildirim göndermez (toplu işlem).
- *  - Havuzu dağıt (2026-12-10): havuzdaki bütün açık lead'ler seçilen satışçılara rastgele ve eşit dağıtılır.
+ *  - Havuzu dağıt (2026-12-10): havuzdaki bütün açık lead'ler seçilen satışçılara rastgele ve eşit dağıtılır;
+ *    yöneticiler seçilemez (2026-12-17).
  * Görünürlük değişmez: satışçı bütün havuzu görmeye devam eder.
  */
 import { RuleError, err, ok, type Result } from "../../shared/kernel";
@@ -207,6 +208,14 @@ export class TerritoryAdmin {
     if (stranger) {
       return err(
         new RuleError("pool.user_not_sales", "Yalnız aktif satış kullanıcılarına dağıtılabilir.", { userId: stranger }),
+      );
+    }
+    // 2026-12-17: yöneticiler rastgele dağıtımdan lead almaz (elle atama ve ülke kuralı bundan etkilenmez).
+    const reps = (await this.deps.team?.activeRepUserIds?.()) ?? null;
+    const manager = reps ? userIds.find((id) => !reps.includes(id)) : undefined;
+    if (manager) {
+      return err(
+        new RuleError("pool.user_is_manager", "Rastgele dağıtımda yöneticiler seçilemez.", { userId: manager }),
       );
     }
     const random = this.deps.random ?? Math.random;

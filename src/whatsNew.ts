@@ -33,6 +33,37 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-17-2",
+    date: "2026-12-17",
+    audience: "managers",
+    items: {
+      tr: [
+        {
+          title: "Havuzu dağıt yalnız satışçılara",
+          text: "«Havuzu dağıt» penceresinde artık yalnız satışçılar listelenir; yöneticiler rastgele dağıtımdan lead almaz.",
+        },
+      ],
+      en: [
+        {
+          title: "Distribute pool goes to reps only",
+          text: 'The "Distribute pool" window now lists only sales reps; managers no longer receive leads from random distribution.',
+        },
+      ],
+      ar: [
+        {
+          title: "«توزيع المجموعة» للمندوبين فقط",
+          text: "تعرض نافذة «توزيع المجموعة» الآن مندوبي المبيعات فقط؛ لم يعد المديرون يتلقون عملاء من التوزيع العشوائي.",
+        },
+      ],
+      ru: [
+        {
+          title: "«Распределить пул» только менеджерам",
+          text: "В окне «Распределить пул» теперь только менеджеры; руководители больше не получают лиды при случайном распределении.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-17",
     date: "2026-12-17",
     items: {
@@ -41,11 +72,19 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
           title: "Kaybedilen lead'ler Bugün'de görünmez",
           text: "Kaybedildi sütunundaki lead'lerin açık işleri artık Bugün sayfasında ve menüdeki sayıda görünmez; işi lead'in sayfasında bulursunuz.",
         },
+        {
+          title: "Sorumlu listesinde yöneticiler ayrı",
+          text: "Sorumlu listelerinde önce satışçılar, altta ayrı bir «Yöneticiler» grubunda yöneticiler görünür.",
+        },
       ],
       en: [
         {
           title: "Lost leads leave Today",
           text: "Open tasks of leads in Lost no longer appear on Today or in the menu count; find them on the lead's page.",
+        },
+        {
+          title: "Managers listed separately under Owner",
+          text: 'Owner lists now show sales reps first and managers below in a separate "Managers" group.',
         },
       ],
       ar: [
@@ -53,11 +92,19 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
           title: "عملاء «تمت الخسارة» خارج «اليوم»",
           text: "لم تعد المهام المفتوحة للعملاء المحتملين في عمود «تمت الخسارة» تظهر في صفحة «اليوم» ولا في عدّاد القائمة؛ تجدها في صفحة العميل المحتمل.",
         },
+        {
+          title: "المديرون في مجموعة منفصلة",
+          text: "تعرض قوائم «المسؤول» مندوبي المبيعات أولًا، ثم المديرين في مجموعة منفصلة باسم «المديرون».",
+        },
       ],
       ru: [
         {
           title: "Проигранные лиды скрыты из «Сегодня»",
           text: "Открытые задачи лидов из колонки «Проиграно» больше не показываются на странице «Сегодня» и в счётчике меню; ищите их на странице лида.",
+        },
+        {
+          title: "Руководители в отдельной группе",
+          text: "В списках «Ответственный» сначала идут менеджеры, а руководители ниже, в отдельной группе «Руководители».",
         },
       ],
     },

@@ -8,6 +8,7 @@ import { downloadCsv, toCsv } from "../list/csv";
 import { PeriodFields, usePeriod } from "./period";
 import { useReportParams } from "./reportParams";
 import { FilterRow, ReportGate, useReportData } from "./reportData";
+import { OwnerOptions } from "../ownerGroups";
 
 const RULES: readonly LostCheckRuleDto[] = [
   "no_contact",
@@ -46,11 +47,7 @@ export function LostCheckReport() {
         <span className="field-l">{t("reports.lostCheck.owner")}</span>
         <select value={owner} onChange={(e) => patch({ owner: e.target.value })}>
           <option value="">{t("common.all")}</option>
-          {team.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.name}
-            </option>
-          ))}
+          <OwnerOptions team={team} />
         </select>
       </label>
     </FilterRow>

@@ -4,13 +4,15 @@ import { useLang } from "../../i18n";
 import type { PoolDistributeResultDto } from "../../modules/sales-pipeline/api/dto";
 import { useCrm } from "../../state/CrmContext";
 import { useErrorText, useTeamNames } from "../hooks";
+import { groupOwners } from "../ownerGroups";
 import { useVacations } from "../vacation";
 import { adminApi } from "./adminApi";
 
 /**
  * "Havuzu dağıt" (2026-12-10, yalnız yönetici): ortak havuzdaki bütün açık lead'ler seçilen satışçılara rastgele ve
  * eşit dağıtılır (kişiler arasındaki fark en çok 1). Pencere açılınca havuzdaki açık lead sayısı okunur; kişi
- * seçtikçe kişi başı sayı canlı gösterilir. Tatildekiler etiketlidir ve "Tümünü seç" onları almaz.
+ * seçtikçe kişi başı sayı canlı gösterilir. Tatildekiler etiketlidir ve "Tümünü seç" onları almaz. Yöneticiler
+ * listede yoktur (2026-12-17); sunucu da onları reddeder.
  */
 export function PoolDistributeDialog({
   onClose,
@@ -22,7 +24,9 @@ export function PoolDistributeDialog({
   const { t } = useLang();
   const { toast } = useCrm();
   const errText = useErrorText();
-  const { team } = useTeamNames();
+  const { team: everyone } = useTeamNames();
+  // Yöneticiler rastgele dağıtımdan lead almaz (2026-12-17): pencerede yalnız satışçılar görünür.
+  const team = useMemo(() => groupOwners(everyone).reps, [everyone]);
   const { away } = useVacations();
   const [total, setTotal] = useState<number | null>(null);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());

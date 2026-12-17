@@ -546,6 +546,7 @@ export const AR_ADMIN: Record<keyof typeof ADMIN_DICT, string> = {
   "err.person.merge_invalid": "لا يمكن دمج هذين السجلين (الشخص نفسه أو مدموج من قبل).",
   "err.pool.users_required": "اختر شخصًا واحدًا على الأقل للتوزيع عليه.",
   "err.pool.user_not_sales": "يمكن التوزيع على مستخدمي المبيعات النشطين فقط.",
+  "err.pool.user_is_manager": "لا يمكن اختيار المديرين في التوزيع العشوائي.",
   "logs.a.pool.distributed": "وزّع {user} المجموعة المشتركة: {n} عملاء محتملين على {k} أشخاص.",
   "pool.dist.open": "توزيع المجموعة",
   "pool.dist.title": "توزيع المجموعة المشتركة",

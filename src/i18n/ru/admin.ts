@@ -567,6 +567,7 @@ export const RU_ADMIN: Record<keyof typeof ADMIN_DICT, string> = {
   "err.person.merge_invalid": "Эти две записи нельзя объединить (это один и тот же контакт, или он уже объединён).",
   "err.pool.users_required": "Выберите хотя бы одного человека для распределения.",
   "err.pool.user_not_sales": "Распределять лиды можно только активным менеджерам.",
+  "err.pool.user_is_manager": "Руководителей нельзя выбрать для случайного распределения.",
   "logs.a.pool.distributed": `Пользователь {user} распределил общий пул: ${LEADS}, получателей: {k}.`,
   "pool.dist.open": "Распределить пул",
   "pool.dist.title": "Распределить общий пул",

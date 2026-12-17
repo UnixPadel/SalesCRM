@@ -292,6 +292,11 @@ function teamDirectory() {
       const r = await rows();
       return r ? r.filter((u) => u.active && u.role !== "viewer").map((u) => u.id) : null;
     },
+    /** Yöneticiler hariç aktif satış temsilcileri: rastgele havuz dağıtımı yalnız bunlara gider (2026-12-17). */
+    async activeRepUserIds() {
+      const r = await rows();
+      return r ? r.filter((u) => u.active && u.role === "rep").map((u) => u.id) : null;
+    },
     async inactiveUserIds() {
       const r = await rows();
       return r ? new Set(r.filter((u) => !u.active).map((u) => u.id)) : null;

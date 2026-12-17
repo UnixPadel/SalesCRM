@@ -4,6 +4,19 @@ import { useLang } from "../../i18n";
 export interface PickOption {
   value: string;
   label: string;
+  /** Art arda gelen aynı gruplu seçenekler bir `<optgroup>` içinde çizilir (ör. Satışçılar / Yöneticiler). */
+  group?: string;
+}
+
+/** Seçenekleri art arda gelen grup adına göre böler; grupsuz seçenekler tek başına kalır. */
+function runs(options: PickOption[]): { group?: string; items: PickOption[] }[] {
+  const out: { group?: string; items: PickOption[] }[] = [];
+  for (const o of options) {
+    const last = out[out.length - 1];
+    if (last && o.group !== undefined && last.group === o.group) last.items.push(o);
+    else out.push({ group: o.group, items: [o] });
+  }
+  return out;
 }
 
 /**
@@ -103,11 +116,20 @@ export function PickCell({
             void Promise.resolve(onPick(next)).finally(() => setBusy(false));
           }}
         >
-          {options().map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
+          {runs(options()).map((r) => {
+            const items = r.items.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ));
+            return r.group === undefined ? (
+              items
+            ) : (
+              <optgroup key={`g:${r.group}`} label={r.group}>
+                {items}
+              </optgroup>
+            );
+          })}
         </select>
       )}
     </>

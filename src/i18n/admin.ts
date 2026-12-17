@@ -921,6 +921,10 @@ export const ADMIN_DICT = {
     "Yalnız aktif satış kullanıcılarına dağıtılabilir.",
     "Leads can only go to active sales users.",
   ],
+  "err.pool.user_is_manager": [
+    "Rastgele dağıtımda yöneticiler seçilemez.",
+    "Managers cannot be picked for random distribution.",
+  ],
   "err.person.merge_invalid": [
     "Bu iki kayıt birleştirilemez (aynı kişi ya da zaten birleştirilmiş).",
     "These two records cannot be merged (same person, or already merged).",

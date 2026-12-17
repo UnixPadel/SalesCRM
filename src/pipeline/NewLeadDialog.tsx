@@ -22,6 +22,7 @@ import { ProductPrefsForm } from "./contact/LeadSections";
 import { evidenceRule, statusStage } from "./contact/dialogState";
 import { StageContactFields } from "./StageDialogs";
 import { useErrorText, useReference, useTeamNames } from "./hooks";
+import { OwnerOptions } from "./ownerGroups";
 
 /** Sunucunun mükerrer lead cevabı: açık lead (ret) ya da yalnız kapanmış lead (onayla açılır). */
 type Duplicate = { closed: boolean; d: LeadDuplicateDetailsDto };
@@ -326,11 +327,7 @@ export function NewLeadDialog({ onClose }: { onClose: () => void }) {
             <select value={f.assignedUserId} onChange={set("assignedUserId")}>
               <option value="auto">{t("new.assignAuto")}</option>
               <option value="">{t("common.pool")}</option>
-              {team.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
+              <OwnerOptions team={team} />
             </select>
           </Field>
         )}

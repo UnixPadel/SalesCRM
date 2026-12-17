@@ -14,6 +14,7 @@ import { useReportParams } from "./reportParams";
 import { NAME_SORT, NumLink, SortTh, useOwnerSort } from "./tableTools";
 import { FilterRow, ReportGate, useReportData } from "./reportData";
 import { drillDownHref, type CellSelector, type Metric, type ReportFilters } from "./drillDown";
+import { OwnerOptions } from "../ownerGroups";
 
 const SCOPE_KEY = "unixcrm.v2.reportScope";
 const rememberedScope = () => {
@@ -162,11 +163,7 @@ export function SummaryReport() {
           <select value={owner} onChange={(e) => patch({ owner: e.target.value })}>
             <option value="">{t("board.filter.allOwners")}</option>
             <option value="pool">{t("common.pool")}</option>
-            {team.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
+            <OwnerOptions team={team} />
           </select>
         </label>
       )}
