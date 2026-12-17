@@ -6,10 +6,12 @@ import {
   calendarDay,
   isRotting,
   NO_CONTACT_FIELDS,
+  showsOnToday,
   summarizeActivities,
   validateActivity,
   type Activity,
 } from "./activity";
+import { STAGE_CODES } from "./stage";
 
 const act = (over: Partial<Activity>): Activity => ({
   id: "a",
@@ -51,6 +53,10 @@ describe("takvim ve saat dilimi", () => {
     expect(bucketOf(new Date("2026-03-02T05:00:00Z"), now)).toBe("today");
     expect(bucketOf(new Date("2026-03-02T19:00:00Z"), now)).toBe("today");
     expect(bucketOf(new Date("2026-03-02T21:30:00Z"), now)).toBe("upcoming"); // yerel 3 Mart 00:30
+  });
+
+  it("showsOnToday: yalnız Kaybedildi'deki lead'in işi Bugün'de listelenmez", () => {
+    expect(STAGE_CODES.filter((s) => !showsOnToday(s))).toEqual(["LOST"]);
   });
 });
 

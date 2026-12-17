@@ -33,6 +33,36 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-17",
+    date: "2026-12-17",
+    items: {
+      tr: [
+        {
+          title: "Kaybedilen lead'ler Bugün'de görünmez",
+          text: "Kaybedildi sütunundaki lead'lerin açık işleri artık Bugün sayfasında ve menüdeki sayıda görünmez; işi lead'in sayfasında bulursunuz.",
+        },
+      ],
+      en: [
+        {
+          title: "Lost leads leave Today",
+          text: "Open tasks of leads in Lost no longer appear on Today or in the menu count; find them on the lead's page.",
+        },
+      ],
+      ar: [
+        {
+          title: "عملاء «تمت الخسارة» خارج «اليوم»",
+          text: "لم تعد المهام المفتوحة للعملاء المحتملين في عمود «تمت الخسارة» تظهر في صفحة «اليوم» ولا في عدّاد القائمة؛ تجدها في صفحة العميل المحتمل.",
+        },
+      ],
+      ru: [
+        {
+          title: "Проигранные лиды скрыты из «Сегодня»",
+          text: "Открытые задачи лидов из колонки «Проиграно» больше не показываются на странице «Сегодня» и в счётчике меню; ищите их на странице лида.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-16-2",
     date: "2026-12-16",
     items: {

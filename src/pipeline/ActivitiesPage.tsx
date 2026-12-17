@@ -15,8 +15,9 @@ import { setHashParams } from "../router";
 const GROUPS = ["overdue", "today", "upcoming"] as const satisfies readonly (keyof TodayDto)[];
 
 /**
- * "Bugün" (Faz 6a, 7g): iki sekme. Yapılacaklar: görünür lead'lerin açık işleri üç kümede; "Tamamla…" Temas kaydet
- * diyaloğunu tamamlama modunda açar; hiç ulaşılmamış sıcak lead varsa şerit. Temas geçmişi: Excel TEMAS GEÇMİŞİ.
+ * "Bugün" (Faz 6a, 7g): iki sekme. Yapılacaklar: görünür lead'lerin açık işleri üç kümede (Kaybedildi'deki lead'in
+ * işi sunucudan gelmez, 2026-12-17); "Tamamla…" Temas kaydet diyaloğunu tamamlama modunda açar; hiç ulaşılmamış sıcak
+ * lead varsa şerit. Temas geçmişi: Excel TEMAS GEÇMİŞİ.
  */
 export function ActivitiesPage({ params }: { params: URLSearchParams }) {
   const tab = params.get("tab") === "history" ? "history" : "todo";

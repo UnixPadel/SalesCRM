@@ -5,6 +5,7 @@ import {
   bucketOf,
   isHotLead,
   contactRecordMissing,
+  showsOnToday,
   summarizeContacts,
   validateActivity,
   validateContact,
@@ -349,13 +350,14 @@ export class ActivityQueries {
 
   /**
    * "Bugün" sayfası: görünür lead'lerin açık aktiviteleri gecikmiş / bugün / yaklaşan kümelerinde, vade sırasıyla.
-   * Görünürlük lead listesinin kuralıdır (kendi + havuz; admin hepsi).
+   * Görünürlük lead listesinin kuralıdır (kendi + havuz; admin hepsi). Kaybedildi'deki lead'in işi listelenmez
+   * (`showsOnToday`).
    */
   async today(actor: Actor): Promise<TodayResult> {
     return this.deps.uow.run(async (repos) => {
       const visibleTo = actor.isAdmin ? undefined : { userId: actor.userId };
       const leads = await repos.leads.list({ visibleTo, includeTest: true });
-      const byId = new Map(leads.map((l) => [l.id, l]));
+      const byId = new Map(leads.filter((l) => showsOnToday(l.currentStage)).map((l) => [l.id, l]));
       const open = await repos.activities.listOpenByLeads([...byId.keys()]);
       const now = this.deps.clock.now();
       const tz = this.deps.timeZone ?? DEFAULT_TIME_ZONE;

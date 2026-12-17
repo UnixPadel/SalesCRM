@@ -760,6 +760,39 @@ describe("Aktiviteler (Faz 6a)", () => {
     const all = await sp.activities.today(ADMIN);
     expect(all.overdue).toHaveLength(2);
   });
+
+  it("Bugün: Kaybedildi'deki lead'in işi listelenmez, sonradan planlanan da; lead geri açılınca döner; Kazanıldı kalır", async () => {
+    const lost = unwrap(await manual()).lead;
+    const won = unwrap(await manual({ email: "won@example.com", phone: null })).lead;
+    const before = unwrap(await addCall(lost.id, "2026-02-28T15:00:00Z"));
+    const kept = unwrap(await addCall(won.id, "2026-02-28T15:00:00Z"));
+    unwrap(
+      await sp.changeLeadStage.execute({ leadId: lost.id, target: "LOST", actor: REP, lostReasonCode: "competitor" }),
+    );
+    unwrap(
+      await sp.changeLeadStage.execute({
+        leadId: won.id,
+        target: "WON",
+        actor: REP,
+        value: { amount: 85000, currency: "EUR" },
+      }),
+    );
+    h.clock.advance(5 * MINUTE);
+    const after = unwrap(await addCall(lost.id, "2026-03-05T08:00:00Z"));
+
+    for (const actor of [REP, ADMIN]) {
+      const list = await sp.activities.today(actor);
+      expect(list.overdue.map((x) => x.activity.id)).toEqual([kept.id]);
+      expect(list.today).toEqual([]);
+      expect(list.upcoming).toEqual([]);
+    }
+
+    // Veri değişmedi: yönetici lead'i geri açınca işler yeniden görünür.
+    unwrap(await sp.changeLeadStage.execute({ leadId: lost.id, target: "NEW", actor: ADMIN }));
+    const reopened = await sp.activities.today(REP);
+    expect(reopened.overdue.map((x) => x.activity.id).sort()).toEqual([before.id, kept.id].sort());
+    expect(reopened.upcoming.map((x) => x.activity.id)).toEqual([after.id]);
+  });
 });
 
 describe("Fırsat alanları ve pano (Faz 6b)", () => {

@@ -188,6 +188,13 @@ export function bucketOf(dueAt: Date, now: Date, timeZone: string = DEFAULT_TIME
   return due < today ? "overdue" : due === today ? "today" : "upcoming";
 }
 
+/**
+ * "Bugün" sayfası ve menü rozeti (2026-12-17): Kaybedildi'deki lead'in hiçbir açık işi listelenmez, kaybedildikten
+ * sonra planlanan da. İş silinmez; lead açık aşamaya dönerse yeniden görünür. Listedeki "Sonraki adım" ve bildirimler
+ * ayrı kuraldır (`activeTasks`): onlar Kaybedildi'den sonra planlanan işi gösterir.
+ */
+export const showsOnToday = (stage: StageCode): boolean => stage !== "LOST";
+
 export interface NextActivity {
   id: string;
   type: ActivityType;
