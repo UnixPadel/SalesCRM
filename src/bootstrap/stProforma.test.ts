@@ -42,7 +42,7 @@ class MemoryOrders implements StOrderStore {
       id,
       no: `${kind === "order" ? "S" : "T"}TEST${id}`,
       kind,
-      approvedAt: "2026-12-08T10:00:00Z",
+      waitingSince: "2026-12-08T10:00:00Z",
       musteriId,
       ownerUserId,
       state: "Bekliyor",
@@ -56,7 +56,7 @@ class MemoryOrders implements StOrderStore {
     );
   listWaitingProforma = async (musteriId: number, owner: number | null) => {
     if (this.failing) throw new Error("Unknown column 'ProformaGonderim'");
-    return this.waiting(musteriId, owner).map(({ id, no, kind, approvedAt }) => ({ id, no, kind, approvedAt }));
+    return this.waiting(musteriId, owner).map(({ id, no, kind, waitingSince }) => ({ id, no, kind, waitingSince }));
   };
   markProformaSent = async (m: StProformaMark) => {
     if (this.failing) throw new Error("connection lost");
@@ -193,7 +193,7 @@ describe("GET /leads/:id/st-proforma-orders", () => {
     store.add(12, 999, 32); // başka müşteri
     const rep = await orders("rep32", id);
     expect(rep.status).toBe(200);
-    expect(rep.body.orders).toEqual([{ id: 10, no: "STEST10", kind: "order", approvedAt: "2026-12-08T10:00:00Z" }]);
+    expect(rep.body.orders).toEqual([{ id: 10, no: "STEST10", kind: "order", waitingSince: "2026-12-08T10:00:00Z" }]);
     expect((await orders("admin", id)).body.orders.map((o) => o.id)).toEqual([10, 11]);
   });
 

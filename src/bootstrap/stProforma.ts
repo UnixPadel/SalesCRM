@@ -1,13 +1,14 @@
 /**
- * UnixPadelST proforma işareti (2026-12-10). Öteki programda (UnixPadelST, MySQL) satışçı, Sipariş Kontrolü onayından
- * sonra proformayı müşteriye gönderir ve siparişi "Proforma gönderildi" olarak işaretler; sipariş ancak o zaman
- * muhasebeye geçer. Lead "Sıcak lead"e taşınırken aynı işaret buradan da verilebilir:
+ * UnixPadelST proforma işareti (2026-12-10). Öteki programda (UnixPadelST, MySQL) satışçı proformayı müşteriye
+ * gönderir ve siparişi "Proforma gönderildi" olarak işaretler; müşteri onaylayınca sipariş muhasebeye geçer.
+ * 2026-12-18'den beri proforma kayıttan hemen açıktır (Genel Müdür'ün Sipariş Kontrolü onayı beklenmez).
+ * Lead "Sıcak lead"e taşınırken aynı işaret buradan da verilebilir:
  *
  *  - Lead'in ST müşterisi `st_customer_links` bağından, yoksa ST'den gelmiş lead'in kimliğinden
  *    (`mysql:musteri:<MusteriID>`) bulunur. Bağ yoksa soru sorulmaz (boş liste).
  *  - Yalnız lead'in sorumlusu ve yönetici görür ve işaretler; görüntüleyici hiçbirini. Satışçı yalnız ST'de kendi
  *    açtığı siparişi işaretler (ST'deki kural), yönetici müşterinin bütün bekleyen siparişlerini.
- *  - İşaret tek transaction'dır: koşullu UPDATE (`Kontrol='Onay' AND ProformaGonderim='Bekliyor'`) ve `SiparisOlay`
+ *  - İşaret tek transaction'dır: koşullu UPDATE (`ProformaGonderim='Bekliyor'`, reddedilmemiş) ve `SiparisOlay`
  *    satırı (`Kaynak='SalesCRM'`). Bu arada ST'de işaretlenmiş, reddedilmiş ya da silinmiş sipariş değişmez.
  *  - Aşama değişikliği geri alınsa da ST'deki işaret kalır (ST'de muhasebe onayına kadar oradan geri alınır).
  *  - ST henüz bu sürüme geçmediyse (kolon yok) liste boş döner; pencere eskisi gibi açılır.
@@ -85,7 +86,8 @@ export const stIso = (v: unknown): string | null => {
   return m ? `${m[1]}T${m[2]}Z` : null;
 };
 
-const WAITING_WHERE = `Silindi = 0 AND Kontrol = 'Onay' AND ProformaGonderim = 'Bekliyor'
+/** ST OrderWorkflow.ProformaGonderimi ile aynı: reddedilen (eski akış) kayıt revize edilene kadar beklemez. */
+const WAITING_WHERE = `Silindi = 0 AND Kontrol <> 'Reddet' AND ProformaGonderim = 'Bekliyor'
        AND SiparisMiTeklifMi IN ('Teklif', 'Siparis')`;
 
 /**
@@ -120,10 +122,12 @@ export function createMysqlStOrderStore(url: string): StOrderStore {
       const [rows] = await (
         await conn()
       ).query(
-        `SELECT SiparisAlID, SiparisNo, TeklifNo, SiparisMiTeklifMi, KontrolOnayTarihi
+        // Bekleme başlangıcı: kayıt / revize (ProformaBeklemeTarihi), eski akışta Genel Müdür onayı.
+        `SELECT SiparisAlID, SiparisNo, TeklifNo, SiparisMiTeklifMi,
+                COALESCE(ProformaBeklemeTarihi, KontrolOnayTarihi) AS BeklemeTarihi
            FROM SiparisAlTablo
           WHERE ${CUSTOMER_MATCH} AND ${WAITING_WHERE} AND (? IS NULL OR KullaniciID = ?)
-          ORDER BY KontrolOnayTarihi, SiparisAlID
+          ORDER BY BeklemeTarihi, SiparisAlID
           LIMIT ${ST_PROFORMA_MAX}`,
         [musteriId, musteriId, ownerUserId, ownerUserId],
       );
@@ -133,7 +137,7 @@ export function createMysqlStOrderStore(url: string): StOrderStore {
           id: Number(r["SiparisAlID"]),
           no: String((quote ? r["TeklifNo"] : r["SiparisNo"]) || r["SiparisNo"] || r["TeklifNo"] || ""),
           kind: quote ? ("quote" as const) : ("order" as const),
-          approvedAt: stIso(r["KontrolOnayTarihi"]),
+          waitingSince: stIso(r["BeklemeTarihi"]),
         };
       });
     },

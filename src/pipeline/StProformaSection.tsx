@@ -3,7 +3,7 @@ import { useLang } from "../i18n";
 import type { StProformaOrderDto } from "../modules/sales-pipeline/api/dto.stProforma";
 
 /**
- * Sıcak lead penceresinin UnixPadelST bölümü (2026-12-10): bu müşterinin öteki programda onaylanmış ve "Proforma
+ * Sıcak lead penceresinin UnixPadelST bölümü (2026-12-10): bu müşterinin öteki programda "Proforma
  * gönderildi" işaretini bekleyen siparişleri. Seçilenler aşama değişince orada işaretlenir. Bekleyen yoksa bölüm
  * hiç çizilmez; pencere eskisi gibidir.
  */
@@ -34,8 +34,8 @@ export function StProformaSection({
           />
           <span>
             {t(o.kind === "quote" ? "dialog.proposal.st.quote" : "dialog.proposal.st.order", { no: o.no })}
-            {o.approvedAt && (
-              <span className="muted"> · {t("dialog.proposal.st.approved", { date: fmtDate(o.approvedAt) })}</span>
+            {o.waitingSince && (
+              <span className="muted"> · {t("dialog.proposal.st.since", { date: fmtDate(o.waitingSince) })}</span>
             )}
           </span>
         </label>

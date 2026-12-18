@@ -296,7 +296,7 @@ export const AR_CORE = {
     "لهذا العميل طلب معتمد بانتظار علامة الفاتورة المبدئية. إذا أرسلت الفاتورة المبدئية فحدّده؛ ينتقل الطلب إلى المحاسبة.",
   "dialog.proposal.st.order": "طلب {no}",
   "dialog.proposal.st.quote": "عرض {no}",
-  "dialog.proposal.st.approved": "الاعتماد: {date}",
+  "dialog.proposal.st.since": "في الانتظار منذ {date}",
   "stProforma.marked":
     "حُدِّد في UnixPadelST على أنه «تم إرسال الفاتورة المبدئية»: {nos}. التراجع عن المرحلة لا يزيل العلامة.",
   "stProforma.failed": "تعذّر التحديد في UnixPadelST: {nos}. حدّد الطلب من UnixPadelST.",

@@ -434,7 +434,7 @@ export const DICT = {
   ],
   "dialog.proposal.st.order": ["Sipariş {no}", "Order {no}"],
   "dialog.proposal.st.quote": ["Teklif {no}", "Quote {no}"],
-  "dialog.proposal.st.approved": ["onay: {date}", "approved {date}"],
+  "dialog.proposal.st.since": ["bekliyor: {date}", "waiting since {date}"],
   "stProforma.marked": [
     'UnixPadelST\'de "Proforma gönderildi" olarak işaretlendi: {nos}. Aşamayı geri alırsanız işaret kalır.',
     'Marked as "Proforma sent" in UnixPadelST: {nos}. Undoing the stage does not remove the mark.',

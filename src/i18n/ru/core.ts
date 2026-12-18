@@ -304,7 +304,7 @@ export const RU_CORE = {
     "У этого клиента есть утверждённый заказ, ожидающий отметки о проформе. Если вы отправили проформу, отметьте её; заказ перейдёт в бухгалтерию.",
   "dialog.proposal.st.order": "Заказ {no}",
   "dialog.proposal.st.quote": "КП {no}",
-  "dialog.proposal.st.approved": "утверждено: {date}",
+  "dialog.proposal.st.since": "ожидает с {date}",
   "stProforma.marked":
     "В UnixPadelST отмечено «Проформа отправлена»: {nos}. Если отменить смену этапа, отметка останется.",
   "stProforma.failed": "Не удалось поставить отметку в UnixPadelST: {nos}. Отметьте заказ в UnixPadelST.",

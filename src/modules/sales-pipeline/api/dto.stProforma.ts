@@ -1,6 +1,6 @@
 /**
  * UnixPadelST proforma işareti (2026-12-10): lead "Sıcak lead"e taşınırken, öteki programda bu müşterinin
- * onaylanmış ve "Proforma gönderildi" işaretini bekleyen siparişleri sorulur. Tutar dönmez.
+ * "Proforma gönderildi" işaretini bekleyen siparişleri sorulur. Tutar dönmez.
  */
 
 /** UnixPadelST'de işaret bekleyen sipariş ya da teklif. */
@@ -10,8 +10,8 @@ export interface StProformaOrderDto {
   /** Sipariş no; teklifse teklif no. */
   no: string;
   kind: "order" | "quote";
-  /** Sipariş Kontrolü onay zamanı (ISO 8601, UTC); bilinmiyorsa null. */
-  approvedAt: string | null;
+  /** Proforma adımının başladığı an: kayıt / revize, eski akışta Sipariş Kontrolü onayı (ISO 8601, UTC); bilinmiyorsa null. */
+  waitingSince: string | null;
 }
 
 /** GET /leads/:id/st-proforma-orders — bağ yoksa, yetki yoksa ya da öteki program hazır değilse boş liste. */
