@@ -157,7 +157,10 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
     const j = stages.findIndex((x) => x.code === to);
     return from !== to && i >= 0 && j >= 0 && (stages[i]!.isTerminal || j < i);
   };
-  const droppable = (from: StageCodeDto, to: StageCodeDto) => allowed(from, to) || (isAdmin && backward(from, to));
+  // Satışçı Kaybedildi'deki kartı tutup bırakabilir, ama taşıma olmaz: "teknik ekibe bildirin" uyarısı çıkar (2026-12-21).
+  const lostLocked = (from: StageCodeDto) => !isAdmin && !isViewer && from === "LOST";
+  const droppable = (from: StageCodeDto, to: StageCodeDto) =>
+    allowed(from, to) || ((isAdmin || lostLocked(from)) && backward(from, to));
 
   const drop = (target: StageCodeDto) => {
     const lead = dragging;
@@ -173,7 +176,13 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
         rollback(lead, target);
         return;
       }
-      toast(t("stage.backwardBlocked", { n: ref.undoWindowMinutes }), { bad: true });
+      const stage = ref.stages.find((x) => x.code === lead.currentStage);
+      toast(
+        lostLocked(lead.currentStage) && stage
+          ? t("stage.lostLocked", { stage: refName(lang, "stage", stage) })
+          : t("stage.backwardBlocked", { n: ref.undoWindowMinutes }),
+        { bad: true },
+      );
       return;
     }
     // Faz 7g (§5.1): lead NEW → CONTACTED bırakılınca "İletişim kaydet" açılır (aşama satırı önerili). Her kullanıcı ve
@@ -211,7 +220,7 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
         (dragging?.id === l.id ? " dragging" : "") +
         (s.code === "QUALIFIED" && isBuyerReady(l) ? " kb-card-ready" : "")
       }
-      draggable={!isViewer && (!s.isTerminal || isAdmin)}
+      draggable={!isViewer && (!s.isTerminal || isAdmin || lostLocked(s.code))}
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = "move";
         e.dataTransfer.setData("text/plain", l.id);
@@ -323,7 +332,7 @@ export function KanbanPage({ params }: { params: URLSearchParams }) {
             <Icon name="warn" size={13} /> {openWarnings(l.warnings).length}
           </span>
         )}
-        {!isViewer && (!s.isTerminal || isAdmin) && (
+        {!isViewer && (!s.isTerminal || isAdmin || lostLocked(s.code)) && (
           <label
             className="kb-move"
             title={t("board.moveTo")}

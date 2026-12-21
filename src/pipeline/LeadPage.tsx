@@ -274,7 +274,11 @@ export function LeadPage({ id, onName }: { id: string; onName: (name: string | n
               </details>
             </>
           ) : allowedTransitions.length === 0 ? (
-            <p className="muted">{t("stage.terminalHint")}</p>
+            <p className="muted">
+              {lead.currentStage === "LOST" && !isAdmin
+                ? t("stage.lostLocked", { stage: stageName("LOST") })
+                : t("stage.terminalHint")}
+            </p>
           ) : null}
           {/* İşlem günlüğünü görebilen kişi bu lead'in bütün geçmişine gider (Yönetim > Loglar, yalnız bu lead). */}
           {user?.seesLogs === true && (

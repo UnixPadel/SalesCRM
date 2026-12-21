@@ -195,6 +195,7 @@ export const RU_CORE = {
   "stage.other": "Другой этап",
   "stage.lost": "Проиграно",
   "stage.terminalHint": "Этот лид закрыт. Если клиент снова проявит интерес, создайте новый лид.",
+  "stage.lostLocked": "Чтобы вернуть лид из колонки «{stage}», сообщите технической команде.",
   "stage.changed": "Этап: {stage}",
   "stage.undo": "Отменить",
   "stage.undoUntil": "Отменить ({t})",
@@ -291,8 +292,7 @@ export const RU_CORE = {
   "dialog.contacted.title": "Контакт установлен",
   "dialog.contacted.confirm": "Отметить «Контакт установлен»",
   "stage.contact.title": "Как связались с клиентом?",
-  "stage.contact.help":
-    "По этому лиду ещё нет записи о контакте. Выберите канал; запись сохранится вместе с этапом.",
+  "stage.contact.help": "По этому лиду ещё нет записи о контакте. Выберите канал; запись сохранится вместе с этапом.",
   "err.stage.contact_required": "Чтобы перейти на этот этап, укажите, как связались с клиентом.",
   "dialog.proposal.title": "Горячий лид",
   "dialog.proposal.lede":

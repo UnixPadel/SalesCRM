@@ -282,6 +282,10 @@ export const DICT = {
     "Bu lead kapandı. Yeniden ilgi gösterirse yeni bir lead oluşturun.",
     "This lead is closed. If they show interest again, create a new lead.",
   ],
+  "stage.lostLocked": [
+    "'{stage}' sütunundaki lead'i geri almak için teknik ekibe bildirin.",
+    "To bring a lead back from '{stage}', notify the technical team.",
+  ],
   "stage.changed": ["Aşama: {stage}", "Stage: {stage}"],
   "stage.undo": ["Geri al", "Undo"],
   "stage.undoUntil": ["Geri al ({t})", "Undo ({t})"],

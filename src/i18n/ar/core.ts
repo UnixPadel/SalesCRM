@@ -190,6 +190,7 @@ export const AR_CORE = {
   "stage.other": "مرحلة أخرى",
   "stage.lost": "تمت الخسارة",
   "stage.terminalHint": "هذا العميل المحتمل مغلق. إذا أبدى اهتمامًا من جديد فأنشئ عميلًا محتملًا جديدًا.",
+  "stage.lostLocked": "لإعادة عميل محتمل من «{stage}» أبلغ الفريق التقني.",
   "stage.changed": "المرحلة: {stage}",
   "stage.undo": "تراجع",
   "stage.undoUntil": "تراجع ({t})",

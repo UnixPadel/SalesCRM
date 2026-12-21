@@ -45,6 +45,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
           title: "Aşamayı siz seçersiniz",
           text: "«İletişim kaydet» penceresinde sonuç sütunu yalnız önerir; lead'i ilerideki her sütuna siz taşıyabilirsiniz.",
         },
+        {
+          title: "Kaybedilen lead'i geri almak",
+          text: "«Kaybedildi» sütunundaki lead'i taşımayı denediğinizde uyarı çıkar; geri almak için teknik ekibe bildirin.",
+        },
       ],
       en: [
         {
@@ -54,6 +58,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         {
           title: "You choose the stage",
           text: 'In the "Log contact" window the outcome only suggests a column; you can move the lead to any later column.',
+        },
+        {
+          title: "Bringing back a lost lead",
+          text: 'Trying to move a lead out of "Lost" now shows a warning; to bring it back, notify the technical team.',
         },
       ],
       ar: [
@@ -65,6 +73,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
           title: "أنت تختار المرحلة",
           text: "في نافذة «تسجيل تواصل» تقترح النتيجة العمود فقط؛ ويمكنك نقل العميل المحتمل إلى أي عمود لاحق.",
         },
+        {
+          title: "إعادة عميل محتمل خاسر",
+          text: "عند محاولة نقل عميل محتمل من عمود «تمت الخسارة» يظهر تنبيه؛ ولإعادته أبلغ الفريق التقني.",
+        },
       ],
       ru: [
         {
@@ -74,6 +86,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         {
           title: "Этап выбираете вы",
           text: "В окне «Записать контакт» результат только предлагает колонку; вы можете перевести лид в любую следующую колонку.",
+        },
+        {
+          title: "Как вернуть проигранный лид",
+          text: "При попытке перенести лид из колонки «Проиграно» появится предупреждение; чтобы вернуть его, сообщите технической команде.",
         },
       ],
     },
