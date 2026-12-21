@@ -61,6 +61,7 @@ const form = (customerStatus: string | null = null): ContactFormDto => ({
   defaults: { call: outcomes, whatsapp: outcomes },
   canSetStatus: true,
   assignsOnSave: false,
+  stageOptions: ["CONTACTED", "QUALIFIED", "PROPOSAL", "WON", "LOST"],
   now: "2026-11-10T10:00:00Z",
   timeZone: "Europe/Istanbul",
 });

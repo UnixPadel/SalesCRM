@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { MINUTE, unwrap } from "../../shared/kernel";
 import { NO_CONTACT_FIELDS } from "../domain";
+import { contactStageTargets } from "./contacts";
 import { testDeps, type TestHarness } from "./fakes";
 import { createSalesPipeline, type SalesPipeline } from "./index";
 
@@ -228,14 +229,15 @@ describe("LogContact", () => {
 
   it("izinsiz aşama hedefi reddedilir; aşama hatası olursa hiçbir şey yazılmaz", async () => {
     const lead = await newLead();
+    // Teklif gönderildi tabandır: daha gerideki açık aşama seçilemez.
     expect(
       errCode(
         await sp.logContact.execute({
           leadId: lead.id,
           actor: REP,
           type: "call",
-          outcome: "awaiting_reply",
-          stage: { target: "WON", value: { amount: 1, currency: "EUR" } },
+          outcome: "proposal_sent",
+          stage: { target: "QUALIFIED" },
         }),
       ),
     ).toBe("contact.stage_not_allowed");
@@ -253,6 +255,59 @@ describe("LogContact", () => {
     ).toBe("stage.value_required");
     expect(h.uow.state.contactLogs).toHaveLength(0);
     expect(h.uow.state.leads[0]?.currentStage).toBe("NEW");
+  });
+
+  it("Aşama satırı (2026-12-21): sonuçtan bağımsız her ileri sütun seçilir; iş tamamlanır, geri al hepsini döndürür", async () => {
+    const lead = await newLead();
+    unwrap(await sp.logContact.execute({ leadId: lead.id, actor: REP, type: "call", outcome: "awaiting_reply" }));
+    expect(h.uow.state.leads[0]?.currentStage).toBe("CONTACTED");
+    const plan = unwrap(
+      await sp.addActivity.execute({
+        leadId: lead.id,
+        actor: REP,
+        type: "call",
+        dueAt: new Date("2026-03-04T06:00:00Z"),
+      }),
+    );
+    const base = {
+      leadId: lead.id,
+      actor: REP,
+      activityId: plan.id,
+      type: "call",
+      outcome: "awaiting_reply",
+    } as const;
+    // Kaybedildi'nin kendi kuralları geçerli: neden ve not.
+    expect(errCode(await sp.logContact.execute({ ...base, stage: { target: "LOST" } }))).toBe("stage.reason_required");
+    expect(h.uow.state.activities.find((a) => a.id === plan.id)?.doneAt).toBeNull();
+    const r = unwrap(
+      await sp.logContact.execute({
+        ...base,
+        stage: { target: "LOST", lostReasonCode: "competitor", lostNote: "Ulaşılamadı, rakiple anlaşmış" },
+      }),
+    );
+    expect(h.uow.state.leads[0]?.currentStage).toBe("LOST");
+    expect(h.uow.state.activities.find((a) => a.id === plan.id)?.doneAt).not.toBeNull();
+    unwrap(await sp.undoLogContact.execute({ logId: r.logId, actor: REP }));
+    expect(h.uow.state.leads[0]?.currentStage).toBe("CONTACTED");
+    expect(h.uow.state.activities.find((a) => a.id === plan.id)?.doneAt).toBeNull();
+    // Bulunduğu aşama = "aynı kalsın"; Dönüş bekleniyor ile Kazanıldı da seçilir (tutar zorunlu).
+    unwrap(await sp.logContact.execute({ ...base, activityId: undefined, stage: { target: "CONTACTED" } }));
+    expect(h.uow.state.leads[0]?.currentStage).toBe("CONTACTED");
+    expect(errCode(await sp.logContact.execute({ ...base, stage: { target: "WON" } }))).toBe("stage.value_required");
+    unwrap(
+      await sp.logContact.execute({ ...base, stage: { target: "WON", value: { amount: 1000, currency: "EUR" } } }),
+    );
+    expect(h.uow.state.leads[0]?.currentStage).toBe("WON");
+  });
+
+  it("contactStageTargets: taban ve kilit", () => {
+    expect(contactStageTargets("awaiting_reply", "CONTACTED")).toEqual(["QUALIFIED", "PROPOSAL", "WON", "LOST"]);
+    expect(contactStageTargets("awaiting_reply", "NEW")).toEqual(["CONTACTED", "QUALIFIED", "PROPOSAL", "WON", "LOST"]);
+    expect(contactStageTargets("reply_received", "NEW")).toEqual(["QUALIFIED", "PROPOSAL", "WON", "LOST"]);
+    expect(contactStageTargets("proposal_sent", "CONTACTED")).toEqual(["PROPOSAL", "WON", "LOST"]);
+    expect(contactStageTargets("negative", "PROPOSAL")).toEqual(["LOST"]);
+    expect(contactStageTargets("reply_received", "QUALIFIED", true)).toEqual(["LOST"]);
+    expect(contactStageTargets("agreed", "WON")).toEqual([]);
   });
 
   it("temas yazımı patlarsa aşama telafi edilir", async () => {

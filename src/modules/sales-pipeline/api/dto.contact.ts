@@ -71,6 +71,8 @@ export interface ContactFormDto {
   canSetStatus: boolean;
   /** Havuz lead'i kaydedince satışçıya atanır (diyalog bunu söyler). */
   assignsOnSave: boolean;
+  /** "Aşama" satırının ileri sütunları, pano sırasıyla; kapanmış lead'de boş (2026-12-21). */
+  stageOptions: StageCodeDto[];
   now: string;
   timeZone: string;
 }

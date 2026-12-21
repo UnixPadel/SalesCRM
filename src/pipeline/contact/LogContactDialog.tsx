@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button, Icon, Modal, Skeleton, fmtDate } from "../../components/ui";
 import { localeOf, useLang } from "../../i18n";
-import type { ActivityOutcomeDto, ActivityTypeDto, StageCodeDto } from "../../modules/sales-pipeline/api/dto";
+import type { ActivityOutcomeDto, ActivityTypeDto } from "../../modules/sales-pipeline/api/dto";
 import type { ContactFormDto, LogContactResultDto } from "../../modules/sales-pipeline/api/dto.contact";
 import { useCrm } from "../../state/CrmContext";
 import { ACTIVITY_ICON } from "../activityBits";
@@ -15,18 +15,15 @@ import {
   effectiveTarget,
   evidenceRule,
   initialState,
-  isReplyQuestion,
-  statusDrivenTarget,
   nextBlocked,
   parkedDue,
   pickPlan,
   retarget,
   saveBlockers,
-  setReplied,
   setStatus,
   showsReplied,
   showsStatus,
-  stageLineView,
+  stageChoice,
   toLocalInput,
   type DialogState,
 } from "./dialogState";
@@ -60,7 +57,8 @@ export function LogContactDialog({
 }: {
   open: LogContactOpen;
   onClose: () => void;
-  onSaved: (r: LogContactResultDto) => void;
+  /** `completed`: kayıt planlı bir işi tamamladı ("Tamamla…" ile açıldı ve plan seçili kaldı). */
+  onSaved: (r: LogContactResultDto, completed: boolean) => void;
 }) {
   const { t, lang } = useLang();
   const { toast, isAdmin } = useCrm();
@@ -80,6 +78,9 @@ export function LogContactDialog({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const helpId = useId();
+  const stageHelpId = useId();
+  // "Tamamla…" ile açıldı: başlık, düğme ve bildirim işi tamamlamayı söyler (2026-12-21).
+  const completeMode = typeof open.activityId === "string";
   const rules = ref?.contactRules;
   const nowMs = useNow(15_000);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -139,7 +140,7 @@ export function LogContactDialog({
         return re ? retarget(next, form, rules) : next;
       });
     const planned = form.openActivities.find((a) => a.id === s.activityId);
-    const line = stageLineView(s, form, rules);
+    const choice = stageChoice(s, form, rules);
     const target = effectiveTarget(s, form, rules);
     const blocked = nextBlocked(s, form, rules);
     // Yönetici dosya, dönüş sorusu ve Kaybedildi notundan muaf (2026-12-11).
@@ -280,15 +281,102 @@ export function LogContactDialog({
           </p>
           {showsReplied(s.outcome, rules) && (
             <label className="cd-check">
-              <input
-                type="checkbox"
-                checked={s.replied}
-                onChange={(e) => setS(setReplied(s, e.target.checked, form))}
-              />
+              <input type="checkbox" checked={s.replied} onChange={(e) => up({ replied: e.target.checked })} />
               {t("contact.replied")}
             </label>
           )}
         </fieldset>
+
+        {/* 7. Aşama: panodaki sütunlar; sonuç önerir, kullanıcı seçer (2026-12-21). */}
+        {choice.options.length > 1 && (
+          <fieldset className="cd-seg cd-stage" role="radiogroup" aria-describedby={stageHelpId}>
+            <legend className="field-l">{t("contact.stage.label")}</legend>
+            <div className="seg-row">
+              {choice.options.map((o) => (
+                <label
+                  key={o.code}
+                  className={"seg-chip" + (choice.selected === o.code ? " on" : "") + (o.disabled ? " off" : "")}
+                >
+                  <input
+                    type="radio"
+                    name="cd-stage"
+                    value={o.code}
+                    checked={choice.selected === o.code}
+                    disabled={o.disabled}
+                    onChange={() => up({ stage: o.code })}
+                  />
+                  <span>{stageName(o.code)}</span>
+                  {o.current && <small className="seg-sub">{t("contact.stage.current")}</small>}
+                </label>
+              ))}
+            </div>
+            <p className="field-h" id={stageHelpId}>
+              {choice.locked
+                ? t("contact.stage.locked", { stage: stageName(choice.selected) })
+                : target === null
+                  ? t("contact.stage.keep", { stage: stageName(choice.selected) })
+                  : choice.floor === target
+                    ? t("contact.stage.floor", { stage: stageName(target) })
+                    : t("contact.stage.move", { stage: stageName(target) })}
+            </p>
+            {(target === "PROPOSAL" || target === "WON") && (
+              <div className="cd-next">
+                <label
+                  className={
+                    "field" +
+                    (blockers.includes("contact.needAmount") || blockers.includes("contact.badAmount")
+                      ? " has-error"
+                      : "")
+                  }
+                >
+                  <span className="field-l">
+                    {target === "WON" ? t("dialog.won.amount") : t("contact.proposalAmount")}
+                  </span>
+                  <input
+                    inputMode="decimal"
+                    value={s.amount}
+                    onChange={(e) => up({ amount: e.target.value })}
+                    aria-required={target === "WON"}
+                  />
+                </label>
+                <label className="field">
+                  <span className="field-l">{t("dialog.won.currency")}</span>
+                  <select value={s.currency} onChange={(e) => up({ currency: e.target.value })}>
+                    {ref.currencies.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
+            {target === "LOST" && (
+              <label className={"field" + (blockers.includes("contact.needReason") ? " has-error" : "")}>
+                <span className="field-l">{t("dialog.lost.reason")}</span>
+                <select value={s.lostReason} onChange={(e) => up({ lostReason: e.target.value })} aria-required="true">
+                  <option value="">—</option>
+                  {ref.lostReasons.map((r) => (
+                    <option key={r.code} value={r.code}>
+                      {reasonName(r.code)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {target === "LOST" && (
+              <label className={"field" + (blockers.includes("contact.needLostNote") ? " has-error" : "")}>
+                <span className="field-l">{t("dialog.lost.note")}</span>
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  value={s.lostNote}
+                  aria-required={!isAdmin}
+                  placeholder={t("dialog.lost.notePh")}
+                  onChange={(e) => up({ lostNote: e.target.value })}
+                />
+              </label>
+            )}
+          </fieldset>
+        )}
 
         {/* 4. Not */}
         <label className="field">
@@ -397,112 +485,6 @@ export function LogContactDialog({
           </label>
         )}
 
-        {/* 7. Aşama satırı */}
-        {line && (
-          <div className="cd-stage">
-            {line.mode === "fixed" ? (
-              <p className="cd-line">
-                <Icon name="arrow" size={16} />
-                <span>{t("contact.stageFixed", { stage: stageName(line.target as StageCodeDto) })}</span>
-              </p>
-            ) : isReplyQuestion(line) ? (
-              <fieldset className={"qa cd-reply" + (blockers.includes("contact.needReplyAnswer") ? " has-error" : "")}>
-                <legend>
-                  {t("contact.replyAsk")}
-                  {isAdmin ? "" : " *"}
-                </legend>
-                <div className="seg" role="radiogroup" aria-required={!isAdmin}>
-                  {[false, true].map((v) => (
-                    <label key={String(v)} className={"seg-opt" + (s.stageChecked === v ? " on" : "")}>
-                      <input
-                        type="radio"
-                        name="cd-reply"
-                        checked={s.stageChecked === v}
-                        onChange={() => up({ stageChecked: v })}
-                      />
-                      {v ? t("common.yes") : t("common.no")}
-                    </label>
-                  ))}
-                </div>
-                <span className="field-h">
-                  {t("contact.replyHelp", { stage: stageName(line.target as StageCodeDto) })}
-                </span>
-              </fieldset>
-            ) : (
-              <label className="cd-check">
-                <input
-                  type="checkbox"
-                  checked={s.stageChecked === true}
-                  onChange={(e) => up({ stageChecked: e.target.checked })}
-                />
-                {t("contact.stageMove", { stage: stageName(line.target as StageCodeDto) })}
-              </label>
-            )}
-            {(target === "PROPOSAL" || target === "WON") && (
-              <div className="cd-next">
-                <label
-                  className={
-                    "field" +
-                    (blockers.includes("contact.needAmount") || blockers.includes("contact.badAmount")
-                      ? " has-error"
-                      : "")
-                  }
-                >
-                  <span className="field-l">
-                    {target === "WON" ? t("dialog.won.amount") : t("contact.proposalAmount")}
-                  </span>
-                  <input
-                    inputMode="decimal"
-                    value={s.amount}
-                    onChange={(e) => up({ amount: e.target.value })}
-                    aria-required={target === "WON"}
-                  />
-                </label>
-                <label className="field">
-                  <span className="field-l">{t("dialog.won.currency")}</span>
-                  <select value={s.currency} onChange={(e) => up({ currency: e.target.value })}>
-                    {ref.currencies.map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            )}
-            {target === "LOST" && (
-              <label className={"field" + (blockers.includes("contact.needReason") ? " has-error" : "")}>
-                <span className="field-l">{t("dialog.lost.reason")}</span>
-                <select value={s.lostReason} onChange={(e) => up({ lostReason: e.target.value })} aria-required="true">
-                  <option value="">—</option>
-                  {ref.lostReasons.map((r) => (
-                    <option key={r.code} value={r.code}>
-                      {reasonName(r.code)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {target === "LOST" && (
-              <label className={"field" + (blockers.includes("contact.needLostNote") ? " has-error" : "")}>
-                <span className="field-l">{t("dialog.lost.note")}</span>
-                <textarea
-                  rows={2}
-                  maxLength={500}
-                  value={s.lostNote}
-                  aria-required={!isAdmin}
-                  placeholder={t("dialog.lost.notePh")}
-                  onChange={(e) => up({ lostNote: e.target.value })}
-                />
-              </label>
-            )}
-          </div>
-        )}
-        {target && line?.target !== target && target === statusDrivenTarget(s, form, rules) && (
-          <p className="cd-line">
-            <Icon name="arrow" size={16} />
-            <span>{t("contact.stageFixed", { stage: stageName(target) })}</span>
-          </p>
-        )}
-
         {/* 8. Havuz bilgisi */}
         {form.assignsOnSave && (
           <p className="cd-line cd-info">
@@ -540,7 +522,7 @@ export function LogContactDialog({
         const failed = await uploadAll(open.leadId, files, r.activity.id);
         if (failed.length) toast(t("attach.failedSaved", { names: failed.join(", ") }), { bad: true });
       }
-      onSaved(r);
+      onSaved(r, completeMode && s.activityId !== null);
     } catch (e) {
       const text = errText(e);
       setSaveError(text === "network" ? t("contact.netError") : text);
@@ -550,17 +532,25 @@ export function LogContactDialog({
   };
   const ready = !!(form && rules && s);
   const blocked = ready && saveBlockers(s!, form!, rules!, nowMs, files.length, isAdmin).length > 0;
+  // Ana düğme ne olacağını söyler: "Tamamla ve taşı: Kaybedildi".
+  const completing = completeMode && (!s || s.activityId !== null);
+  const moveTo = ready ? effectiveTarget(s!, form!, rules!) : null;
+  const saveLabel = moveTo
+    ? t(completing ? "contact.btn.completeMove" : "contact.btn.saveMove", { stage: stageName(moveTo) })
+    : completing
+      ? t("contact.btn.complete")
+      : t("common.save");
 
   return (
     <Modal
-      title={t("contact.log")}
+      title={t(completing ? "contact.completeTitle" : "contact.log")}
       onClose={requestClose}
       width={560}
       footer={
         <>
           <Button onClick={requestClose}>{t("common.cancel")}</Button>
           <Button variant="pri" size="lg" loading={saving} disabled={!ready || blocked} onClick={save}>
-            {saving ? t("contact.saving") : t("common.save")}
+            {saving ? t("contact.saving") : saveLabel}
           </Button>
         </>
       }

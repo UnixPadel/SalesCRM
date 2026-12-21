@@ -187,6 +187,7 @@ function contactFormDto(f: ContactForm): ContactFormDto {
     defaults,
     canSetStatus: f.canSetStatus,
     assignsOnSave: f.assignsOnSave,
+    stageOptions: f.stageOptions,
     now: f.now.toISOString(),
     timeZone: f.timeZone,
   };

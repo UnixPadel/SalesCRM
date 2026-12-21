@@ -8,6 +8,7 @@ import {
   NO_CONTACT_FIELDS,
   NO_NEXT_TARGETS,
   aggregateContacts,
+  allowedTransitions,
   isCustomerStatus,
   isReply,
   replyChainCovers,
@@ -27,7 +28,6 @@ import {
   type ActivityOutcome,
   type ActivityType,
   type ContactLog,
-  type CustomerStatus,
   type DomainEvent,
   type Lead,
   type StageCode,
@@ -102,6 +102,8 @@ export interface ContactForm {
   assignsOnSave: boolean;
   /** Müşteri henüz dönüş vermedi: sonraki adımı dönüş zinciri hatırlatır (`replyChainCovers`). */
   replyChain: boolean;
+  /** "Aşama" satırının ileri sütunları (`allowedTransitions`); kapanmış lead'de boş. */
+  stageOptions: StageCode[];
   now: Date;
   timeZone: string;
 }
@@ -109,16 +111,20 @@ export interface ContactForm {
 const NEXT_PAST_TOLERANCE_MS = CONTACT_RULES.futureToleranceMinutes * 60_000;
 
 /**
- * Lead için izinli aşama hedefleri: sonuçtan önerilen satır ve müşteri durumunun hedefi (olumlu: Üzerinde çalışılıyor,
- * 2026-12-01; "İlgisiz": Kaybedildi, 2026-12-03).
+ * Temas kaydında seçilebilir aşamalar (2026-12-21): pencerede "Aşama" satırı panodaki sütunları gösterir, kullanıcı
+ * izinli her ileri aşamayı seçebilir (sonuç yalnız önerir). Sınırlar:
+ *   - "Olumsuz" sonucu ve "İlgisiz" durumu (`statusLost`) Kaybedildi'dir; başka hedef seçilemez.
+ *   - Sonucun sabit satırı tabandır (Teklif gönderildi → Sıcak lead, Dönüş alındı → Üzerinde çalışılıyor): daha
+ *     gerideki açık aşama seçilemez; daha ilerisi ve Kaybedildi seçilir.
+ *   - Yeni lead her temasla en az İletişim kuruldu olur.
  */
-function allowedTargets(outcome: ActivityOutcome, current: StageCode, status: CustomerStatus | null): StageCode[] {
+export function contactStageTargets(outcome: ActivityOutcome, current: StageCode, statusLost = false): StageCode[] {
+  const forward = allowedTransitions(current);
   const line = stageLine({ outcome, current });
-  const out: StageCode[] = line ? [line.target] : [];
-  if (current === "NEW" && line?.mode !== "fixed") out.push("CONTACTED");
-  const byStatus = stageForStatus(status, current);
-  if (byStatus && !out.includes(byStatus)) out.push(byStatus);
-  return out;
+  const fixed = line?.mode === "fixed" ? line.target : null;
+  if (statusLost || fixed === "LOST") return forward.filter((t) => t === "LOST");
+  const floor = fixed ?? (current === "NEW" ? "CONTACTED" : null);
+  return floor ? forward.filter((t) => stageIndex(t) >= stageIndex(floor)) : [...forward];
 }
 
 const badStatus = (v: unknown) =>
@@ -181,6 +187,8 @@ export class LogContact {
     }
 
     let stage = quick ? null : (input.stage ?? null);
+    // "Aynı kalsın": pencere lead'in bulunduğu aşamayı gönderir; aşama istenmemiş sayılır.
+    if (stage?.target === lead.currentStage) stage = null;
     const line = stageLine({ outcome: c.outcome, current: lead.currentStage });
     // İstemci aşama göndermese de (hızlı kayıt dahil): Yeni lead'e kaydedilen her temas aşamayı taşır (2026-12-01);
     // "Olumsuz" Kaybedildi'dir, neden ve not yoksa hiçbir şey yazılmaz (2026-12-03).
@@ -200,7 +208,7 @@ export class LogContact {
       stage = { target: byStatus };
     }
     if (stage) {
-      if (!allowedTargets(c.outcome, lead.currentStage, statusAfter).includes(stage.target)) {
+      if (!contactStageTargets(c.outcome, lead.currentStage, byStatus === "LOST").includes(stage.target)) {
         return err(
           new RuleError("contact.stage_not_allowed", "Bu sonuçla bu aşamaya geçilemez.", {
             target: stage.target,
@@ -673,6 +681,7 @@ export class ContactFormQuery {
         canSetStatus: true,
         assignsOnSave: lead.assignedUserId === null && !actor.isAdmin,
         replyChain: replyChainCovers(lead, summary.replied),
+        stageOptions: [...allowedTransitions(lead.currentStage)],
         now,
         timeZone: tz,
       });

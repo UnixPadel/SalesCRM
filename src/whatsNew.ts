@@ -33,6 +33,52 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-21",
+    date: "2026-12-21",
+    items: {
+      tr: [
+        {
+          title: "«Tamamla…» artık aşamayı da değiştirir",
+          text: "Bugün'de «Tamamla…» penceresinde «Lead'in aşaması» satırından sütunu seçin; iş tamamlanır ve lead örneğin «Kaybedildi» olur.",
+        },
+        {
+          title: "Aşamayı siz seçersiniz",
+          text: "«İletişim kaydet» penceresinde sonuç sütunu yalnız önerir; lead'i ilerideki her sütuna siz taşıyabilirsiniz.",
+        },
+      ],
+      en: [
+        {
+          title: '"Complete…" now moves the stage too',
+          text: 'On Today, pick the column under "Lead stage" in the "Complete…" window; the task closes and the lead moves, for example to "Lost".',
+        },
+        {
+          title: "You choose the stage",
+          text: 'In the "Log contact" window the outcome only suggests a column; you can move the lead to any later column.',
+        },
+      ],
+      ar: [
+        {
+          title: "«إكمال…» يغيّر المرحلة أيضًا",
+          text: "في «اليوم» اختر العمود من سطر «مرحلة العميل المحتمل» في نافذة «إكمال…»؛ يكتمل النشاط ويصبح العميل مثلًا «تمت الخسارة».",
+        },
+        {
+          title: "أنت تختار المرحلة",
+          text: "في نافذة «تسجيل تواصل» تقترح النتيجة العمود فقط؛ ويمكنك نقل العميل المحتمل إلى أي عمود لاحق.",
+        },
+      ],
+      ru: [
+        {
+          title: "«Завершить…» теперь меняет и этап",
+          text: "В разделе «Сегодня» в окне «Завершить…» выберите колонку в строке «Этап лида»; задача завершится, а лид перейдёт, например, в «Проиграно».",
+        },
+        {
+          title: "Этап выбираете вы",
+          text: "В окне «Записать контакт» результат только предлагает колонку; вы можете перевести лид в любую следующую колонку.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-17-2",
     date: "2026-12-17",
     audience: "managers",

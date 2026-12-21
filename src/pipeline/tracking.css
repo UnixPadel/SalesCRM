@@ -132,12 +132,21 @@
 .seg-chip.on .seg-sub {
   color: var(--brand-text);
 }
+/* Bu sonuçla seçilemeyen sütun ("Aşama" satırı). */
+.seg-chip.off {
+  border-style: dashed;
+  color: var(--text-3);
+  cursor: not-allowed;
+}
+.seg-chip.off input {
+  cursor: not-allowed;
+}
 .seg-chip:has(input:focus-visible) {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  .seg-chip:not(.on):hover {
+  .seg-chip:not(.on):not(.off):hover {
     background: var(--surface-2);
   }
 }

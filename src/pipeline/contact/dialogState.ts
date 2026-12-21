@@ -8,7 +8,7 @@ import type {
   StageCodeDto,
   TrackingReferenceDto,
 } from "../../modules/sales-pipeline/api/dto";
-import type { ContactFormDto, LogContactBody, StageLineModeDto } from "../../modules/sales-pipeline/api/dto.contact";
+import type { ContactFormDto, LogContactBody } from "../../modules/sales-pipeline/api/dto.contact";
 import { displayCurrency } from "../../state/currency";
 
 export type ContactRules = TrackingReferenceDto["contactRules"];
@@ -28,11 +28,10 @@ export interface DialogState {
   /** undefined = dokunma. */
   status: string | null | undefined;
   /**
-   * Önerilen aşama satırının cevabı (fixed'de anlamsız). "İletişim kuruldu" satırı "Dönüş alındı mı?" sorusudur
-   * (Evet = true, Hayır = false) ve önseçili gelmiyorsa null başlar: biri seçilmeden kaydedilemez. Öteki satırlar
-   * (Kazanıldı, Kaybedildi) onay kutusudur, null olmaz.
+   * "Aşama" satırında kullanıcının seçtiği sütun (2026-12-21); lead'in bulunduğu aşama "aynı kalsın" demektir.
+   * undefined = dokunulmadı: sonucun önerdiği sütun geçerlidir (`stageChoice`).
    */
-  stageChecked: boolean | null;
+  stage: StageCodeDto | undefined;
   amount: string;
   currency: string;
   lostReason: string;
@@ -107,7 +106,7 @@ export function initialState(
       nextType: type,
       nextDueAt: "",
       status: undefined,
-      stageChecked: false,
+      stage: undefined,
       amount: "",
       // Lead'in çalışma para birimi, yoksa hesap menüsündeki görünüm para birimi.
       currency: form.lead.currency || displayCurrency(),
@@ -119,30 +118,21 @@ export function initialState(
   );
 }
 
-/** Kanal ya da sonuç değişince bağlı alanları (cevap işareti, aşama satırı, sonraki takip) sunucu varsayılanına çeker. */
+/**
+ * Kanal ya da sonuç değişince bağlı alanları (cevap işareti, sonraki takip) sunucu varsayılanına çeker. Kullanıcının
+ * seçtiği sütun (`stage`) kalır; yeni sonuçla seçilemez olduysa `stageChoice` önerilene döner.
+ */
 export function retarget(s: DialogState, form: ContactFormDto, rules: ContactRules): DialogState {
   const replied = showsReplied(s.outcome, rules) ? repliedDefault(s.type, rules) : false;
   const d = defaultsFor(form, s.type, s.outcome);
-  const mode = d.stage?.mode;
-  const preset = mode === "checked" || (mode === "checked_if_replied" && replied);
-  // "Dönüş alındı mı?": önseçili değilse cevapsız başlar (kullanıcı Evet ya da Hayır demek zorundadır).
-  const stageChecked = isReplyQuestion(d.stage) && !preset ? null : preset;
   return {
     ...s,
     replied,
-    stageChecked,
     planNext: d.next !== null,
     nextType: d.next?.type ?? s.type,
     nextDueAt: d.next?.dueAt ?? "",
   };
 }
-
-/**
- * Aşama satırı "Dönüş alındı mı?" (Evet / Hayır) sorusu mu: hedefi "İletişim kuruldu" olan, sabit olmayan satır.
- * Evet aşamayı "İletişim kuruldu" yapar, Hayır aşamaya dokunmaz.
- */
-export const isReplyQuestion = (line: { target: StageCodeDto; mode: StageLineModeDto } | null | undefined): boolean =>
-  !!line && line.target === "CONTACTED" && line.mode !== "fixed";
 
 /** Hücreden gelen sonuç ("Teklif gönderildi", "Dönüş alındı") kullanıcı değiştirmedikçe kanal değişiminde korunur. */
 const outcomeFor = (
@@ -187,21 +177,6 @@ export function pickPlan(
   );
 }
 
-/**
- * "Müşteri cevap verdi" değişince `checked_if_replied` aşama satırı onunla birlikte işaretlenir; işaret kalkınca
- * "Dönüş alındı mı?" sorusu cevapsıza döner.
- */
-export function setReplied(s: DialogState, replied: boolean, form: ContactFormDto): DialogState {
-  const line = defaultsFor(form, s.type, s.outcome).stage;
-  if (line?.mode !== "checked_if_replied") return { ...s, replied };
-  return { ...s, replied, stageChecked: replied ? true : isReplyQuestion(line) ? null : false };
-}
-
-export interface StageLineView {
-  target: StageCodeDto;
-  mode: StageLineModeDto;
-}
-
 /** Pencerede değiştirilen müşteri durumunun taşıyacağı aşama (sunucu aynı koşulla uygular); yoksa null. */
 export function statusDrivenTarget(s: DialogState, form: ContactFormDto, rules: ContactRules): StageCodeDto | null {
   if (s.status === undefined || s.status === form.lead.customerStatus || !showsStatus(form, s, rules)) return null;
@@ -216,30 +191,54 @@ export function setStatus(s: DialogState, status: string | null, rules: ContactR
   return { ...s, status, lostReason };
 }
 
-/**
- * Görünen aşama satırı: sonuçtan önerilen; olumlu durum daha ileri bir açık aşama istiyorsa o (sabit). "İlgisiz" her
- * önerinin önüne geçer: Kaybedildi (sabit, 2026-12-03).
- */
-export function stageLineView(s: DialogState, form: ContactFormDto, rules: ContactRules): StageLineView | null {
-  const d = defaultsFor(form, s.type, s.outcome).stage;
-  const byStatus = statusDrivenTarget(s, form, rules);
-  if (byStatus && (byStatus === "LOST" || !d || (!isTerminalStage(d.target) && behind(d.target, byStatus)))) {
-    return { target: byStatus, mode: "fixed" };
-  }
-  return d;
+export interface StageOption {
+  code: StageCodeDto;
+  /** Lead'in bulunduğu sütun: seçilirse aşama değişmez. */
+  current: boolean;
+  /** Bu sonuç ya da müşteri durumuyla seçilemez. */
+  disabled: boolean;
+}
+
+export interface StageChoice {
+  /** Önce bulunduğu sütun, sonra ileri sütunlar (pano sırası). */
+  options: StageOption[];
+  selected: StageCodeDto;
+  /** "Olumsuz" sonucu ya da "İlgisiz" durumu: yalnız Kaybedildi. */
+  locked: boolean;
+  /** Seçilebilen en gerideki sütun bulunduğu aşamadan ilerideyse o sütun; yoksa null. */
+  floor: StageCodeDto | null;
 }
 
 /**
- * Kaydedince istenecek aşama (yoksa null). Kazanıldı satırı işaretlenmediyse olumlu durumun aşaması (Üzerinde
- * çalışılıyor), o da yoksa Yeni lead için İletişim kuruldu geçerlidir (her temas Yeni lead'den çıkarır, 2026-12-03).
+ * "Aşama" satırı (2026-12-21): panodaki sütunlar. Kullanıcı izinli her ileri sütunu seçebilir; sonuç yalnız önerir.
+ * Sunucudaki `contactStageTargets` ile aynı sınırlar: "Olumsuz" ve "İlgisiz" yalnız Kaybedildi'dir; sonucun sabit
+ * satırı (Teklif gönderildi → Sıcak lead, Dönüş alındı → Üzerinde çalışılıyor) ve olumlu müşteri durumu tabandır;
+ * Yeni lead her temasla en az İletişim kuruldu olur. Seçim yoksa ya da seçilemez olduysa taban, o da yoksa bulunduğu
+ * sütun seçilidir.
  */
+export function stageChoice(s: DialogState, form: ContactFormDto, rules: ContactRules): StageChoice {
+  const current = form.lead.currentStage;
+  const forward = form.stageOptions;
+  const line = defaultsFor(form, s.type, s.outcome).stage;
+  const fixed = line?.mode === "fixed" && forward.includes(line.target) ? line.target : null;
+  const byStatus = statusDrivenTarget(s, form, rules);
+  const locked = forward.includes("LOST") && (fixed === "LOST" || byStatus === "LOST");
+  let floor: StageCodeDto | null = current === "NEW" && forward.includes("CONTACTED") ? "CONTACTED" : null;
+  for (const t of [fixed, byStatus]) {
+    if (t && !isTerminalStage(t) && forward.includes(t) && (!floor || behind(floor, t))) floor = t;
+  }
+  if (locked) floor = "LOST";
+  const disabled = (code: StageCodeDto) =>
+    locked ? code !== "LOST" : floor !== null && (code === current || behind(code, floor));
+  const options = [current, ...forward].map((code) => ({ code, current: code === current, disabled: disabled(code) }));
+  const picked = options.find((o) => o.code === s.stage && !o.disabled);
+  return { options, selected: picked?.code ?? floor ?? current, locked, floor };
+}
+
+/** Kaydedince istenecek aşama; lead bulunduğu sütunda kalıyorsa null. */
 export function effectiveTarget(s: DialogState, form: ContactFormDto, rules: ContactRules): StageCodeDto | null {
-  const line = stageLineView(s, form, rules);
-  const fallback = statusDrivenTarget(s, form, rules);
-  if (!line) return fallback;
-  if (line.mode === "fixed") return line.target;
-  if (s.stageChecked) return line.target;
-  return fallback ?? (form.lead.currentStage === "NEW" && isTerminalStage(line.target) ? "CONTACTED" : null);
+  const { selected } = stageChoice(s, form, rules);
+  return selected === form.lead.currentStage ? null : selected;
 }
 
 /** Sonraki takip alanı gösterilir mi: lead kapalıysa ya da hedef aşama kapatıyorsa hayır. */
@@ -307,8 +306,7 @@ export function evidenceRule(
 /**
  * Kaydet pasifken altında yazılan gerekçeler (çeviri anahtarları). `fileCount` seçilen dosya sayısıdır; dosya
  * `evidenceRule`'a göre gerekiyorsa ve yoksa "contact.needFile" eklenir. Verilmezse dosya denetlenmez.
- * Yönetici (`admin`, 2026-12-11) dosya, "Dönüş alındı mı?" cevabı ve Kaybedildi notundan muaftır; tutar ve kayıp
- * nedeni herkese zorunludur. Cevapsız soru "hayır" gibi sayılır: aşama satırı uygulanmaz.
+ * Yönetici (`admin`, 2026-12-11) dosya ve Kaybedildi notundan muaftır; tutar ve kayıp nedeni herkese zorunludur.
  */
 export function saveBlockers(
   s: DialogState,
@@ -327,10 +325,6 @@ export function saveBlockers(
     evidenceRule(s.type, form.lead.currentStage, target, admin).required
   ) {
     out.push("contact.needFile");
-  }
-  // "Dönüş alındı mı?" cevapsız bırakılamaz (durum aşamayı belirlediyse soru görünmez).
-  if (!admin && isReplyQuestion(stageLineView(s, form, rules)) && s.stageChecked === null) {
-    out.push("contact.needReplyAnswer");
   }
   if (target === "WON" && !amountOk(s.amount)) out.push("contact.needAmount");
   // Teklif tutarı isteğe bağlıdır; ama yazıldıysa okunamayan tutar sessizce düşmesin.

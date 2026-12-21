@@ -37,8 +37,8 @@ export function useLogContact(onDone: (leadId?: string) => void): {
   );
 
   const announce = useCallback(
-    (r: LogContactResultDto) => {
-      const parts = [t("contact.saved")];
+    (r: LogContactResultDto, completed = false) => {
+      const parts = [t(completed ? "contact.savedDone" : "contact.saved")];
       if (r.stage) parts.push(t("contact.savedStage", { stage: stageName(r.lead.currentStage) }));
       if (r.next) {
         parts.push(
@@ -91,9 +91,9 @@ export function useLogContact(onDone: (leadId?: string) => void): {
     <LogContactDialog
       open={open}
       onClose={() => setOpen(null)}
-      onSaved={(r) => {
+      onSaved={(r, completed) => {
         setOpen(null);
-        announce(r);
+        announce(r, completed);
         onDone(r.lead.id);
       }}
     />
