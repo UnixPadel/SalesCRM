@@ -297,6 +297,7 @@ export const DICT = {
   ],
   "stage.autoFill": ["otomatik", "auto"],
   "stage.by": ["{who} tarafından", "by {who}"],
+  "stage.byFor": ["{owner} adına, {who} tarafından", "on behalf of {owner}, by {who}"],
   "stage.rollback.title": ["Önceki aşamaya geri çekilsin mi?", "Move back to an earlier stage?"],
   "stage.rollback.text": [
     "{lead} “{from}” aşamasından “{to}” aşamasına geri çekilecek. Sonraki aşama kayıtları silinmez, geçmişte “geri alındı” olarak görünür; açık otomatik takipler kapanır. İletişim kayıtları kalır.",

@@ -220,8 +220,8 @@ export interface LeadDetail {
   contactLogs: ContactLogRef[];
   /** Bağlı kuruluş (Faz 6d); yoksa null. */
   organization: Organization | null;
-  /** `bulk`: toplu işlemle yapılan değişiklik (işlem günlüğünden). */
-  events: (StageEvent & { bulk?: boolean })[];
+  /** `bulk`: toplu işlemle yapılan değişiklik (işlem günlüğünden); `behalfOf`: başkasının lead'iyse o kişi. */
+  events: (StageEvent & { bulk?: boolean; behalfOf?: string | null })[];
   /** Açık ve bitmiş aktiviteler, vade sırasıyla. */
   activities: Activity[];
   /** Arayüz aşama kuralını tekrar yazmaz; izinli geçişleri buradan okur. */
@@ -464,7 +464,9 @@ export class LeadQueries {
           cleanup: cleanupInfo({ ...lead, ...acts, contact: tracking.contact }, now, tz),
         },
         contactLogs,
-        events: events.map((e) => (bulk.has(e.changeId) ? { ...e, bulk: true } : e)),
+        events: events.map((e) =>
+          bulk.has(e.changeId) ? { ...e, bulk: true, behalfOf: bulk.get(e.changeId) ?? null } : e,
+        ),
         organization: organization ?? null,
         activities,
         allowedTransitions: allowedTransitions(lead.currentStage),

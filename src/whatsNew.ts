@@ -116,6 +116,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
           title: "Toplu değişiklik zaman çizelgesinde yazar",
           text: "Lead sayfasındaki «Zaman çizelgesi»nde, toplu işlemle değişen aşamanın yanında «Toplu işlem» etiketi görünür.",
         },
+        {
+          title: "Kimin adına yapıldığı da yazar",
+          text: "Yönetici sizin lead'lerinizde toplu aşama değişikliği yaparsa «Zaman çizelgesi»nde hem sizin hem yöneticinin adı görünür.",
+        },
       ],
       en: [
         {
@@ -133,6 +137,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         {
           title: "Bulk changes marked in the timeline",
           text: 'On the lead page, the "Timeline" shows a "Bulk action" tag next to stages changed in bulk.',
+        },
+        {
+          title: "Shows on whose behalf",
+          text: 'When a manager changes the stage of your leads in bulk, the "Timeline" shows both your name and the manager\'s.',
         },
       ],
       ar: [
@@ -152,6 +160,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
           title: "الإجراء الجماعي في السجل الزمني",
           text: "في صفحة العميل يعرض «السجل الزمني» علامة «إجراء جماعي» بجانب المرحلة التي تغيرت ضمن إجراء جماعي.",
         },
+        {
+          title: "يظهر أيضًا نيابةً عمّن",
+          text: "إذا غيّر المدير مرحلة عملائك بإجراء جماعي، يعرض «السجل الزمني» اسمك واسم المدير معًا.",
+        },
       ],
       ru: [
         {
@@ -169,6 +181,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         {
           title: "Массовые действия в хронологии",
           text: "На странице лида в разделе «Хронология» рядом с этапом, изменённым массово, стоит метка «Массовое действие».",
+        },
+        {
+          title: "Видно, от чьего имени",
+          text: "Если руководитель массово изменит этап ваших лидов, в разделе «Хронология» будут видны и ваше имя, и имя руководителя.",
         },
       ],
     },

@@ -80,7 +80,9 @@ const EXPORT_MAX = 20000;
 /** Çeviride kullanıcı ve hedefin (lead, ülke, ayar…) yerini tutan işaretler; cümle bunlardan bölünüp kalın ad konur. */
 const USER = "";
 const LEAD = "";
-const MARKS = /([])/;
+/** Toplu işlem başkasının lead'lerindeyse o kişi ("Yuşa adına"). */
+const OWNER = "\ue002";
+const MARKS = /([\ue000-\ue002])/;
 const ANONYMOUS = "anonymous";
 
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
@@ -314,10 +316,18 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
       else if (target === e.actorUserId) key = "lead.claimed";
       else vars["to"] = nameOf(target);
     }
+    if (e.behalfOf) {
+      key += ".for";
+      vars["owner"] = OWNER;
+    }
     return t(`logs.b.${key}`, vars);
   };
   /** Açılan listede lead adının yanındaki kısa bilgi: önceki aşama, önceki sorumlu… */
-  const memberNote = (e: ActionLogDto): string => {
+  const memberNote = (e: ActionLogDto, showOwner: boolean): string =>
+    [memberDetail(e), showOwner && e.behalfOf ? t("logs.bulk.behalf", { owner: nameOf(e.behalfOf) }) : ""]
+      .filter(Boolean)
+      .join(" · ");
+  const memberDetail = (e: ActionLogDto): string => {
     const d = e.details;
     switch (e.action) {
       case "stage.changed":
@@ -331,13 +341,20 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
     }
   };
 
+  /** Tek lead'lik satır: cümle, başkasının lead'iyse sonunda "· Yuşa adına". */
+  const phraseFor = (e: ActionLogDto) =>
+    phrase(e) + (e.behalfOf ? ` · ${t("logs.bulk.behalf", { owner: OWNER })}` : "");
   const sentence = (e: ActionLogDto): ReactNode => {
-    const text = (e.bulkTotal ?? 0) > 1 ? bulkPhrase(e, e.bulkTotal!) : phrase(e);
+    const text = (e.bulkTotal ?? 0) > 1 ? bulkPhrase(e, e.bulkTotal!) : phraseFor(e);
     const name = targetName(e);
     return text.split(MARKS).map((part, i) =>
       part === USER ? (
         <b key={i}>
           <bdi>{who(e.actorUserId)}</bdi>
+        </b>
+      ) : part === OWNER ? (
+        <b key={i}>
+          <bdi>{nameOf(e.behalfOf ?? "")}</bdi>
         </b>
       ) : part === LEAD ? (
         e.targetType === "lead" && e.leadId ? (
@@ -354,7 +371,14 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
       ),
     );
   };
-  const plain = (e: ActionLogDto) => phrase(e).split(USER).join(who(e.actorUserId)).split(LEAD).join(targetName(e));
+  const plain = (e: ActionLogDto) =>
+    phraseFor(e)
+      .split(USER)
+      .join(who(e.actorUserId))
+      .split(LEAD)
+      .join(targetName(e))
+      .split(OWNER)
+      .join(nameOf(e.behalfOf ?? ""));
 
   /** Süzgece uyan bütün kayıtlar (yalnız ekrana yüklenenler değil) Excel'in açtığı CSV olarak iner. */
   const download = async () => {
@@ -532,7 +556,7 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
                     <span className={`tag log-result log-result-${e.result}`}>{t(`logs.result.${e.result}`)}</span>
                   )}
                   {(e.bulkTotal ?? 0) > 1 ? (
-                    <BulkRow id={e.id} note={memberNote}>
+                    <BulkRow id={e.id} note={(m) => memberNote(m, !e.behalfOf)}>
                       {sentence(e)}
                     </BulkRow>
                   ) : (

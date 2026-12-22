@@ -54,6 +54,7 @@ const toDto = (e: ListedAction): ActionLogDto => ({
   result: e.result,
   details: e.details,
   ...(e.bulkTotal === undefined ? {} : { bulkTotal: e.bulkTotal }),
+  ...(e.behalfOf === undefined ? {} : { behalfOf: e.behalfOf }),
 });
 
 export function registerActionLogRoutes(r: Router, deps: ActionLogRouteDeps): void {

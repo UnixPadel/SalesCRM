@@ -255,7 +255,7 @@ export class ChangeLeadStage {
             details: {
               from: plan.value.from,
               to: plan.value.to,
-              ...(input.batchId ? { ...bulkDetails(input.batchId), changeId } : {}),
+              ...(input.batchId ? { ...bulkDetails(input.batchId), changeId, owner: lead.assignedUserId } : {}),
             },
           },
           repos,

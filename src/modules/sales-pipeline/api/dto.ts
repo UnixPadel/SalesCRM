@@ -211,6 +211,8 @@ export interface StageEventDto {
   undoneAt: string | null;
   /** Lead ayrıntısında: değişiklik toplu işlemle yapıldı. */
   bulk?: boolean;
+  /** Toplu değişiklik başkasının lead'inde yapıldıysa lead'in o anki sorumlusu; yapan `actorUserId`. */
+  behalfOf?: string | null;
 }
 
 /** Nitelikli sorularına "evet" denince zorunlu ayrıntılar: kurulumda ay sayısı ya da belli ay (tam olarak biri). */

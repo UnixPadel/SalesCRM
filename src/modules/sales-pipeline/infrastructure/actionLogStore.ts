@@ -6,6 +6,7 @@ import {
   type ActionLogStore,
   type ActionResult,
   type ActionType,
+  type ListedAction,
   type TargetType,
 } from "../application";
 
@@ -91,6 +92,20 @@ const BULK_CTE = `
       FROM bulk_gap WINDOW w AS (PARTITION BY actor_user_id, action, dest, batch ORDER BY occurred_at, id)
   )`;
 
+/**
+ * Toplu aşama işlemi kimin adına yapıldı (`l` = günlük, `ld` = lead): başkasının lead'iyse sorumlusu. O anki sorumlu
+ * kayıtta yoksa (2026-12-22'nin ilk toplu işlemleri) lead'in şimdiki sorumlusu.
+ */
+const BEHALF = `CASE WHEN l.details->>'bulk' = 'true' AND l.action IN ('stage.changed', 'stage.undone')
+    THEN nullif(CASE WHEN jsonb_exists(l.details, 'owner') THEN l.details->>'owner' ELSE ld.assigned_user_id END,
+                l.actor_user_id) END`;
+const FROM_LOGS = "FROM user_action_logs l LEFT JOIN leads ld ON ld.id = l.lead_id";
+type BehalfRow = Row & { behalf_of: string | null };
+const listed = (r: BehalfRow): ListedAction => ({
+  ...fromRow(r),
+  ...(r.behalf_of === null ? {} : { behalfOf: r.behalf_of }),
+});
+
 /** Süzgecin koşulları (`l` = user_action_logs); `before` ayrı eklenir. */
 function conditions(f: ActionLogFilter, p: (v: unknown) => string): string[] {
   const where: string[] = [];
@@ -133,8 +148,8 @@ export function pgActionLogStore(q: Queryable): ActionLogStore {
       const page = f.before ? [`(l.occurred_at, l.id) < (${p(f.before.at)}, ${p(f.before.id)}::uuid)`] : [];
       const tail = ` ORDER BY l.occurred_at DESC, l.id DESC LIMIT ${p(f.limit)}`;
       if (!f.grouped) {
-        const sql = `SELECT ${L_COLS} FROM user_action_logs l${whereSql([...filter, ...page])}${tail}`;
-        return (await q.query<Row>(sql, params)).map(fromRow);
+        const sql = `SELECT ${L_COLS}, ${BEHALF} AS behalf_of ${FROM_LOGS}${whereSql([...filter, ...page])}${tail}`;
+        return (await q.query<BehalfRow>(sql, params)).map(listed);
       }
       // Temsilci satır sayfadan bağımsız seçilir: işlemin kalan lead'leri sonraki sayfada yeniden satır olmaz.
       // Aşamayla birlikte yazılan müşteri durumu satırı, süzgeç yalnız onu istemedikçe temsilci olmaz.
@@ -143,34 +158,40 @@ export function pgActionLogStore(q: Queryable): ActionLogStore {
             FROM user_action_logs l JOIN bulk b ON b.id = l.id${whereSql(filter)}
            ORDER BY b.grp, (l.action = 'lead.status_changed'), l.occurred_at DESC, l.id DESC
         ), totals AS (
-          SELECT h.id, count(DISTINCT b.target_id)::int AS bulk_total
-            FROM heads h JOIN bulk b ON b.grp = h.grp AND b.action = h.action GROUP BY h.id
+          SELECT id, count(DISTINCT target_id)::int AS bulk_total,
+                 CASE WHEN count(*) = count(behalf) AND count(DISTINCT behalf) = 1 THEN min(behalf) END AS behalf_of
+            FROM (SELECT h.id, b.target_id, ${BEHALF} AS behalf
+                    FROM heads h JOIN bulk b ON b.grp = h.grp AND b.action = h.action
+                    JOIN user_action_logs l ON l.id = b.id LEFT JOIN leads ld ON ld.id = l.lead_id) m
+           GROUP BY id
         )
-        SELECT ${L_COLS}, t.bulk_total FROM user_action_logs l LEFT JOIN totals t ON t.id = l.id
+        SELECT ${L_COLS}, t.bulk_total, t.behalf_of FROM user_action_logs l LEFT JOIN totals t ON t.id = l.id
         ${whereSql([...filter, ...page, "(t.id IS NOT NULL OR l.details->>'bulk' IS DISTINCT FROM 'true')"])}${tail}`;
-      return (await q.query<Row & { bulk_total: number | null }>(sql, params)).map((r) => ({
-        ...fromRow(r),
+      return (await q.query<BehalfRow & { bulk_total: number | null }>(sql, params)).map((r) => ({
+        ...listed(r),
         ...(r.bulk_total === null ? {} : { bulkTotal: Number(r.bulk_total) }),
       }));
     },
     async bulkMembers(id) {
       const sql = `WITH ${BULK_CTE}, head AS (SELECT grp, action FROM bulk WHERE id = $1)
-        SELECT DISTINCT ON (l.target_id) ${L_COLS}
-          FROM head h JOIN bulk b ON b.grp = h.grp AND b.action = h.action JOIN user_action_logs l ON l.id = b.id
+        SELECT DISTINCT ON (l.target_id) ${L_COLS}, ${BEHALF} AS behalf_of
+          FROM head h JOIN bulk b ON b.grp = h.grp AND b.action = h.action
+          JOIN user_action_logs l ON l.id = b.id LEFT JOIN leads ld ON ld.id = l.lead_id
          ORDER BY l.target_id, l.occurred_at DESC, l.id DESC`;
-      return (await q.query<Row>(sql, [id])).map(fromRow);
+      return (await q.query<BehalfRow>(sql, [id])).map(listed);
     },
     async bulkStageChanges(leadId) {
-      const rows = await q.query<Row>(
-        `SELECT ${COLS} FROM user_action_logs WHERE target_type = 'lead' AND target_id = $1
-            AND action = 'stage.changed' AND details->>'bulk' = 'true'`,
+      const rows = await q.query<BehalfRow>(
+        `SELECT ${L_COLS}, ${BEHALF} AS behalf_of ${FROM_LOGS} WHERE l.target_type = 'lead' AND l.target_id = $1
+            AND l.action = 'stage.changed' AND l.details->>'bulk' = 'true'`,
         [leadId],
       );
-      return rows.map(fromRow).map((e) => ({
+      return rows.map(listed).map((e) => ({
         changeId: typeof e.details["changeId"] === "string" ? e.details["changeId"] : null,
         to: String(e.details["to"]),
         actorUserId: e.actorUserId,
         at: e.occurredAt,
+        behalfOf: e.behalfOf ?? null,
       }));
     },
     async actors() {

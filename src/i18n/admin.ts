@@ -187,6 +187,15 @@ export const ADMIN_DICT = {
     "{user} adlı satışçı toplu işlemle {n} lead'in aşama değişikliğini geri aldı.",
     "{user} undid the stage change of {n, plural, one {# lead} other {# leads}} in a bulk action.",
   ],
+  "logs.bulk.behalf": ["{owner} adına", "on behalf of {owner}"],
+  "logs.b.stage.changed.for": [
+    "{owner} adına toplu işlemle {n} lead “{to}” aşamasına taşındı · işlemi yapan: {user}",
+    "On behalf of {owner}, {n, plural, one {# lead was} other {# leads were}} moved to the “{to}” stage in a bulk action · done by: {user}",
+  ],
+  "logs.b.stage.undone.for": [
+    "{owner} adına toplu işlemle {n} lead'in aşama değişikliği geri alındı · işlemi yapan: {user}",
+    "On behalf of {owner}, the stage change of {n, plural, one {# lead} other {# leads}} was undone in a bulk action · done by: {user}",
+  ],
   "logs.b.lead.assigned": [
     "{user} adlı satışçı toplu işlemle {n} lead'i {to} adlı kişiye atadı.",
     "{user} assigned {n, plural, one {# lead} other {# leads}} to {to} in a bulk action.",

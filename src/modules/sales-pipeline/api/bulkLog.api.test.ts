@@ -174,14 +174,48 @@ describe("toplu işlemin izi", () => {
     expect(await marked(bulk)).toContain("PROPOSAL");
     expect(await marked(bulk)).not.toContain("NEW");
     expect(await marked(single)).toEqual([]);
+    const who = async (id: string) =>
+      (await events(id)).filter((e) => e.stageCode === "PROPOSAL").map((e) => [e.actorUserId, e.behalfOf]);
+    // Yapan yönetici olarak kalır; lead'in sorumlusu yanına yazılır.
+    expect(await who(bulk)).toEqual([["admin", "rep-1"]]);
 
     const last = (await events(old)).find((e) => e.stageCode === "PROPOSAL")!;
     await app.db.query(
-      `INSERT INTO user_action_logs (id, occurred_at, actor_user_id, action, target_type, target_id, details)
-       VALUES ($1, $2, 'admin', 'stage.changed', 'lead', $3, '{"to":"PROPOSAL","bulk":true}'::jsonb)`,
+      `INSERT INTO user_action_logs (id, occurred_at, actor_user_id, action, lead_id, target_type, target_id, details)
+       VALUES ($1, $2, 'admin', 'stage.changed', $3::uuid, 'lead', $3::text, '{"to":"PROPOSAL","bulk":true}'::jsonb)`,
       [uuid(), new Date(Date.parse(last.occurredAt) + 400), old],
     );
     expect(await marked(old)).toContain("PROPOSAL");
+    // Eski kayıtta o anki sorumlu yok: lead'in şimdiki sorumlusu.
+    expect(await who(old)).toEqual([["admin", "rep-1"]]);
+  });
+
+  it("başkasının lead'leri: yapan değişmez, sorumlu ayrıca döner; karışık seçimde yalnız lead başına", async () => {
+    const ids = await newLeads(3);
+    const stage = (who: string, leadIds: string[], target: string) =>
+      call<BulkStageResultDto>(who, "POST", "/bulk/stage", { ...LOST, target, leadIds, batchId: uuid() });
+    const heads = async () => (await logs()).items.map((e) => [e.action, e.actorUserId, e.behalfOf]);
+
+    const r = await stage("admin", ids, "PROPOSAL");
+    await call("admin", "POST", "/bulk/undo", { items: r.body.done, batchId: uuid() });
+    expect(await heads()).toEqual([
+      ["stage.undone", "admin", "rep-1"],
+      ["stage.changed", "admin", "rep-1"],
+    ]);
+    // Sorumlu sonradan değişse de kayıt o anki sorumluyu gösterir.
+    await call("admin", "POST", `/leads/${ids[0]}/assign`, { toUserId: null });
+    expect((await heads()).slice(1)).toEqual([
+      ["stage.undone", "admin", "rep-1"],
+      ["stage.changed", "admin", "rep-1"],
+    ]);
+
+    await stage("admin", ids, "PROPOSAL");
+    const mixed = (await logs()).items[0]!;
+    expect([mixed.bulkTotal, mixed.behalfOf]).toEqual([3, undefined]);
+    expect((await members(mixed.id)).map((e) => e.behalfOf).filter(Boolean)).toEqual(["rep-1", "rep-1"]);
+
+    await stage("rep1", ids.slice(1), "LOST");
+    expect((await heads())[0]).toEqual(["stage.changed", "rep-1", undefined]);
   });
 
   it("lead listesi de günlüğü görme izni ister; toplu olmayan ya da geçersiz kimlik boş döner", async () => {

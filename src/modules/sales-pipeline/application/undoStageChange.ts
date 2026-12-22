@@ -70,7 +70,10 @@ export class UndoStageChange {
           actor: input.actor,
           action: "stage.undone",
           lead,
-          details: { to: plan.value.revertTo, ...bulkDetails(input.batchId) },
+          details: {
+            to: plan.value.revertTo,
+            ...(input.batchId ? { ...bulkDetails(input.batchId), owner: lead.assignedUserId } : {}),
+          },
         },
         repos,
       );

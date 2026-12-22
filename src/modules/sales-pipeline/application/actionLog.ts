@@ -111,7 +111,14 @@ export type ActionLogEntry = Omit<ActionLogRecord<ActionType>, "targetType" | "r
 };
 
 /** Listelenen kayıt; `bulkTotal` doluysa satır bir toplu işlemi temsil eder (kaç lead). */
-export type ListedAction = ActionLogEntry & { bulkTotal?: number | undefined };
+export type ListedAction = ActionLogEntry & {
+  bulkTotal?: number | undefined;
+  /**
+   * Toplu aşama işlemi başkasının lead'inde yapıldı: lead'in o anki sorumlusu ("Yuşa adına"). Yapan kişi her zaman
+   * `actorUserId`'dir. Temsilci satırda yalnız bütün lead'ler aynı kişininse dolu.
+   */
+  behalfOf?: string | undefined;
+};
 
 /** Toplu işlemin günlük ayrıntıları; numara yoksa (tekli işlem) boş. */
 export const bulkDetails = (batchId: string | undefined): Record<string, unknown> =>
@@ -122,9 +129,12 @@ export const LEGACY_BULK_GAP_MS = 2 * 60_000;
 /** Numarasız kayıtta aşama olayı ile günlük satırı aynı transaction'dadır; saatleri en çok bu kadar ayrışır. */
 const LEGACY_MARK_GAP_MS = 30_000;
 
-/** Lead'in aşama değişikliklerinden toplu işlemle yapılanlar (`changeId`). */
-export function bulkChangeIds(events: readonly StageEvent[], marks: readonly BulkStageMark[]): Set<string> {
-  const out = new Set<string>();
+/** Lead'in aşama değişikliklerinden toplu işlemle yapılanlar: `changeId` → kimin adına (yoksa null). */
+export function bulkChangeIds(
+  events: readonly StageEvent[],
+  marks: readonly BulkStageMark[],
+): Map<string, string | null> {
+  const out = new Map<string, string | null>();
   for (const m of marks) {
     const id =
       m.changeId ??
@@ -134,7 +144,7 @@ export function bulkChangeIds(events: readonly StageEvent[], marks: readonly Bul
           e.actorUserId === m.actorUserId &&
           Math.abs(e.occurredAt.getTime() - m.at.getTime()) <= LEGACY_MARK_GAP_MS,
       )?.changeId;
-    if (id) out.add(id);
+    if (id) out.set(id, m.behalfOf);
   }
   return out;
 }
@@ -163,7 +173,7 @@ export interface ActionLogStore extends ActionLogWriter {
   /** En yeni önce: `(occurred_at DESC, id DESC)`. */
   list(filter: ActionLogFilter): Promise<ListedAction[]>;
   /** Kaydın ait olduğu toplu işlemin lead başına birer kaydı; toplu değilse boş. */
-  bulkMembers(id: string): Promise<ActionLogEntry[]>;
+  bulkMembers(id: string): Promise<ListedAction[]>;
   /** Günlükte kaydı olan kullanıcı kimlikleri (süzgeç listesi). */
   actors(): Promise<string[]>;
 }
@@ -312,7 +322,7 @@ export class ActionLogQueries {
   async bulkMembers(input: {
     viewer: ListActionsInput["viewer"];
     id: string;
-  }): Promise<Result<ActionLogEntry[], RuleError>> {
+  }): Promise<Result<ListedAction[], RuleError>> {
     const allowed = canSeeLogs(input.viewer);
     if (!allowed.ok) return allowed;
     const rows = isUuid(input.id) ? await this.store.bulkMembers(input.id) : [];
@@ -330,7 +340,7 @@ export class InMemoryActionLogStore implements ActionLogStore {
     this.rows.push({ ...entry });
   }
   /** Gruplama yalnız Postgres deposundadır (ekranı o besler); burada kayıtlar tek tek döner. */
-  async bulkMembers(): Promise<ActionLogEntry[]> {
+  async bulkMembers(): Promise<ListedAction[]> {
     return [];
   }
   async bulkStageChanges(): Promise<BulkStageMark[]> {

@@ -331,6 +331,8 @@ export interface BulkStageMark {
   to: string;
   actorUserId: string;
   at: Date;
+  /** İşlem kimin lead'inde yapıldı; yapan kişinin kendi lead'i ya da havuzsa null. */
+  behalfOf: string | null;
 }
 
 /** Günlüğe yazma (yalnız ekleme) ve lead sayfasının zaman çizelgesi için tek okuma. */

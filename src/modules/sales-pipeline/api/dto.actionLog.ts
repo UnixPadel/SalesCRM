@@ -97,6 +97,8 @@ export interface ActionLogDto {
   details: Record<string, unknown>;
   /** `grouped=1`: satır bir toplu işlemi temsil ediyorsa lead sayısı; lead'ler `/action-logs/:id/bulk` ile gelir. */
   bulkTotal?: number;
+  /** Toplu aşama işlemi bu kişinin lead'lerinde yapıldı ("Yuşa adına"); yapan her zaman `actorUserId`. */
+  behalfOf?: string;
 }
 
 export interface ActionLogPageDto {

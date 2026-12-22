@@ -670,7 +670,12 @@ function TimelineItem({
         </div>
         <small className="muted">
           {fmtDate(e.occurredAt, true)}
-          {e.actorUserId && ` · ${t("stage.by", { who: who(e.actorUserId) })}`}
+          {e.actorUserId &&
+            ` · ${
+              e.behalfOf
+                ? t("stage.byFor", { owner: who(e.behalfOf), who: who(e.actorUserId) })
+                : t("stage.by", { who: who(e.actorUserId) })
+            }`}
           {e.value && (
             <>
               {" · "}
