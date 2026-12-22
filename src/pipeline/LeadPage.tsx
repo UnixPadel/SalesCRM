@@ -665,6 +665,7 @@ function TimelineItem({
         <div className="tl-stage">
           <b>{stageName(e.stageCode)}</b>
           {e.origin === "auto_fill" && <span className="tag tag-neutral">{t("stage.autoFill")}</span>}
+          {e.bulk && e.origin !== "auto_fill" && <span className="tag">{t("bulk.tag")}</span>}
           {e.undoneAt && <span className="tag tag-neutral">{t("stage.undoneTag")}</span>}
         </div>
         <small className="muted">

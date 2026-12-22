@@ -33,6 +33,7 @@ export function registerBulkRoutes(r: Router, deps: BulkRouteDeps): void {
         lostReasonCode: typeof b.lostReasonCode === "string" ? b.lostReasonCode : null,
         lostNote: typeof b.lostNote === "string" ? b.lostNote : null,
         customerStatus: b.customerStatus,
+        batchId: b.batchId,
         requireLostNote: !a.isAdmin,
         requireContact: !a.isAdmin,
       }),
@@ -42,11 +43,11 @@ export function registerBulkRoutes(r: Router, deps: BulkRouteDeps): void {
   r.post("/bulk/undo", async (req, res) => {
     const a = actor(req, res, true);
     if (!a) return;
-    const raw = (req.body as Partial<BulkUndoBody> | undefined)?.items;
-    const items = (Array.isArray(raw) ? raw : []).filter(
+    const b = (req.body ?? {}) as Partial<BulkUndoBody>;
+    const items = (Array.isArray(b.items) ? b.items : []).filter(
       (x) => typeof x?.leadId === "string" && typeof x.changeId === "string" && !!x.changeId,
     );
-    send(res, await pipeline.bulk.undo({ items, actor: a }));
+    send(res, await pipeline.bulk.undo({ items, actor: a, batchId: b.batchId }));
   });
 
   r.post("/bulk/assign", async (req, res) => {
@@ -57,6 +58,6 @@ export function registerBulkRoutes(r: Router, deps: BulkRouteDeps): void {
     if (b.toUserId !== null && (typeof b.toUserId !== "string" || !b.toUserId)) {
       return send(res, err(new RuleError("bulk.owner_required", "Lead'lerin verileceği kişiyi seçin.", {})));
     }
-    send(res, await pipeline.bulk.assign({ leadIds: b.leadIds, toUserId: b.toUserId, actor: a }));
+    send(res, await pipeline.bulk.assign({ leadIds: b.leadIds, toUserId: b.toUserId, actor: a, batchId: b.batchId }));
   });
 }

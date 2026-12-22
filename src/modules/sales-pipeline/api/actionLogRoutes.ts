@@ -5,10 +5,11 @@ import {
   isActionType,
   isTargetType,
   type ActionLogQueries,
+  type ListedAction,
   type ActionType,
   type Actor,
 } from "../application";
-import type { ActionLogPageDto } from "./dto.actionLog";
+import type { ActionLogDto, ActionLogPageDto } from "./dto.actionLog";
 
 /**
  * İşlem günlüğü ucu (Yönetim > Loglar). Görme izni kişi bazındadır (`seesLogs`, server/roles.mjs CRM_LOG_VIEWERS);
@@ -16,6 +17,7 @@ import type { ActionLogPageDto } from "./dto.actionLog";
  * ucu yoktur ve olmayacaktır (tablo da reddeder, migration 0027).
  *
  * Süzgeçler: actor · action (virgülle) · target (hedef türü) · targetId · q (hedef adında arama) · result · from · to.
+ * `grouped=1`: toplu işlem tek satır; içindeki lead'ler `/action-logs/:id/bulk`.
  */
 export interface ActionLogRouteDeps {
   actionLog: ActionLogQueries;
@@ -39,6 +41,21 @@ function cursor(v: unknown): { at: Date; id: string } | undefined {
   return d && id && /^[0-9a-f-]{36}$/i.test(id) ? { at: d, id } : undefined;
 }
 
+const toDto = (e: ListedAction): ActionLogDto => ({
+  id: e.id,
+  occurredAt: e.occurredAt.toISOString(),
+  actorUserId: e.actorUserId,
+  action: e.action,
+  leadId: e.leadId,
+  leadName: e.leadName,
+  targetType: e.targetType,
+  targetId: e.targetId,
+  targetLabel: e.targetLabel,
+  result: e.result,
+  details: e.details,
+  ...(e.bulkTotal === undefined ? {} : { bulkTotal: e.bulkTotal }),
+});
+
 export function registerActionLogRoutes(r: Router, deps: ActionLogRouteDeps): void {
   r.get("/action-logs", async (req, res) => {
     const a = deps.actor(req, res, false);
@@ -58,25 +75,22 @@ export function registerActionLogRoutes(r: Router, deps: ActionLogRouteDeps): vo
       to: day(req.query["to"]),
       before: cursor(req.query["before"]),
       limit: Number(req.query["limit"]) || undefined,
+      grouped: req.query["grouped"] === "1",
     });
     if (!result.ok) return deps.sendError(res, result.error);
     const body: ActionLogPageDto = {
-      items: result.value.items.map((e) => ({
-        id: e.id,
-        occurredAt: e.occurredAt.toISOString(),
-        actorUserId: e.actorUserId,
-        action: e.action,
-        leadId: e.leadId,
-        leadName: e.leadName,
-        targetType: e.targetType,
-        targetId: e.targetId,
-        targetLabel: e.targetLabel,
-        result: e.result,
-        details: e.details,
-      })),
+      items: result.value.items.map(toDto),
       next: result.value.next ? `${result.value.next.at.toISOString()}|${result.value.next.id}` : null,
       actors: result.value.actors,
     };
     res.json(body);
+  });
+
+  r.get("/action-logs/:id/bulk", async (req, res) => {
+    const a = deps.actor(req, res, false);
+    if (!a) return;
+    const result = await deps.actionLog.bulkMembers({ viewer: a, id: String(req.params["id"]) });
+    if (!result.ok) return deps.sendError(res, result.error);
+    res.json(result.value.map(toDto));
   });
 }

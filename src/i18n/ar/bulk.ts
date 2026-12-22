@@ -4,6 +4,7 @@ import { LEADS } from "./plurals";
 
 export const AR_BULK: Record<keyof typeof BULK_DICT, string> = {
   "bulk.bar": "إجراءات جماعية",
+  "bulk.tag": "إجراء جماعي",
   "bulk.selectAll": "تحديد الكل",
   "bulk.selectLead": "تحديد: {name}",
   "bulk.selectPage": "تحديد هذه الصفحة",

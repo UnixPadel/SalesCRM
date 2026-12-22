@@ -347,14 +347,14 @@ tr.is-archived td {
   border-radius: var(--r-2);
   background: var(--surface-1);
 }
-.log-list li {
+.log-list > li {
   display: grid;
   grid-template-columns: 11.5rem minmax(0, 1fr);
   gap: var(--s-3);
   padding: var(--s-2) var(--s-3);
   border-block-end: 1px solid var(--border);
 }
-.log-list li:last-child {
+.log-list > li:last-child {
   border-block-end: 0;
 }
 .log-list time {
@@ -368,6 +368,34 @@ tr.is-archived td {
 }
 .log-lead {
   font-weight: 700;
+}
+/* Toplu işlem: tek cümle, açılınca lead'ler sütunlar hâlinde. */
+.log-bulk summary {
+  display: flex;
+  gap: var(--s-1);
+  cursor: pointer;
+  list-style: none;
+}
+.log-bulk summary::-webkit-details-marker {
+  display: none;
+}
+.log-bulk summary .ic {
+  flex: none;
+  margin-block-start: 0.2em;
+}
+.log-bulk[open] summary .ic {
+  transform: rotate(180deg);
+}
+.log-bulk ul {
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  padding-inline-start: calc(16px + var(--s-1));
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--s-1) var(--s-4);
+  max-block-size: 24rem;
+  overflow-y: auto;
 }
 /* Başarısız deneme: cümlenin önünde kısa etiket (yetki yok / geçersiz / hata). */
 .log-result {

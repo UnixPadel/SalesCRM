@@ -1,5 +1,5 @@
 import { RuleError, err, ok, type Clock, type IdGenerator, type Logger, type Result } from "../../shared/kernel";
-import type { ActionLogRecord, ActionLogWriter, Repositories, UnitOfWork } from "../domain";
+import type { ActionLogRecord, ActionLogWriter, BulkStageMark, Repositories, StageEvent, UnitOfWork } from "../domain";
 
 /**
  * İşlem günlüğü (2026-11-20; 2026-11-27 bütün işlemler + değiştirilemez): yönetimdeki "Loglar" sekmesi okur.
@@ -9,6 +9,7 @@ import type { ActionLogRecord, ActionLogWriter, Repositories, UnitOfWork } from 
  *  - Yönetim paneli, aktarımlar, oturum ve reddedilen istekler HTTP katmanında (src/bootstrap/auditTrail.ts) yazılır.
  *  - Satırlar yalnız eklenir: veritabanı UPDATE / DELETE / TRUNCATE'i reddeder (migration 0027), arayüzde silme yoktur.
  *  - Kişisel veri değerleri (telefon, e-posta, ad) `details`'e yazılmaz; yalnız alan adları ve kişisel olmayan değerler.
+ *  - Toplu işlemde lead başına satır yazılır (`details.bulk`, `details.batchId`); ekranda tek satırda toplanır.
  *  - İçe aktarma, taşıma ve reklam akışı (kişi olmayan aktörler) kaydedilmez.
  */
 export const ACTION_TYPES = [
@@ -109,6 +110,35 @@ export type ActionLogEntry = Omit<ActionLogRecord<ActionType>, "targetType" | "r
   result: ActionResult;
 };
 
+/** Listelenen kayıt; `bulkTotal` doluysa satır bir toplu işlemi temsil eder (kaç lead). */
+export type ListedAction = ActionLogEntry & { bulkTotal?: number | undefined };
+
+/** Toplu işlemin günlük ayrıntıları; numara yoksa (tekli işlem) boş. */
+export const bulkDetails = (batchId: string | undefined): Record<string, unknown> =>
+  batchId ? { bulk: true, batchId } : {};
+
+/** Numarasız ilk toplu kayıtlar (2026-12-22): aynı kişi, işlem ve hedefte araları bundan kısa olanlar tek işlemdir. */
+export const LEGACY_BULK_GAP_MS = 2 * 60_000;
+/** Numarasız kayıtta aşama olayı ile günlük satırı aynı transaction'dadır; saatleri en çok bu kadar ayrışır. */
+const LEGACY_MARK_GAP_MS = 30_000;
+
+/** Lead'in aşama değişikliklerinden toplu işlemle yapılanlar (`changeId`). */
+export function bulkChangeIds(events: readonly StageEvent[], marks: readonly BulkStageMark[]): Set<string> {
+  const out = new Set<string>();
+  for (const m of marks) {
+    const id =
+      m.changeId ??
+      events.find(
+        (e) =>
+          e.stageCode === m.to &&
+          e.actorUserId === m.actorUserId &&
+          Math.abs(e.occurredAt.getTime() - m.at.getTime()) <= LEGACY_MARK_GAP_MS,
+      )?.changeId;
+    if (id) out.add(id);
+  }
+  return out;
+}
+
 export interface ActionLogFilter {
   actorUserId?: string | undefined;
   actions?: readonly ActionType[] | undefined;
@@ -124,12 +154,16 @@ export interface ActionLogFilter {
   /** Anahtar kümesi: bu (occurred_at, id) çiftinden öncekiler. */
   before?: { at: Date; id: string } | undefined;
   limit: number;
+  /** Toplu işlemler tek satır: süzgece uyan en yeni lead'i temsil eder, `bulkTotal` işlemin bütün lead'leridir. */
+  grouped?: boolean | undefined;
 }
 
 export interface ActionLogStore extends ActionLogWriter {
   insert(entry: ActionLogEntry): Promise<void>;
   /** En yeni önce: `(occurred_at DESC, id DESC)`. */
-  list(filter: ActionLogFilter): Promise<ActionLogEntry[]>;
+  list(filter: ActionLogFilter): Promise<ListedAction[]>;
+  /** Kaydın ait olduğu toplu işlemin lead başına birer kaydı; toplu değilse boş. */
+  bulkMembers(id: string): Promise<ActionLogEntry[]>;
   /** Günlükte kaydı olan kullanıcı kimlikleri (süzgeç listesi). */
   actors(): Promise<string[]>;
 }
@@ -151,6 +185,7 @@ export interface ActionRecorder {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
 
 export class ActionLog implements ActionRecorder {
   constructor(
@@ -233,10 +268,11 @@ export interface ListActionsInput {
   to?: Date | undefined;
   before?: { at: Date; id: string } | undefined;
   limit?: number | undefined;
+  grouped?: boolean | undefined;
 }
 
 export interface ActionLogPage {
-  items: ActionLogEntry[];
+  items: ListedAction[];
   /** Devamı varsa son satırın anahtarı. */
   next: { at: Date; id: string } | null;
   actors: string[];
@@ -246,9 +282,8 @@ export class ActionLogQueries {
   constructor(private readonly store: ActionLogStore) {}
 
   async list(input: ListActionsInput): Promise<Result<ActionLogPage, RuleError>> {
-    if (input.viewer.seesLogs !== true) {
-      return err(new RuleError("logs.forbidden", "İşlem günlüğünü görme yetkiniz yok.", {}));
-    }
+    const allowed = canSeeLogs(input.viewer);
+    if (!allowed.ok) return allowed;
     const limit = Math.min(Math.max(1, Math.floor(input.limit ?? LOG_PAGE_DEFAULT)), LOG_PAGE_MAX);
     const search = input.search?.trim().slice(0, 100) || undefined;
     const rows = await this.store.list({
@@ -262,6 +297,7 @@ export class ActionLogQueries {
       to: input.to,
       before: input.before,
       limit: limit + 1,
+      grouped: input.grouped,
     });
     const items = rows.slice(0, limit);
     const last = items[items.length - 1];
@@ -271,7 +307,21 @@ export class ActionLogQueries {
       actors: await this.store.actors(),
     });
   }
+
+  /** Toplu işlem satırı açılınca: içindeki lead'ler, ada göre. */
+  async bulkMembers(input: {
+    viewer: ListActionsInput["viewer"];
+    id: string;
+  }): Promise<Result<ActionLogEntry[], RuleError>> {
+    const allowed = canSeeLogs(input.viewer);
+    if (!allowed.ok) return allowed;
+    const rows = isUuid(input.id) ? await this.store.bulkMembers(input.id) : [];
+    return ok(rows.sort((a, b) => a.targetLabel.localeCompare(b.targetLabel, "tr", { numeric: true })));
+  }
 }
+
+const canSeeLogs = (viewer: ListActionsInput["viewer"]): Result<true, RuleError> =>
+  viewer.seesLogs === true ? ok(true) : err(new RuleError("logs.forbidden", "İşlem günlüğünü görme yetkiniz yok.", {}));
 
 /** Testler ve bellek içi kurulum. Gerçek tablo gibi yalnız ekler. */
 export class InMemoryActionLogStore implements ActionLogStore {
@@ -279,7 +329,14 @@ export class InMemoryActionLogStore implements ActionLogStore {
   async insert(entry: ActionLogEntry): Promise<void> {
     this.rows.push({ ...entry });
   }
-  async list(f: ActionLogFilter): Promise<ActionLogEntry[]> {
+  /** Gruplama yalnız Postgres deposundadır (ekranı o besler); burada kayıtlar tek tek döner. */
+  async bulkMembers(): Promise<ActionLogEntry[]> {
+    return [];
+  }
+  async bulkStageChanges(): Promise<BulkStageMark[]> {
+    return [];
+  }
+  async list(f: ActionLogFilter): Promise<ListedAction[]> {
     const key = (e: { occurredAt: Date; id: string }) => `${e.occurredAt.toISOString()}|${e.id}`;
     const before = f.before ? key({ occurredAt: f.before.at, id: f.before.id }) : null;
     const q = f.search?.toLocaleLowerCase("tr");

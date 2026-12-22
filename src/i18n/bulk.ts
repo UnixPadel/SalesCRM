@@ -1,6 +1,7 @@
 /** Toplu işlem metinleri (2026-12-22); `dict.ts` sözlüğe yayar. */
 export const BULK_DICT = {
   "bulk.bar": ["Toplu işlem", "Bulk actions"],
+  "bulk.tag": ["Toplu işlem", "Bulk action"],
   "bulk.selectAll": ["Tümünü seç", "Select all"],
   "bulk.selectLead": ["Seç: {name}", "Select: {name}"],
   "bulk.selectPage": ["Bu sayfadakileri seç", "Select this page"],

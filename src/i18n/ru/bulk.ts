@@ -4,6 +4,7 @@ import { LEADS } from "./plurals";
 
 export const RU_BULK: Record<keyof typeof BULK_DICT, string> = {
   "bulk.bar": "Массовые действия",
+  "bulk.tag": "Массовое действие",
   "bulk.selectAll": "Выбрать все",
   "bulk.selectLead": "Выбрать: {name}",
   "bulk.selectPage": "Выбрать эту страницу",

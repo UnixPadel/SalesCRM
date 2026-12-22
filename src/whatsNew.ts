@@ -46,6 +46,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
           title: "Sorumluyu toplu değiştirme",
           text: "Seçtiğiniz lead'leri «Sorumlu değiştir» ile tek seferde başka birine verin ya da ortak havuza bırakın.",
         },
+        {
+          title: "Toplu işlemler Loglar'da tek satır",
+          text: "Loglar'da toplu işlem «117 lead» gibi tek satırda görünür; satıra tıklayınca içindeki lead'ler açılır.",
+        },
       ],
       en: [
         {
@@ -55,6 +59,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         {
           title: "Change the owner in bulk",
           text: 'Give the selected leads to someone else or release them to the shared pool at once with "Change owner".',
+        },
+        {
+          title: "Bulk actions on one log line",
+          text: 'In Logs, a bulk action shows as one line such as "117 leads"; click the line to see the leads in it.',
         },
       ],
       ar: [
@@ -66,6 +74,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
           title: "تغيير المسؤول دفعة واحدة",
           text: "أسند العملاء المحددين إلى شخص آخر أو أعدهم إلى المجموعة المشتركة دفعة واحدة عبر «تغيير المسؤول».",
         },
+        {
+          title: "الإجراء الجماعي في سطر واحد",
+          text: "يظهر الإجراء الجماعي في «السجلات» سطرًا واحدًا مع عدد العملاء؛ اضغط على السطر لعرض العملاء الذين شملهم.",
+        },
       ],
       ru: [
         {
@@ -75,6 +87,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         {
           title: "Массовая смена ответственного",
           text: "Передайте выбранные лиды другому человеку или верните их в общий пул одним действием «Сменить ответственного».",
+        },
+        {
+          title: "Массовые действия одной строкой",
+          text: "В разделе «Журнал» массовое действие показано одной строкой с числом лидов; нажмите на неё, чтобы увидеть сами лиды.",
         },
       ],
     },
@@ -96,6 +112,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
           title: "Yanlış olursa geri alın",
           text: "Sonuç penceresindeki «Geri al» düğmesi, taşınan lead'leri 10 dakika içinde önceki aşamasına döndürür.",
         },
+        {
+          title: "Toplu değişiklik zaman çizelgesinde yazar",
+          text: "Lead sayfasındaki «Zaman çizelgesi»nde, toplu işlemle değişen aşamanın yanında «Toplu işlem» etiketi görünür.",
+        },
       ],
       en: [
         {
@@ -109,6 +129,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         {
           title: "Undo if something is wrong",
           text: 'The "Undo" button in the result window returns the moved leads to their previous stage within 10 minutes.',
+        },
+        {
+          title: "Bulk changes marked in the timeline",
+          text: 'On the lead page, the "Timeline" shows a "Bulk action" tag next to stages changed in bulk.',
         },
       ],
       ar: [
@@ -124,6 +148,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
           title: "تراجع إذا حدث خطأ",
           text: "زر «تراجع» في نافذة النتيجة يعيد العملاء المنقولين إلى مرحلتهم السابقة خلال 10 دقائق.",
         },
+        {
+          title: "الإجراء الجماعي في السجل الزمني",
+          text: "في صفحة العميل يعرض «السجل الزمني» علامة «إجراء جماعي» بجانب المرحلة التي تغيرت ضمن إجراء جماعي.",
+        },
       ],
       ru: [
         {
@@ -137,6 +165,10 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         {
           title: "Ошиблись — отмените",
           text: "Кнопка «Отменить» в окне результата в течение 10 минут вернёт перенесённые лиды на прежний этап.",
+        },
+        {
+          title: "Массовые действия в хронологии",
+          text: "На странице лида в разделе «Хронология» рядом с этапом, изменённым массово, стоит метка «Массовое действие».",
         },
       ],
     },

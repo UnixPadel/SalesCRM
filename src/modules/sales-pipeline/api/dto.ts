@@ -209,6 +209,8 @@ export interface StageEventDto {
   /** Nitelikli ayrıntıları; eski ve otomatik doldurulan olaylarda null ya da yok. */
   qualificationDetails?: QualificationDetailsDto | null;
   undoneAt: string | null;
+  /** Lead ayrıntısında: değişiklik toplu işlemle yapıldı. */
+  bulk?: boolean;
 }
 
 /** Nitelikli sorularına "evet" denince zorunlu ayrıntılar: kurulumda ay sayısı ya da belli ay (tam olarak biri). */
@@ -512,6 +514,8 @@ export interface BulkStageBody {
   lostNote?: string | null;
   /** Üzerinde çalışılıyor: hepsine yazılacak müşteri durumu. */
   customerStatus?: string | null;
+  /** İşlem numarası (UUID): parçalara bölünen seçimde hepsinde aynı; günlükte tek satır olur. */
+  batchId?: string;
 }
 export interface BulkStageDoneDto {
   leadId: string;
@@ -527,12 +531,14 @@ export interface BulkStageResultDto {
 /** POST /bulk/undo: toplu aşama değişikliğinin geri alınması (10 dakika, en çok 50 lead). */
 export interface BulkUndoBody {
   items: BulkStageDoneDto[];
+  batchId?: string;
 }
 
 /** POST /bulk/assign: yalnız yönetici; null = ortak havuz. */
 export interface BulkAssignBody {
   leadIds: string[];
   toUserId: string | null;
+  batchId?: string;
 }
 
 /** /bulk/undo ve /bulk/assign yanıtı. */

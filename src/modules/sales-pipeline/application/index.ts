@@ -146,6 +146,7 @@ export {
   ActionLog,
   ActionLogQueries,
   InMemoryActionLogStore,
+  LEGACY_BULK_GAP_MS,
   LOG_PAGE_MAX,
   TARGET_TYPES,
   isActionResult,
@@ -160,6 +161,7 @@ export {
   type ActionRecorder,
   type ActionType,
   type ListActionsInput,
+  type ListedAction,
   type RecordActionInput,
 } from "./actionLog";
 export { canAct, canSee, loadActionableLead } from "./visibility";

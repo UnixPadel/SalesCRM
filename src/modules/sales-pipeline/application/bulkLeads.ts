@@ -6,10 +6,14 @@
  *    Yalnız ileri taşır; yönetici de toplu işlemle geri çekemez. Kazanıldı toplu yapılmaz (tutar lead başınadır).
  *  - Sorumlu değiştirme (yalnız yönetici): tek transaction; lead başına bildirim gitmez, kişi tek özet alır.
  *
+ * İşlem numarası (`batchId`): arayüz büyük seçimi parçalar hâlinde yollar ve hepsinde aynı numarayı verir; günlükte
+ * bütün parçalar tek satır olur. Numaranın başına işlem türü eklenir: aynı numarayla gelen başka bir işlem ayrı satırdır.
+ *
  * Atlananlarda yalnız kimlik ve neden döner; adı arayüz kendi listesinden yazar (görünmeyen lead'in adı sızmaz).
  */
 import { RuleError, err, ok, type Result } from "../../shared/kernel";
 import { isCustomerStatus, statusNeedsLost, type CustomerStatus, type DomainEvent, type StageCode } from "../domain";
+import { bulkDetails, isUuid } from "./actionLog";
 import type { ChangeLeadStage } from "./changeLeadStage";
 import type { SetCustomerStatus } from "./leadStatus";
 import { requireAdmin } from "./permissions";
@@ -46,6 +50,8 @@ export interface BulkStageInput {
   requireContact?: boolean;
   /** Üzerinde çalışılıyor: hepsine yazılacak müşteri durumu; verilmezse durumlar değişmez. */
   customerStatus?: unknown;
+  /** İşlem numarası (UUID); verilmezse bu istek tek başına bir işlem sayılır. */
+  batchId?: unknown;
 }
 
 export interface BulkStageDone {
@@ -63,6 +69,7 @@ export interface BulkStageResult {
 export interface BulkUndoInput {
   items: readonly { leadId: string; changeId: string; previousStatus?: unknown }[];
   actor: Actor;
+  batchId?: unknown;
 }
 
 export interface BulkUndoResult {
@@ -75,6 +82,7 @@ export interface BulkAssignInput {
   /** null = ortak havuza bırak. */
   toUserId: string | null;
   actor: Actor;
+  batchId?: unknown;
 }
 
 export interface BulkAssignResult {
@@ -99,6 +107,7 @@ export class BulkLeads {
       return err(new RuleError("lead.customer_status", "Müşteri durumu listede yok.", { customerStatus: status }));
     }
 
+    const batchId = this.batch(input.target, input.batchId);
     const out: BulkStageResult = { done: [], skipped: [] };
     for (const leadId of ids.value) {
       const r = await this.guard(leadId, () =>
@@ -111,7 +120,7 @@ export class BulkLeads {
           requireLostNote: input.requireLostNote === true,
           requireContact: input.requireContact === true,
           forwardOnly: true,
-          bulk: true,
+          batchId,
         }),
       );
       if (!r.ok) {
@@ -124,7 +133,7 @@ export class BulkLeads {
       if (status !== null && before !== status) {
         // Aşama geçti; durum yazılamasa da lead taşınmış sayılır (tekli pencereyle aynı sıra).
         const saved = await this.guard(leadId, () =>
-          this.commands.status.execute({ leadId, status, actor: input.actor, applyStageRule: false }),
+          this.commands.status.execute({ leadId, status, actor: input.actor, applyStageRule: false, batchId }),
         );
         if (saved.ok) done.previousStatus = before;
       }
@@ -144,11 +153,12 @@ export class BulkLeads {
     const byId = new Map(input.items.map((x) => [x.leadId, x]));
     const ids = leadIdsOf([...byId.keys()], BULK_STAGE_MAX);
     if (!ids.ok) return ids;
+    const batchId = this.batch("undo", input.batchId);
     const out: BulkUndoResult = { done: [], skipped: [] };
     for (const leadId of ids.value) {
       const item = byId.get(leadId)!;
       const r = await this.guard(leadId, () =>
-        this.commands.undo.execute({ leadId, actor: input.actor, changeId: item.changeId }),
+        this.commands.undo.execute({ leadId, actor: input.actor, changeId: item.changeId, batchId }),
       );
       if (!r.ok) {
         out.skipped.push({ leadId, code: r.error.code });
@@ -161,6 +171,7 @@ export class BulkLeads {
             status: item.previousStatus,
             actor: input.actor,
             applyStageRule: false,
+            batchId,
           }),
         );
       }
@@ -190,6 +201,7 @@ export class BulkLeads {
         );
       }
     }
+    const batchId = this.batch(`assign:${toUserId ?? ""}`, input.batchId);
     const now = this.deps.clock.now();
     const { result, events } = await this.deps.uow.run(async (repos) => {
       const byId = new Map((await repos.leads.list({ includeTest: true })).map((l) => [l.id, l]));
@@ -215,7 +227,12 @@ export class BulkLeads {
           await repos.leads.updateAssignee(leadId, toUserId, now);
         }
         await this.deps.actions?.record(
-          { actor: input.actor, action: "lead.assigned", lead, details: { from, to: toUserId, bulk: true } },
+          {
+            actor: input.actor,
+            action: "lead.assigned",
+            lead,
+            details: { from, to: toUserId, ...bulkDetails(batchId) },
+          },
           repos,
         );
         result.done.push(leadId);
@@ -244,6 +261,10 @@ export class BulkLeads {
         .catch((error: unknown) => this.deps.logger.warn("toplu atama bildirimi yazılamadı", { error }));
     }
     return ok(result);
+  }
+
+  private batch(kind: string, raw: unknown): string {
+    return `${kind}:${isUuid(raw) ? raw.toLowerCase() : this.deps.ids.next()}`;
   }
 
   /**

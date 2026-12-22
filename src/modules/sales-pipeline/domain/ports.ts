@@ -324,9 +324,19 @@ export interface ActionLogRecord<A extends string = string> {
   details: Record<string, unknown>;
 }
 
-/** Günlüğe yazma (yalnız ekleme). */
+/** Günlükte "toplu işlem" izi taşıyan bir aşama değişikliği. */
+export interface BulkStageMark {
+  /** 2026-12-22'nin ilk toplu işlemlerinde yazılmadı: null ise kişi, aşama ve saatle eşlenir. */
+  changeId: string | null;
+  to: string;
+  actorUserId: string;
+  at: Date;
+}
+
+/** Günlüğe yazma (yalnız ekleme) ve lead sayfasının zaman çizelgesi için tek okuma. */
 export interface ActionLogWriter {
   insert(entry: ActionLogRecord): Promise<void>;
+  bulkStageChanges(leadId: string): Promise<BulkStageMark[]>;
 }
 
 export interface Repositories {

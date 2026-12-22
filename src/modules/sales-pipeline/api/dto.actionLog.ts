@@ -95,6 +95,8 @@ export interface ActionLogDto {
    * {method,path,status} (HTTP katmanı). Kişisel veri değeri taşımaz.
    */
   details: Record<string, unknown>;
+  /** `grouped=1`: satır bir toplu işlemi temsil ediyorsa lead sayısı; lead'ler `/action-logs/:id/bulk` ile gelir. */
+  bulkTotal?: number;
 }
 
 export interface ActionLogPageDto {

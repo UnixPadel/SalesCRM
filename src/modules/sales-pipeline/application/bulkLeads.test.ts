@@ -267,9 +267,11 @@ describe("toplu sorumlu değişikliği", () => {
     expect([a, b].map((id) => lead(id).assignedUserId)).toEqual(["rep-2", "rep-2"]);
     expect(store.rows.map((x) => [x.userId, x.type])).toEqual([["rep-2", "leads_assigned"]]);
     expect(JSON.parse(store.rows[0]!.body)).toMatchObject({ count: 2, forUserId: "admin", forName: "Elshan" });
+    const batchId = log.rows[0]!.details["batchId"];
+    expect(batchId).toMatch(/^assign:rep-2:/);
     expect(log.rows.map((x) => x.details)).toEqual([
-      { from: "rep-1", to: "rep-2", bulk: true },
-      { from: null, to: "rep-2", bulk: true },
+      { from: "rep-1", to: "rep-2", bulk: true, batchId },
+      { from: null, to: "rep-2", bulk: true, batchId },
     ]);
   });
 

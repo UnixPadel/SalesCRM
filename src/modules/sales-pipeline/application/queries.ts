@@ -38,6 +38,7 @@ import {
   type StageEventOrigin,
   type StageSummary,
 } from "../domain";
+import { bulkChangeIds } from "./actionLog";
 import { currentEurRates, type Actor, type UseCaseDeps } from "./types";
 import { canSee } from "./visibility";
 
@@ -219,7 +220,8 @@ export interface LeadDetail {
   contactLogs: ContactLogRef[];
   /** Bağlı kuruluş (Faz 6d); yoksa null. */
   organization: Organization | null;
-  events: StageEvent[];
+  /** `bulk`: toplu işlemle yapılan değişiklik (işlem günlüğünden). */
+  events: (StageEvent & { bulk?: boolean })[];
   /** Açık ve bitmiş aktiviteler, vade sırasıyla. */
   activities: Activity[];
   /** Arayüz aşama kuralını tekrar yazmaz; izinli geçişleri buradan okur. */
@@ -410,6 +412,7 @@ export class LeadQueries {
       if (!lead) return err(new NotFoundError("Lead", leadId));
       if (!canSee(lead, actor)) return err(new NotFoundError("Lead", leadId));
       const events = await repos.stageEvents.listByLead(lead.id);
+      const bulk = bulkChangeIds(events, (await repos.actionLog?.bulkStageChanges(lead.id)) ?? []);
       const activities = await repos.activities.listByLead(lead.id);
       const organization = lead.organizationId ? await repos.organizations.findById(lead.organizationId) : undefined;
       const now = this.deps.clock.now();
@@ -461,7 +464,7 @@ export class LeadQueries {
           cleanup: cleanupInfo({ ...lead, ...acts, contact: tracking.contact }, now, tz),
         },
         contactLogs,
-        events,
+        events: events.map((e) => (bulk.has(e.changeId) ? { ...e, bulk: true } : e)),
         organization: organization ?? null,
         activities,
         allowedTransitions: allowedTransitions(lead.currentStage),

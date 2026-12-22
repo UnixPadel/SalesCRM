@@ -18,6 +18,11 @@ const without = <T extends { leadId: string }>(items: readonly T[], r: BulkOutco
   return items.filter((x) => !seen.has(x.leadId));
 };
 
+/** İşlem numarası: 50'şerlik parçaların hepsi aynı numarayla gider, günlükte tek satır olur. */
+const newBatch = (): { batchId?: string } =>
+  // Güvenli olmayan adreste (http) tarayıcı bu işlevi vermez; o zaman numarayı sunucu parça başına üretir.
+  typeof crypto.randomUUID === "function" ? { batchId: crypto.randomUUID() } : {};
+
 interface Finished {
   request: BulkRequest;
   leads: BulkLead[];
@@ -71,16 +76,22 @@ export function useBulk({
   const run = async (request: BulkRequest) => {
     if (!form) return;
     const ids = form.leads.map((l) => l.id);
+    const batch = newBatch();
     setProgress(0);
     setError(null);
     try {
       const outcome =
         request.kind === "stage"
-          ? await runChunks(ids, (part) => pipelineApi.bulkStage({ ...request.body, leadIds: part }), setProgress)
+          ? await runChunks(
+              ids,
+              (part) => pipelineApi.bulkStage({ ...request.body, ...batch, leadIds: part }),
+              setProgress,
+            )
           : // Sorumlu değişimi tek istektir: kişi tek özet bildirim alır.
             await runChunks(
               ids,
-              async (part) => idsOnly(await pipelineApi.bulkAssign({ leadIds: part, toUserId: request.toUserId })),
+              async (part) =>
+                idsOnly(await pipelineApi.bulkAssign({ ...batch, leadIds: part, toUserId: request.toUserId })),
               setProgress,
               ids.length,
             );
@@ -112,12 +123,13 @@ export function useBulk({
 
   const undo = async () => {
     if (!finished) return;
+    const batch = newBatch();
     setProgress(0);
     setError(null);
     try {
       const undone = await runChunks(
         finished.undoable,
-        async (part) => idsOnly(await pipelineApi.bulkUndo({ items: part })),
+        async (part) => idsOnly(await pipelineApi.bulkUndo({ ...batch, items: part })),
         setProgress,
       );
       setFinished({ ...finished, undone, undoable: without(finished.undoable, undone) });

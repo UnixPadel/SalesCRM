@@ -11,6 +11,7 @@ import {
   type StageCode,
   type StageContactInput,
 } from "../domain";
+import { bulkDetails } from "./actionLog";
 import type { ChangeLeadStage } from "./changeLeadStage";
 import { requireAdmin } from "./permissions";
 import type { Actor, UseCaseDeps } from "./types";
@@ -43,6 +44,8 @@ export interface SetCustomerStatusInput {
   lost?: { reasonCode: string | null; note: string | null } | null;
   /** Excel'den gelen değer: "İlgisiz" sabit neden ve notla, reklam sinyalsiz taşınır; öteki durumlar taşımaz. */
   fromExcel?: boolean;
+  /** Toplu işlemin ortak numarası (işlem günlüğü). */
+  batchId?: string | undefined;
 }
 
 /** Durumla birlikte yapılan aşama değişikliği; "Geri al" bu `changeId` ile çağrılır. */
@@ -161,7 +164,11 @@ export class SetCustomerStatus {
               actor: input.actor,
               action: "lead.status_changed",
               lead,
-              details: stageChange ? { status, stage: stageChange.to } : { status },
+              details: {
+                status,
+                ...(stageChange ? { stage: stageChange.to } : {}),
+                ...bulkDetails(input.batchId),
+              },
             },
             repos,
           );

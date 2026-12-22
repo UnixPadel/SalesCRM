@@ -1,5 +1,6 @@
 import { NotFoundError, RuleError, err, ok, type Result } from "../../shared/kernel";
 import { contactedCannotBeNew, keptAfterUndo, planUndo, statusNeedsLost, type Lead, type StageCode } from "../domain";
+import { bulkDetails } from "./actionLog";
 import type { Actor, UseCaseDeps } from "./types";
 import { canAct } from "./visibility";
 
@@ -12,6 +13,8 @@ export interface UndoStageChangeInput {
   removedLogId?: string | undefined;
   /** Yarıda kalan işlemin telafisi: lead işlemden önceki haline döner, temas denetimi yapılmaz. */
   compensates?: boolean | undefined;
+  /** Toplu geri almanın ortak numarası (işlem günlüğü). */
+  batchId?: string | undefined;
 }
 
 export interface UndoStageChangeResult {
@@ -63,7 +66,12 @@ export class UndoStageChange {
       const reset = statusNeedsLost(lead.customerStatus, plan.value.revertTo);
       if (reset) await repos.leads.setCustomerStatus(lead.id, null, now);
       await this.deps.actions?.record(
-        { actor: input.actor, action: "stage.undone", lead, details: { to: plan.value.revertTo } },
+        {
+          actor: input.actor,
+          action: "stage.undone",
+          lead,
+          details: { to: plan.value.revertTo, ...bulkDetails(input.batchId) },
+        },
         repos,
       );
       return ok({

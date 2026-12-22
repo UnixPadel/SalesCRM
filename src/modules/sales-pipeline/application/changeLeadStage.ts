@@ -19,6 +19,7 @@ import {
   type StageEvent,
   type ValidContact,
 } from "../domain";
+import { bulkDetails } from "./actionLog";
 import type { Actor, UseCaseDeps } from "./types";
 import { canAct } from "./visibility";
 
@@ -45,8 +46,8 @@ export interface ChangeLeadStageInput {
   noPlatformEvents?: boolean;
   /** Toplu işlem: yönetici de yalnız ileri taşır; geri çekme dalına girilmez (`stage.backward` / `stage.terminal`). */
   forwardOnly?: boolean;
-  /** İşlem günlüğünde "toplu işlem" izi. */
-  bulk?: boolean;
+  /** Toplu işlemin ortak numarası: günlükte tek satırda toplanır, zaman çizelgesinde "Toplu işlem" yazar. */
+  batchId?: string | undefined;
 }
 
 export interface ChangeLeadStageResult {
@@ -251,7 +252,11 @@ export class ChangeLeadStage {
             actor: input.actor,
             action: "stage.changed",
             lead,
-            details: { from: plan.value.from, to: plan.value.to, ...(input.bulk ? { bulk: true } : {}) },
+            details: {
+              from: plan.value.from,
+              to: plan.value.to,
+              ...(input.batchId ? { ...bulkDetails(input.batchId), changeId } : {}),
+            },
           },
           repos,
         );

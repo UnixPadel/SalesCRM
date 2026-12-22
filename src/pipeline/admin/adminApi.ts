@@ -26,6 +26,7 @@ import type {
   TerritoryRuleDto,
 } from "../../modules/sales-pipeline/api/dto";
 import type {
+  ActionLogDto,
   ActionLogPageDto,
   ActionResultDto,
   ActionTypeDto,
@@ -109,6 +110,8 @@ export const adminApi = {
     to?: string | undefined;
     before?: string | undefined;
     limit?: number | undefined;
+    /** Toplu işlemler tek satır. */
+    grouped?: boolean | undefined;
   }) => {
     const q = new URLSearchParams();
     if (p.actor) q.set("actor", p.actor);
@@ -121,9 +124,13 @@ export const adminApi = {
     if (p.to) q.set("to", p.to);
     if (p.before) q.set("before", p.before);
     if (p.limit) q.set("limit", String(p.limit));
+    if (p.grouped) q.set("grouped", "1");
     const qs = q.toString();
     return call<ActionLogPageDto>("GET", `/action-logs${qs ? "?" + qs : ""}`);
   },
+
+  /** Toplu işlem satırının lead'leri. */
+  actionLogBulk: (id: string) => call<ActionLogDto[]>("GET", `/action-logs/${enc(id)}/bulk`),
 
   mergePerson: (targetId: string, sourceId: string) =>
     call<MergePersonResultDto>("POST", `/persons/${enc(targetId)}/merge`, { sourceId }),

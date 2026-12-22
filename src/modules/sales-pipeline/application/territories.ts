@@ -20,6 +20,7 @@ import {
   type DomainEvent,
   type TerritoryRule,
 } from "../domain";
+import { bulkDetails } from "./actionLog";
 import { requireAdmin } from "./permissions";
 import type { Actor, UseCaseDeps } from "./types";
 
@@ -229,6 +230,8 @@ export class TerritoryAdmin {
       );
       const names = new Map(leads.map((l) => [l.id, l.fullName]));
       const done: typeof plan = [];
+      // Günlükte kişi başına tek satır.
+      const batchId = this.deps.ids.next();
       if (!input.dryRun) {
         for (const p of plan) {
           if (!(await repos.leads.claimFromPool(p.leadId, p.toUserId, now))) continue;
@@ -238,7 +241,7 @@ export class TerritoryAdmin {
               actor: input.actor,
               action: "lead.assigned",
               lead: { id: p.leadId, fullName: names.get(p.leadId) },
-              details: { from: null, to: p.toUserId, bulk: true },
+              details: { from: null, to: p.toUserId, ...bulkDetails(`pool:${p.toUserId}:${batchId}`) },
             },
             repos,
           );

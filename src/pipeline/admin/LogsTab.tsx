@@ -17,6 +17,8 @@ import { LoadError, SectionHead } from "./bits";
  * Yönetim > Loglar (2026-11-20; 2026-11-27 bütün işlemler): kim, ne zaman, ne yaptı. Her satır bir cümledir ("… adlı
  * satışçı … leadinin aşamasını … aşamasına taşıdı."); cümle arayüz diline göre kurulur, lead adı lead sayfasına gider.
  * Lead işlemleri, yönetim paneli, elle başlatılan aktarımlar, oturumlar ve reddedilen denemeler aynı listededir.
+ * Toplu işlem (2026-12-22) tek satırdır; açılınca içindeki lead'ler listelenir. Tek lead'in geçmişinde ve indirilen
+ * dosyada lead başına satır kalır, "Toplu işlem" diye işaretlenir.
  * Kayıtlar yalnız okunur: arayüzde silme ya da düzenleme yoktur, sunucu ve veritabanı da reddeder.
  * Sekme yalnız oturumu `seesLogs` olan kişiye görünür; sunucu da izinsiz isteği 403 ile reddeder.
  * `#/admin?tab=logs&lead=<id>` tek bir lead'in geçmişini açar (lead sayfasındaki bağlantı).
@@ -97,6 +99,7 @@ const localStamp = (iso: string) => {
   const d = new Date(iso);
   return `${localDay(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
+const isBulk = (e: ActionLogDto) => e.details["bulk"] === true;
 const groupOf = (action: ActionTypeDto) => Object.keys(GROUPS).find((g) => GROUPS[g]!.includes(action));
 
 export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; level?: 1 | 2 }) {
@@ -127,7 +130,7 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
   }, [search]);
 
   const query = useCallback(
-    (before?: string, limit = PAGE) =>
+    (before?: string, limit = PAGE, grouped = true) =>
       adminApi.actionLogs({
         actor: actor || undefined,
         actions: group ? GROUPS[group] : undefined,
@@ -139,6 +142,7 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
         to: dayStart(to, 1),
         before,
         limit,
+        grouped: grouped && !leadId,
       }),
     [actor, group, leadId, q, result, from, to],
   );
@@ -298,8 +302,37 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
     return t(`logs.a.${key}`, vars);
   };
 
+  /** Birden çok lead'i temsil eden toplu işlem satırı. */
+  const bulkPhrase = (e: ActionLogDto, n: number): string => {
+    const d = e.details;
+    const vars: Record<string, string> = { user: USER, n: String(n) };
+    let key: string = e.action;
+    if (e.action === "stage.changed") vars["to"] = stageName(str(d["to"]));
+    if (e.action === "lead.assigned") {
+      const target = str(d["to"]);
+      if (!target) key = "lead.released";
+      else if (target === e.actorUserId) key = "lead.claimed";
+      else vars["to"] = nameOf(target);
+    }
+    return t(`logs.b.${key}`, vars);
+  };
+  /** Açılan listede lead adının yanındaki kısa bilgi: önceki aşama, önceki sorumlu… */
+  const memberNote = (e: ActionLogDto): string => {
+    const d = e.details;
+    switch (e.action) {
+      case "stage.changed":
+        return t("logs.bulk.fromStage", { v: stageName(str(d["from"])) });
+      case "stage.undone":
+        return t("logs.bulk.backTo", { v: stageName(str(d["to"])) });
+      case "lead.assigned":
+        return t("logs.bulk.fromOwner", { v: str(d["from"]) ? nameOf(str(d["from"])) : t("logs.pool") });
+      default:
+        return str(d["status"]) ? label("customerStatus", str(d["status"])) : "";
+    }
+  };
+
   const sentence = (e: ActionLogDto): ReactNode => {
-    const text = phrase(e);
+    const text = (e.bulkTotal ?? 0) > 1 ? bulkPhrase(e, e.bulkTotal!) : phrase(e);
     const name = targetName(e);
     return text.split(MARKS).map((part, i) =>
       part === USER ? (
@@ -330,7 +363,7 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
       const items: ActionLogDto[] = [];
       let before: string | undefined;
       do {
-        const p = await query(before, EXPORT_PAGE);
+        const p = await query(before, EXPORT_PAGE, false);
         items.push(...p.items);
         before = p.next ?? undefined;
       } while (before && items.length < EXPORT_MAX);
@@ -343,6 +376,7 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
           targetName(e),
           t(`logs.result.${e.result}`),
           plain(e),
+          isBulk(e) ? t("bulk.tag") : "",
         ];
       });
       const header = [
@@ -352,6 +386,7 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
         t("logs.col.lead"),
         t("logs.filter.result"),
         t("logs.col.text"),
+        t("bulk.tag"),
       ];
       downloadCsv(`loglar-${localDay(new Date())}.csv`, toCsv(header, rows));
       toast(t(before ? "logs.downloadCapped" : "logs.downloaded", { n: items.length }));
@@ -496,7 +531,16 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
                   {e.result !== "ok" && (
                     <span className={`tag log-result log-result-${e.result}`}>{t(`logs.result.${e.result}`)}</span>
                   )}
-                  {sentence(e)}
+                  {(e.bulkTotal ?? 0) > 1 ? (
+                    <BulkRow id={e.id} note={memberNote}>
+                      {sentence(e)}
+                    </BulkRow>
+                  ) : (
+                    <>
+                      {isBulk(e) && <span className="tag log-result">{t("bulk.tag")}</span>}
+                      {sentence(e)}
+                    </>
+                  )}
                 </span>
               </li>
             ))}
@@ -511,5 +555,43 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
         </>
       )}
     </div>
+  );
+}
+
+/** Toplu işlem satırı: cümle görünür, tıklanınca lead'ler yüklenip altında açılır. */
+function BulkRow({ id, note, children }: { id: string; note: (e: ActionLogDto) => string; children: ReactNode }) {
+  const { t } = useLang();
+  const errText = useErrorText();
+  const [items, setItems] = useState<ActionLogDto[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const load = () => {
+    setError(null);
+    adminApi.actionLogBulk(id).then(setItems, setError);
+  };
+  return (
+    <details className="log-bulk" onToggle={(ev) => ev.currentTarget.open && !items && load()}>
+      <summary>
+        <Icon name="chevron" size={16} />
+        <span>{children}</span>
+      </summary>
+      {error ? (
+        <LoadError message={errText(error)} onRetry={load} />
+      ) : !items ? (
+        <div aria-busy="true">
+          <Skeleton h={48} />
+        </div>
+      ) : (
+        <ul>
+          {items.map((e) => (
+            <li key={e.id}>
+              <a className="log-lead" href={`#/lead/${encodeURIComponent(e.leadId ?? "")}`}>
+                <bdi>{e.leadName || t("logs.unnamedLead")}</bdi>
+              </a>{" "}
+              <small className="muted">{note(e)}</small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
   );
 }

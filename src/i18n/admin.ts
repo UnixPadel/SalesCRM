@@ -176,6 +176,33 @@ export const ADMIN_DICT = {
     "The newest {n} records were downloaded. Narrow the date range for older ones.",
   ],
   "logs.listSep": [", ", ", "],
+  "logs.bulk.fromStage": ["önceki aşama: {v}", "previous stage: {v}"],
+  "logs.bulk.fromOwner": ["önceki sorumlu: {v}", "previous owner: {v}"],
+  "logs.bulk.backTo": ["döndüğü aşama: {v}", "back to: {v}"],
+  "logs.b.stage.changed": [
+    "{user} adlı satışçı toplu işlemle {n} lead'i “{to}” aşamasına taşıdı.",
+    "{user} moved {n, plural, one {# lead} other {# leads}} to the “{to}” stage in a bulk action.",
+  ],
+  "logs.b.stage.undone": [
+    "{user} adlı satışçı toplu işlemle {n} lead'in aşama değişikliğini geri aldı.",
+    "{user} undid the stage change of {n, plural, one {# lead} other {# leads}} in a bulk action.",
+  ],
+  "logs.b.lead.assigned": [
+    "{user} adlı satışçı toplu işlemle {n} lead'i {to} adlı kişiye atadı.",
+    "{user} assigned {n, plural, one {# lead} other {# leads}} to {to} in a bulk action.",
+  ],
+  "logs.b.lead.claimed": [
+    "{user} adlı satışçı toplu işlemle {n} lead'i üstlendi.",
+    "{user} took {n, plural, one {# lead} other {# leads}} in a bulk action.",
+  ],
+  "logs.b.lead.released": [
+    "{user} adlı satışçı toplu işlemle {n} lead'i ortak havuza bıraktı.",
+    "{user} released {n, plural, one {# lead} other {# leads}} to the shared pool in a bulk action.",
+  ],
+  "logs.b.lead.status_changed": [
+    "{user} adlı satışçı toplu işlemle {n} lead'in müşteri durumunu değiştirdi.",
+    "{user} changed the customer status of {n, plural, one {# lead} other {# leads}} in a bulk action.",
+  ],
   "logs.a.lead.created": ["{user} adlı satışçı {lead} leadini oluşturdu.", "{user} created the lead {lead}."],
   "logs.a.lead.claimed": ["{user} adlı satışçı {lead} leadini üstlendi.", "{user} took the lead {lead}."],
   "logs.a.lead.released": [
