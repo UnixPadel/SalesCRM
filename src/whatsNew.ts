@@ -33,6 +33,115 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-22-2",
+    date: "2026-12-22",
+    audience: "managers",
+    items: {
+      tr: [
+        {
+          title: "Bugün'de Sorumlu süzgeci",
+          text: "Bugün'de «Sorumlu» listesinden bir kişi seçin; yalnız onun işleri kalır, «Tümünü seç» de yalnız onları işaretler.",
+        },
+        {
+          title: "Sorumluyu toplu değiştirme",
+          text: "Seçtiğiniz lead'leri «Sorumlu değiştir» ile tek seferde başka birine verin ya da ortak havuza bırakın.",
+        },
+      ],
+      en: [
+        {
+          title: "Owner filter on Today",
+          text: 'On Today, pick a person under "Owner"; only their tasks stay, and "Select all" marks only those.',
+        },
+        {
+          title: "Change the owner in bulk",
+          text: 'Give the selected leads to someone else or release them to the shared pool at once with "Change owner".',
+        },
+      ],
+      ar: [
+        {
+          title: "تصفية حسب المسؤول في «اليوم»",
+          text: "اختر شخصًا من قائمة «المسؤول» في صفحة «اليوم»؛ تبقى مهامه فقط، و«تحديد الكل» يحدد مهامه وحدها.",
+        },
+        {
+          title: "تغيير المسؤول دفعة واحدة",
+          text: "أسند العملاء المحددين إلى شخص آخر أو أعدهم إلى المجموعة المشتركة دفعة واحدة عبر «تغيير المسؤول».",
+        },
+      ],
+      ru: [
+        {
+          title: "Фильтр «Ответственный» на странице «Сегодня»",
+          text: "На странице «Сегодня» выберите человека в списке «Ответственный»; останутся только его задачи, и «Выбрать все» отметит только их.",
+        },
+        {
+          title: "Массовая смена ответственного",
+          text: "Передайте выбранные лиды другому человеку или верните их в общий пул одним действием «Сменить ответственного».",
+        },
+      ],
+    },
+  },
+  {
+    id: "2026-12-22",
+    date: "2026-12-22",
+    items: {
+      tr: [
+        {
+          title: "Birden çok lead'i birlikte seçin",
+          text: "Bugün ve Lead Listesi'nde kutucukları işaretleyin ya da «Tümünü seç» deyin; işlem düğmeleri ekranın altında açılır.",
+        },
+        {
+          title: "Toplu Kaybedildi ve aşama değişikliği",
+          text: "«Kaybedildi'ye al» ya da «Aşama değiştir» ile seçilen lead'lerin hepsini tek seferde taşıyın; neden bir kez sorulur.",
+        },
+        {
+          title: "Yanlış olursa geri alın",
+          text: "Sonuç penceresindeki «Geri al» düğmesi, taşınan lead'leri 10 dakika içinde önceki aşamasına döndürür.",
+        },
+      ],
+      en: [
+        {
+          title: "Select several leads at once",
+          text: 'On Today and in the Lead List, tick the boxes or use "Select all"; the action buttons open at the bottom.',
+        },
+        {
+          title: "Move many leads together",
+          text: 'Use "Move to Lost" or "Change stage" to move all selected leads at once; the reason is asked only once.',
+        },
+        {
+          title: "Undo if something is wrong",
+          text: 'The "Undo" button in the result window returns the moved leads to their previous stage within 10 minutes.',
+        },
+      ],
+      ar: [
+        {
+          title: "تحديد عدة عملاء معًا",
+          text: "في «اليوم» وقائمة العملاء ضع علامة في المربعات أو اختر «تحديد الكل»؛ تظهر أزرار الإجراءات أسفل الشاشة.",
+        },
+        {
+          title: "نقل عدة عملاء دفعة واحدة",
+          text: "انقل كل العملاء المحددين إلى «تمت الخسارة» أو إلى مرحلة أخرى عبر «تغيير المرحلة»؛ يُطلب السبب مرة واحدة فقط.",
+        },
+        {
+          title: "تراجع إذا حدث خطأ",
+          text: "زر «تراجع» في نافذة النتيجة يعيد العملاء المنقولين إلى مرحلتهم السابقة خلال 10 دقائق.",
+        },
+      ],
+      ru: [
+        {
+          title: "Выбирайте сразу несколько лидов",
+          text: "На странице «Сегодня» и в списке лидов отметьте нужные строки или нажмите «Выбрать все»; кнопки действий появятся внизу экрана.",
+        },
+        {
+          title: "Массовый перенос лидов",
+          text: "Перенесите все выбранные лиды сразу в «Проиграно» или кнопкой «Изменить этап»; причина спрашивается один раз.",
+        },
+        {
+          title: "Ошиблись — отмените",
+          text: "Кнопка «Отменить» в окне результата в течение 10 минут вернёт перенесённые лиды на прежний этап.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-21",
     date: "2026-12-21",
     items: {

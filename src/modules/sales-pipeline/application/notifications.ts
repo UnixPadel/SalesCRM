@@ -39,6 +39,8 @@ export const NOTIFICATION_TYPES = [
   "vacation_pool_released",
   // Yönetici havuzu dağıttı (2026-12-10): kişiye aldığı lead sayısıyla tek özet.
   "pool_distributed",
+  // Yönetici seçtiği lead'leri toplu verdi (2026-12-22): kişiye lead sayısıyla tek özet.
+  "leads_assigned",
   "vacation_ended",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -314,6 +316,23 @@ export class LeadNotifier implements DomainEventPublisher, PoolAlerts {
       if (await this.delivery.record(n)) written.push(n);
     }
     await this.delivery.pushAll(written);
+  }
+
+  /** PoolAlerts: yönetici lead'leri toplu verdi; kişiye (kendisi değilse) tek zil + push. */
+  async leadsAssigned(input: { userId: string; count: number; actorUserId: string }): Promise<void> {
+    const { userId, count, actorUserId } = input;
+    if (count <= 0 || userId === actorUserId) return;
+    const forName = await this.userName(actorUserId);
+    await this.delivery.deliver({
+      id: this.deps.ids.next(),
+      userId,
+      type: "leads_assigned",
+      leadId: null,
+      title: `${forName || "Yönetici"} sana ${count} lead verdi`,
+      body: JSON.stringify({ forUserId: actorUserId, forName, count }),
+      createdAt: this.deps.clock.now(),
+      readAt: null,
+    });
   }
 
   /** PoolAlerts: tatilin süresi doldu; kişiye zil + push. */

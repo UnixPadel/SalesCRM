@@ -25,6 +25,17 @@ export {
   type CreateLeadResult,
 } from "./createLead";
 export { ChangeLeadStage, type ChangeLeadStageInput, type ChangeLeadStageResult } from "./changeLeadStage";
+export {
+  BULK_ASSIGN_MAX,
+  BULK_STAGE_MAX,
+  BULK_STAGES,
+  BulkLeads,
+  type BulkAssignResult,
+  type BulkSkipped,
+  type BulkStageDone,
+  type BulkStageResult,
+  type BulkUndoResult,
+} from "./bulkLeads";
 export { UndoStageChange, type UndoStageChangeInput, type UndoStageChangeResult } from "./undoStageChange";
 export { AssignLead, type AssignLeadInput } from "./assignLead";
 export { UpdateLeadFields, type UpdateLeadFieldsInput } from "./updateLeadFields";
@@ -231,6 +242,7 @@ export {
 import { ActivityQueries, AddActivity, DeleteActivity, SetActivityDone, UpdateActivity } from "./activities";
 import { AssignLead } from "./assignLead";
 import { AddAttachment, AttachmentQueries, DeleteAttachment } from "./attachments";
+import { BulkLeads } from "./bulkLeads";
 import { ChangeLeadStage } from "./changeLeadStage";
 import { ContactQueries } from "./contactQueries";
 import { ContactFormQuery, DeleteContactLog, LogContact, UndoLogContact } from "./contacts";
@@ -252,6 +264,8 @@ export interface SalesPipeline {
   createLead: CreateLead;
   changeLeadStage: ChangeLeadStage;
   undoStageChange: UndoStageChange;
+  /** Toplu işlem (2026-12-22): seçilen lead'lerin aşaması, geri alması ve sorumlusu. */
+  bulk: BulkLeads;
   assignLead: AssignLead;
   updateLeadFields: UpdateLeadFields;
   updateLeadContact: UpdateLeadContact;
@@ -297,10 +311,12 @@ export interface SalesPipeline {
 export function createSalesPipeline(deps: UseCaseDeps): SalesPipeline {
   const changeLeadStage = new ChangeLeadStage(deps);
   const undoStageChange = new UndoStageChange(deps);
+  const setCustomerStatus = new SetCustomerStatus(deps, { change: changeLeadStage, undo: undoStageChange });
   return {
     createLead: new CreateLead(deps),
     changeLeadStage,
     undoStageChange,
+    bulk: new BulkLeads(deps, { change: changeLeadStage, undo: undoStageChange, status: setCustomerStatus }),
     assignLead: new AssignLead(deps),
     updateLeadFields: new UpdateLeadFields(deps),
     updateLeadContact: new UpdateLeadContact(deps),
@@ -318,7 +334,7 @@ export function createSalesPipeline(deps: UseCaseDeps): SalesPipeline {
     undoLogContact: new UndoLogContact(deps, undoStageChange),
     deleteContactLog: new DeleteContactLog(deps, undoStageChange),
     contactForm: new ContactFormQuery(deps),
-    setCustomerStatus: new SetCustomerStatus(deps, { change: changeLeadStage, undo: undoStageChange }),
+    setCustomerStatus,
     checkWarning: new CheckWarning(deps),
     history: new ContactQueries(deps),
     territories: new TerritoryAdmin(deps),

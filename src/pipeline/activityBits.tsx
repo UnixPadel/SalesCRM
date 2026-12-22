@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Button, Field, Icon, StatusTag, fmtDate, relDays } from "../components/ui";
 import { useLang } from "../i18n";
 import type {
@@ -56,6 +56,7 @@ export function ActivityItem({
   onEdit,
   onComplete,
   lastLabel,
+  select,
   now,
 }: {
   a: ActivityDto;
@@ -70,6 +71,8 @@ export function ActivityItem({
   onComplete?: () => void;
   /** Lead'in son temas sonucu ("Son: Dönüş bekleniyor"). */
   lastLabel?: string;
+  /** Toplu işlem kutucuğu (2026-12-22, "Bugün"); verilmezse çizilmez. */
+  select?: ReactNode;
   now: number;
 }) {
   const { t } = useLang();
@@ -78,6 +81,7 @@ export function ActivityItem({
   const completeMode = !done && !!onComplete;
   return (
     <div className={`arow is-${state}`}>
+      {select}
       {!completeMode && (
         <label className="arow-check" title={done ? t("activity.markOpen") : t("activity.markDone")}>
           <input type="checkbox" checked={done} disabled={!canEdit} onChange={() => onToggle(!done)} />

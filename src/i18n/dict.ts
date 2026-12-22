@@ -1,4 +1,5 @@
 import { ADMIN_DICT } from "./admin";
+import { BULK_DICT } from "./bulk";
 import { CLEANUP_DICT } from "./cleanup";
 import { CONTACT_DICT } from "./contact";
 import { localeOf, type Lang } from "./lang";
@@ -907,6 +908,7 @@ export const DICT = {
     "Tatilin bitti; yeni leadler yine sana geliyor",
     "Your vacation has ended; new leads come to you again",
   ],
+  "notif.leads_assigned": ["{user} sana {n} lead verdi", "{user} gave you {n, plural, one {# lead} other {# leads}}"],
   "notif.pool_distributed": [
     "{user} sana ortak havuzdan {n} lead verdi",
     "{user} gave you {n, plural, one {# lead} other {# leads}} from the shared pool",
@@ -934,6 +936,7 @@ export const DICT = {
   ...REPORT_DICT,
   ...ADMIN_DICT,
   ...CLEANUP_DICT,
+  ...BULK_DICT,
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type TKey = keyof typeof DICT;

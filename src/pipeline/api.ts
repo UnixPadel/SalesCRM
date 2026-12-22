@@ -5,6 +5,11 @@ import type {
   ApiErrorDto,
   AssignBody,
   BoardDto,
+  BulkAssignBody,
+  BulkResultDto,
+  BulkStageBody,
+  BulkStageResultDto,
+  BulkUndoBody,
   ChangeStageBody,
   CreateLeadBody,
   DeleteLeadBody,
@@ -151,6 +156,10 @@ export const pipelineApi = {
   undo: (id: string) =>
     call<{ lead: LeadDto; revertedTo: StageCodeDto }>("POST", `/leads/${encodeURIComponent(id)}/undo`),
   assign: (id: string, body: AssignBody) => call<LeadDto>("POST", `/leads/${encodeURIComponent(id)}/assign`, body),
+  // Toplu işlem (2026-12-22): Bugün ve Lead Listesi'nde seçilen lead'ler.
+  bulkStage: (body: BulkStageBody) => call<BulkStageResultDto>("POST", "/bulk/stage", body),
+  bulkUndo: (body: BulkUndoBody) => call<BulkResultDto>("POST", "/bulk/undo", body),
+  bulkAssign: (body: BulkAssignBody) => call<BulkResultDto>("POST", "/bulk/assign", body),
   // Lead silme (yalnız yönetici; "çöp kutusu", geri alınabilir).
   deleteLead: (id: string, reason: string) =>
     call<LeadDto>("DELETE", `/leads/${encodeURIComponent(id)}`, { reason } satisfies DeleteLeadBody),

@@ -34,13 +34,21 @@ export interface CellPerms {
   canEditNote: boolean;
 }
 
+/** Lead üzerinde işlem yetkisi (sunucudaki kuralla aynı): yönetici, sorumlusu ya da havuz lead'i. */
+export function canActOn(
+  ownerId: string | null,
+  who: { userId: string | null; isAdmin: boolean; isViewer: boolean },
+): boolean {
+  return !who.isViewer && (who.isAdmin || !ownerId || (who.userId !== null && ownerId === who.userId));
+}
+
 export function cellPerms(
   l: Pick<LeadListDto, "assignedUserId" | "source" | "platformLeadId" | "extraAnswers">,
   who: { userId: string | null; isAdmin: boolean; isViewer: boolean; repsEditProducts: boolean },
 ): CellPerms {
   const admin = who.isAdmin && !who.isViewer;
   const own = who.userId !== null && l.assignedUserId === who.userId;
-  const canAct = !who.isViewer && (who.isAdmin || !l.assignedUserId || own);
+  const canAct = canActOn(l.assignedUserId, who);
   return {
     canAct,
     admin,

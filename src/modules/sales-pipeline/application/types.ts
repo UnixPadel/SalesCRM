@@ -43,7 +43,7 @@ export interface UseCaseDeps {
   random?: (() => number) | undefined;
 }
 
-/** Tatille ilgili uyarılar (LeadNotifier uygular). */
+/** Kişi başına tek özet giden uyarılar: tatil, havuz dağıtımı, toplu atama (LeadNotifier uygular). */
 export interface PoolAlerts {
   /** Tatile çıkan kişinin açık lead'leri havuza bırakıldı: ekibe tek özet. */
   leadsReleased(input: { forUserId: string; leadIds: readonly string[]; actorUserId: string }): Promise<void>;
@@ -51,6 +51,8 @@ export interface PoolAlerts {
   vacationEnded(userId: string): Promise<void>;
   /** Yönetici havuzu dağıttı: her kişiye aldığı lead sayısıyla tek özet. */
   poolDistributed(input: { byUser: readonly { userId: string; count: number }[]; actorUserId: string }): Promise<void>;
+  /** Yönetici seçtiği lead'leri toplu olarak bir kişiye verdi: o kişiye tek özet. */
+  leadsAssigned(input: { userId: string; count: number; actorUserId: string }): Promise<void>;
 }
 
 /** Sorgu anındaki kurlar: kaynak varsa ondan, yoksa sabit değer (o da yoksa çağıran varsayılanı kullanır). */

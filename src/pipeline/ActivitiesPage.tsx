@@ -6,10 +6,15 @@ import type { ActivityTypeDto, TodayDto, TodayItemDto } from "../modules/sales-p
 import { useCrm } from "../state/CrmContext";
 import { ACTIVITY_ICON, ACTIVITY_TYPES, ActivityItem } from "./activityBits";
 import { pipelineApi } from "./api";
+import { SelectBox } from "./bulk/SelectBox";
+import { checkState, type BulkLead } from "./bulk/selection";
+import { useBulk } from "./bulk/useBulk";
 import { useActivityEditor } from "./EditActivityDialog";
 import { useErrorText, useNow, useTeamNames, useToday } from "./hooks";
 import { ContactHistory } from "./contact/ContactHistory";
 import { useLogContact } from "./contact/useLogContact";
+import { canActOn } from "./list/cellEdit";
+import { OwnerOptions } from "./ownerGroups";
 import { setHashParams } from "../router";
 
 const GROUPS = ["overdue", "today", "upcoming"] as const satisfies readonly (keyof TodayDto)[];
@@ -17,7 +22,8 @@ const GROUPS = ["overdue", "today", "upcoming"] as const satisfies readonly (key
 /**
  * "Bugün" (Faz 6a, 7g): iki sekme. Yapılacaklar: görünür lead'lerin açık işleri üç kümede (Kaybedildi'deki lead'in
  * işi sunucudan gelmez, 2026-12-17); "Tamamla…" Temas kaydet diyaloğunu tamamlama modunda açar; hiç ulaşılmamış sıcak
- * lead varsa şerit. Temas geçmişi: Excel TEMAS GEÇMİŞİ.
+ * lead varsa şerit. Temas geçmişi: Excel TEMAS GEÇMİŞİ. Kutucuklarla seçilen lead'ler toplu değişir; yönetici önce
+ * Sorumlu süzgeciyle (`?owner=`) bir kişinin işlerine iner (2026-12-22).
  */
 export function ActivitiesPage({ params }: { params: URLSearchParams }) {
   const tab = params.get("tab") === "history" ? "history" : "todo";
@@ -48,23 +54,42 @@ export function ActivitiesPage({ params }: { params: URLSearchParams }) {
         </div>
       </div>
       <div id="today-panel" className="today-panel" role="tabpanel" aria-labelledby={`today-tab-${tab}`}>
-        {tab === "history" ? <ContactHistory /> : <TodoList />}
+        {tab === "history" ? <ContactHistory /> : <TodoList params={params} />}
       </div>
     </section>
   );
 }
 
-function TodoList() {
+const toBulk = (x: TodayItemDto): BulkLead => ({
+  id: x.lead.id,
+  name: x.lead.fullName,
+  stage: x.lead.currentStage,
+  ownerId: x.lead.assignedUserId,
+  contacted: !!x.lead.lastType,
+});
+
+function TodoList({ params }: { params: URLSearchParams }) {
   const { t } = useLang();
-  const { toast, isViewer, isAdmin } = useCrm();
+  const { toast, isViewer, isAdmin, user } = useCrm();
   const { data, error, reload } = useToday();
   const contact = useLogContact(reload);
   const editor = useActivityEditor(reload);
-  const { nameOf } = useTeamNames();
+  const { team, nameOf } = useTeamNames();
   const errText = useErrorText();
   const now = useNow(30_000);
   const [types, setTypes] = useState<Partial<Record<ActivityTypeDto, boolean>>>({});
   const typeOn = Object.values(types).some(Boolean);
+  // Sorumlu süzgeci yalnız yöneticide: satışçı zaten yalnız kendi işlerini görür.
+  const owner = isAdmin ? (params.get("owner") ?? "") : "";
+  const mine = (items: TodayItemDto[]) =>
+    owner ? items.filter((x) => (x.lead.assignedUserId ?? "pool") === owner) : items;
+  const visible = (items: TodayItemDto[]) => mine(items).filter((x) => !typeOn || types[x.activity.type]);
+  const who = { userId: user?.id ?? null, isAdmin, isViewer };
+  const selectable = (items: TodayItemDto[]) => items.filter((x) => canActOn(x.lead.assignedUserId, who));
+  const bulk = useBulk({
+    rows: data ? GROUPS.flatMap((g) => selectable(visible(data[g]))).map(toBulk) : [],
+    onChanged: reload,
+  });
 
   if (error) {
     return (
@@ -85,7 +110,6 @@ function TodoList() {
     );
   }
 
-  const visible = (items: TodayItemDto[]) => (typeOn ? items.filter((x) => types[x.activity.type]) : items);
   const all = [...data.overdue, ...data.today, ...data.upcoming];
   // Teklif hazırlama ve Saha ziyareti çipleri sayıları 0 iken gizli [U-M10].
   const chipTypes = ACTIVITY_TYPES.filter(
@@ -122,11 +146,33 @@ function TodoList() {
       <div className="today-bar">
         <p className="muted">
           {t("today.summary", {
-            overdue: data.overdue.length,
-            today: data.today.length,
-            upcoming: data.upcoming.length,
+            overdue: mine(data.overdue).length,
+            today: mine(data.today).length,
+            upcoming: mine(data.upcoming).length,
           })}
         </p>
+        {isAdmin && (
+          <label className="today-owner">
+            {t("board.filter.owner")}
+            <select
+              value={owner}
+              onChange={(e) => {
+                const p = new URLSearchParams(params);
+                if (e.target.value) p.set("owner", e.target.value);
+                else p.delete("owner");
+                setHashParams("activities", p, true);
+              }}
+            >
+              <option value="">{t("board.filter.allOwners")}</option>
+              <option value="pool">{t("common.pool")}</option>
+              <OwnerOptions team={team} />
+              {/* Listede olmayan kişi (pasif kullanıcı) bağlantıdan gelirse kutu boş görünmesin. */}
+              {owner && owner !== "pool" && !team.some((m) => m.id === owner) && (
+                <option value={owner}>{nameOf(owner)}</option>
+              )}
+            </select>
+          </label>
+        )}
         <div className="filters" role="group" aria-label={t("activity.type")}>
           {chipTypes.map((k) => (
             <button
@@ -145,11 +191,23 @@ function TodoList() {
       <div className="agroups">
         {GROUPS.map((g) => {
           const items = visible(data[g]);
+          const ids = [...new Set(selectable(items).map((x) => x.lead.id))];
           return (
             <section key={g} className={"agroup " + g} aria-labelledby={`ag-${g}`}>
-              <h2 id={`ag-${g}`}>
-                {t(`activity.${g}`)} <span className="count">{items.length}</span>
-              </h2>
+              <div className="agroup-head">
+                <h2 id={`ag-${g}`}>
+                  {t(`activity.${g}`)} <span className="count">{items.length}</span>
+                </h2>
+                {ids.length > 0 && (
+                  <SelectBox
+                    state={checkState(bulk.selected, ids)}
+                    label={`${t("bulk.selectAll")}: ${t(`activity.${g}`)}`}
+                    onChange={(on) => bulk.toggle(ids, on)}
+                  >
+                    {t("bulk.selectAll")}
+                  </SelectBox>
+                )}
+              </div>
               {items.length ? (
                 <div className="alist">
                   {items.map((x) => (
@@ -161,6 +219,15 @@ function TodoList() {
                         company: isAdmin && x.lead.assignedUserId ? nameOf(x.lead.assignedUserId) : x.lead.company,
                       }}
                       canEdit={!isViewer}
+                      select={
+                        canActOn(x.lead.assignedUserId, who) && (
+                          <SelectBox
+                            state={bulk.selected.has(x.lead.id) ? "all" : "none"}
+                            label={t("bulk.selectLead", { name: x.lead.fullName })}
+                            onChange={(on) => bulk.toggle([x.lead.id], on)}
+                          />
+                        )
+                      }
                       onToggle={(done) => toggle(x, done)}
                       onEdit={() => editor.edit(x.activity)}
                       onComplete={() =>
@@ -191,6 +258,7 @@ function TodoList() {
       </div>
       {contact.dialog}
       {editor.dialog}
+      {bulk.node}
     </>
   );
 }

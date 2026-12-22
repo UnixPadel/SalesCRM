@@ -590,6 +590,7 @@ export const RU_CORE = {
   "notif.vacation_pool_lead": "Новый лид в общем пуле, его можно взять: {name}",
   "notif.vacation_pool_released": `{user} в отпуске: ${LEADS} в общем пуле`,
   "notif.vacation_ended": "Ваш отпуск завершён; новые лиды снова приходят вам",
+  "notif.leads_assigned": `{user} передал(а) вам ${LEADS}`,
   "notif.pool_distributed": `{user} передал(а) вам ${LEADS} из общего пула`,
   "err.assign.already_taken": "Этот лид только что взял кто-то другой.",
   "err.vacation.forbidden": "Изменять отпуск другого сотрудника может только руководитель.",

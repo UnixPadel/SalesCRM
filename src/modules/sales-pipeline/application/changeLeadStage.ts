@@ -43,6 +43,10 @@ export interface ChangeLeadStageInput {
   contact?: StageContactInput | null;
   /** Excel ve toplu düzeltme: reklam platformlarına sinyal (outbox satırı) yazılmaz. */
   noPlatformEvents?: boolean;
+  /** Toplu işlem: yönetici de yalnız ileri taşır; geri çekme dalına girilmez (`stage.backward` / `stage.terminal`). */
+  forwardOnly?: boolean;
+  /** İşlem günlüğünde "toplu işlem" izi. */
+  bulk?: boolean;
 }
 
 export interface ChangeLeadStageResult {
@@ -83,7 +87,7 @@ export class ChangeLeadStage {
         const backward =
           input.target !== lead.currentStage &&
           (isTerminal(lead.currentStage) || stageIndex(input.target) < stageIndex(lead.currentStage));
-        if (input.actor.isAdmin && backward) {
+        if (input.actor.isAdmin && backward && !input.forwardOnly) {
           const rollback = planRollback({
             events: await repos.stageEvents.listByLead(lead.id),
             currentStage: lead.currentStage,
@@ -243,7 +247,12 @@ export class ChangeLeadStage {
           });
         }
         await this.deps.actions?.record(
-          { actor: input.actor, action: "stage.changed", lead, details: { from: plan.value.from, to: plan.value.to } },
+          {
+            actor: input.actor,
+            action: "stage.changed",
+            lead,
+            details: { from: plan.value.from, to: plan.value.to, ...(input.bulk ? { bulk: true } : {}) },
+          },
           repos,
         );
         return ok({

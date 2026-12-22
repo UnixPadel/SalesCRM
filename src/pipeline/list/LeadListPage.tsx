@@ -17,6 +17,9 @@ import { pipelineApi } from "../api";
 import { followUpLabel } from "../activityBits";
 import { OldFormFilter, SourceBadge, StageTag } from "../bits";
 import { OLD_FORM_SOURCE } from "../boardFilter";
+import { SelectBox } from "../bulk/SelectBox";
+import { checkState } from "../bulk/selection";
+import { useBulk } from "../bulk/useBulk";
 import { contactApi } from "../contact/contactApi";
 import { ContactLinks } from "../contact/ContactQuickBar";
 import { ANSWER_LIST, CustomerStatusTag } from "../contact/LeadSections";
@@ -351,6 +354,41 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
     isViewer,
     repsEditProducts: !!ref?.permissions?.repsEditProducts,
   };
+  // Toplu işlem (2026-12-22): kutucuk, üzerinde işlem yetkisi olan satırlarda. Süzgeç değişince seçim ekranla kesişir.
+  const selectable = (list: readonly LeadListDto[]) => list.filter((l) => cellPerms(l, who).canAct);
+  const pageIds = selectable(pageRows).map((l) => l.id);
+  const bulk = useBulk({
+    rows: selectable(shown).map((l) => ({
+      id: l.id,
+      name: l.fullName,
+      stage: l.currentStage,
+      ownerId: l.assignedUserId,
+      contacted: l.contact.count > 0,
+    })),
+    page: pageIds,
+    onChanged: () => {
+      setFrozen(null);
+      load();
+    },
+  });
+  const selectLead = (l: LeadListDto) =>
+    cellPerms(l, who).canAct && (
+      <SelectBox
+        state={bulk.selected.has(l.id) ? "all" : "none"}
+        label={t("bulk.selectLead", { name: l.fullName })}
+        onChange={(on) => bulk.toggle([l.id], on)}
+      />
+    );
+  const selectPage = (text?: string) =>
+    pageIds.length > 0 && (
+      <SelectBox
+        state={checkState(bulk.selected, pageIds)}
+        label={t("bulk.selectPage")}
+        onChange={(on) => bulk.toggle(pageIds, on)}
+      >
+        {text}
+      </SelectBox>
+    );
   const saveLead = async (l: LeadListDto, run: () => Promise<LeadDto>, message: string) => {
     try {
       const saved = await run();
@@ -458,9 +496,12 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
       case "createdAt": {
         const tone = ageTone(l, now);
         return (
-          <span className="ll-date">
-            {dateText(l.createdAt, false, t, lang)}
-            {tone && <span className={"age age-" + tone}> · {daysAgo(l.createdAt, now, lang)}</span>}
+          <span className="ll-sel-cell">
+            {selectLead(l)}
+            <span className="ll-date">
+              {dateText(l.createdAt, false, t, lang)}
+              {tone && <span className={"age age-" + tone}> · {daysAgo(l.createdAt, now, lang)}</span>}
+            </span>
           </span>
         );
       }
@@ -1000,32 +1041,36 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
       ) : (
         <>
           {phone ? (
-            <ul className="ll-cards" aria-label={t("list.caption", { n: shown.length })}>
-              {pageRows.map((l) => (
-                <LeadCard
-                  key={l.id}
-                  l={l}
-                  now={now}
-                  ctx={ctx}
-                  owner={l.assignedUserId ? nameOf(l.assignedUserId) : t("common.pool")}
-                  canAct={cellPerms(l, who).canAct}
-                  onLog={() => editors.current?.log({ leadId: l.id, leadName: l.fullName })}
-                  onQuick={(type, outcome) => editors.current?.quick(l.id, type, outcome)}
-                  onDetails={(type, outcome, focus) =>
-                    editors.current?.log({
-                      leadId: l.id,
-                      leadName: l.fullName,
-                      type,
-                      outcome,
-                      ...(focus ? { focus } : {}),
-                    })
-                  }
-                />
-              ))}
-            </ul>
+            <>
+              {selectPage(t("bulk.selectPage"))}
+              <ul className="ll-cards" aria-label={t("list.caption", { n: shown.length })}>
+                {pageRows.map((l) => (
+                  <LeadCard
+                    key={l.id}
+                    l={l}
+                    now={now}
+                    ctx={ctx}
+                    owner={l.assignedUserId ? nameOf(l.assignedUserId) : t("common.pool")}
+                    canAct={cellPerms(l, who).canAct}
+                    select={selectLead(l)}
+                    onLog={() => editors.current?.log({ leadId: l.id, leadName: l.fullName })}
+                    onQuick={(type, outcome) => editors.current?.quick(l.id, type, outcome)}
+                    onDetails={(type, outcome, focus) =>
+                      editors.current?.log({
+                        leadId: l.id,
+                        leadName: l.fullName,
+                        type,
+                        outcome,
+                        ...(focus ? { focus } : {}),
+                      })
+                    }
+                  />
+                ))}
+              </ul>
+            </>
           ) : (
             <div className="ll-wrap" tabIndex={0} role="region" aria-label={t("list.title")}>
-              <table className="ll" onMouseOver={gapHover} onMouseOut={gapHover}>
+              <table className={"ll" + (isViewer ? "" : " can-select")} onMouseOver={gapHover} onMouseOut={gapHover}>
                 <caption className="sr-only">{t("list.caption", { n: shown.length })}</caption>
                 {groups.map((g) => (
                   <colgroup
@@ -1063,7 +1108,10 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
                     {groups.map((g) =>
                       collapsed.includes(g.id) ? (
                         <th key={g.id} scope="col" className={`g-${g.id}`}>
-                          <span className="muted">{t("list.summary")}</span>
+                          <span className="ll-sel-cell">
+                            {g.id === "lead" && selectPage()}
+                            <span className="muted">{t("list.summary")}</span>
+                          </span>
                         </th>
                       ) : (
                         runs(g.id).map((r) => {
@@ -1108,6 +1156,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
                               className={`g-${g.id}` + stickyOf(c)}
                             >
                               <span className="th-in">
+                                {c.id === "createdAt" && selectPage()}
                                 <span>{t(c.label)}</span>
                                 <ColumnFilterPopover
                                   col={c}
@@ -1149,11 +1198,18 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
                 </thead>
                 <tbody>
                   {pageRows.map((l) => (
-                    <tr key={l.id}>
+                    <tr key={l.id} className={bulk.selected.has(l.id) ? "is-picked" : undefined}>
                       {groups.map((g) =>
                         collapsed.includes(g.id) ? (
                           <td key={g.id} className={`g-${g.id}`}>
-                            {groupSummary(g.id, l, ctx) || (g.id === "lead" ? l.fullName : "")}
+                            {g.id === "lead" ? (
+                              <span className="ll-sel-cell">
+                                {selectLead(l)}
+                                <span>{groupSummary(g.id, l, ctx) || l.fullName}</span>
+                              </span>
+                            ) : (
+                              groupSummary(g.id, l, ctx)
+                            )}
                           </td>
                         ) : (
                           <Fragment key={g.id}>
@@ -1184,6 +1240,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
         </>
       )}
       <CellEditors ref={editors} onChanged={afterEdit} />
+      {bulk.node}
       {importing && ref && (
         <ExcelImportDialog
           ctxFor={ctxFor}
@@ -1215,6 +1272,7 @@ function LeadCard({
   ctx,
   owner,
   canAct,
+  select,
   onLog,
   onQuick,
   onDetails,
@@ -1224,6 +1282,8 @@ function LeadCard({
   ctx: Ctx;
   owner: string;
   canAct: boolean;
+  /** Toplu işlem kutucuğu; yetki yoksa boş. */
+  select: ReactNode;
   onLog: () => void;
   onQuick: (type: ActivityTypeDto, outcome: ActivityOutcomeDto) => Promise<void> | void;
   onDetails: (type: ActivityTypeDto, outcome: ActivityOutcomeDto, focus?: "file") => void;
@@ -1234,6 +1294,7 @@ function LeadCard({
   return (
     <li className="ll-card">
       <div className="ll-card-top">
+        {select}
         <a
           className="ll-card-name"
           href={`#/lead/${encodeURIComponent(l.id)}`}

@@ -16,6 +16,7 @@ import { DEFAULT_EUR_RATES, QUALIFICATION_QUESTIONS, isStageCode, type EurRates 
 import { readLostReasons, readStageDefinitions } from "../infrastructure";
 import { registerActionLogRoutes } from "./actionLogRoutes";
 import { registerNtfyRoutes, registerPushRoutes } from "./pushRoutes";
+import { registerBulkRoutes } from "./bulkRoutes";
 import { registerVacationRoutes } from "./vacationRoutes";
 import { registerAdminRoutes } from "./adminRoutes";
 import { attachmentRules, registerAttachmentRoutes } from "./attachmentRoutes";
@@ -123,6 +124,8 @@ export function createSalesPipelineRouter(deps: RouterDeps): Router {
   if (deps.push) registerPushRoutes(r, { push: deps.push, actor, sendError });
   if (deps.ntfy) registerNtfyRoutes(r, { ntfy: deps.ntfy, actor, sendError });
   registerVacationRoutes(r, { pipeline, actor, sendError });
+  // Toplu işlem (2026-12-22): Bugün ve Lead Listesi'nde seçilen lead'ler.
+  registerBulkRoutes(r, { pipeline, actor, send });
 
   r.get("/reference", async (req, res) => {
     if (!actor(req, res, false)) return;

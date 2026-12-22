@@ -30,6 +30,7 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     vacation_pool_released: "{user} tatile çıktı: {count} lead ortak havuzda",
     vacation_ended: "Tatilin bitti; yeni lead'ler yine sana geliyor",
     pool_distributed: "{user} sana ortak havuzdan {count} lead verdi",
+    leads_assigned: "{user} sana {count} lead verdi",
   },
   en: {
     lead_assigned: "New lead assigned: {name}",
@@ -49,6 +50,7 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     vacation_pool_released: "{user} is on vacation: {count} leads in the shared pool",
     vacation_ended: "Your vacation has ended; new leads come to you again",
     pool_distributed: "{user} gave you {count} leads from the shared pool",
+    leads_assigned: "{user} gave you {count} leads",
   },
   ar: {
     lead_assigned: "عميل محتمل جديد مُسند إليك: {name}",
@@ -68,6 +70,7 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     vacation_pool_released: "{user} في إجازة: {count} عملاء محتملين في المجموعة المشتركة",
     vacation_ended: "انتهت إجازتك؛ العملاء المحتملون الجدد يصلونك مجددًا",
     pool_distributed: "أسند إليك {user} {count} عملاء محتملين من المجموعة المشتركة",
+    leads_assigned: "أسند إليك {user} {count} عملاء محتملين",
   },
   // Rusçada ad sayıya göre çekilir; burada çoğul bloğu yok, sayı "ч" / "дн." kısaltmasıyla ya da iki noktadan sonra yazılır.
   ru: {
@@ -88,6 +91,7 @@ const TEXT: Record<PushLang, Record<NotificationType, string>> = {
     vacation_pool_released: "{user} в отпуске; лидов в общем пуле: {count}",
     vacation_ended: "Ваш отпуск завершён; новые лиды снова приходят вам",
     pool_distributed: "{user} передал(а) вам лиды из общего пула: {count}",
+    leads_assigned: "{user} передал(а) вам лиды: {count}",
   },
 };
 

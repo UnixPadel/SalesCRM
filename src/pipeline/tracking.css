@@ -2698,3 +2698,231 @@
     align-items: flex-end;
   }
 }
+
+/* ---- Toplu işlem (2026-12-22): seçim kutucuğu, alttaki çubuk, onay ve sonuç pencereleri ---- */
+.sel-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-inline-size: var(--hit-sm);
+  min-block-size: var(--hit-sm);
+  flex: 0 0 auto;
+  border-radius: var(--r-2);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.sel-box input {
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 0;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+.sel-box:has(> span) {
+  padding-inline: var(--s-2);
+}
+@media (hover: hover) {
+  .sel-box:hover {
+    background: var(--surface-3);
+  }
+}
+/* "Bugün" satırı: kutucuk ilk satırla hizalı. */
+.arow > .sel-box {
+  margin-block: calc(var(--s-1) * -1);
+  margin-inline: calc(var(--s-1) * -1);
+}
+.agroup-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  margin-block-end: var(--s-3);
+}
+.agroup-head h2 {
+  margin-block-end: 0;
+}
+.today-owner {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.today-owner select {
+  inline-size: auto;
+  max-inline-size: 240px;
+}
+/* Lead listesi: kutucuk yapışık tarih sütununun içindedir; sütun kutucuk kadar genişler, yazının yeri aynı kalır. */
+.ll.can-select {
+  --ll-date-w: 172px;
+}
+.ll-sel-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.ll.can-select .ll-date {
+  inline-size: calc(var(--ll-date-w) - 40px - 2 * var(--s-2) - 1px);
+}
+.ll tbody tr.is-picked > td {
+  background: var(--brand-weak);
+}
+.bulk-bar {
+  position: fixed;
+  inset-block-end: var(--s-4);
+  inset-inline: 0;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-5);
+  inline-size: fit-content;
+  max-inline-size: calc(100vw - var(--s-5) * 2);
+  margin-inline: auto;
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-3);
+  box-shadow: var(--shadow-3);
+}
+.bulk-count {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--s-3);
+}
+.bulk-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+/* Çubuk son satırı ve bildirimleri örtmesin. */
+body:has(> .bulk-bar) .page {
+  padding-block-end: 96px;
+}
+body:has(> .bulk-bar) .toasts {
+  inset-block-end: 96px;
+}
+.bulk-summary,
+.bulk-skipped {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bulk-skipped {
+  gap: var(--s-3);
+  max-block-size: 240px;
+  overflow: auto;
+  font-size: var(--t-sm);
+}
+.bulk-skipped li {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.bulk-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.bulk-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  margin: 0;
+  font-weight: 600;
+}
+.bulk-line .ic {
+  flex: 0 0 auto;
+  margin-block-start: 2px;
+}
+.bulk-line.is-ok .ic {
+  color: var(--ok-ink);
+}
+.bulk-line.is-warn .ic {
+  color: var(--warn-ink);
+}
+.bulk-line.is-bad {
+  color: var(--bad-ink);
+}
+.bulk-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  font-size: var(--t-sm);
+}
+.bulk-progress progress {
+  inline-size: 100%;
+  accent-color: var(--brand);
+}
+@media (max-width: 768px) {
+  .sel-box {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+  .sel-box input {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+  .agroup-head {
+    justify-content: space-between;
+  }
+  /* Kartın tamamı lead'i açar; kutucuk o örtünün üstünde kalır. */
+  .ll-card .sel-box {
+    position: relative;
+    z-index: 1;
+    margin: calc(var(--s-2) * -1);
+  }
+  .bulk-bar {
+    inset-block-end: calc(var(--tabbar-h) + var(--safe-b));
+    flex-direction: column;
+    align-items: stretch;
+    inline-size: auto;
+    max-inline-size: none;
+    padding: var(--s-2) var(--s-3);
+    border-inline: 0;
+    border-block-end: 0;
+    border-radius: 0;
+  }
+  .bulk-acts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Uzun düğme yazıları (Rusça, Arapça) taşmasın, iki satıra sarsın. */
+  .bulk-acts .btn {
+    padding-inline: var(--s-2);
+    font-size: var(--t-sm);
+    line-height: 1.2;
+    white-space: normal;
+  }
+  /* "Bugün" satırı: kutucuk yer kapladığından tarih ve düğme alt satıra iner, lead adı sıkışmaz. */
+  .agroups .arow {
+    flex-wrap: wrap;
+  }
+  .agroups .arow-due {
+    flex: 1 1 100%;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--s-1) var(--s-2);
+  }
+  /* Satışçıda üç düğme var: sonuncusu satırı doldurur. */
+  .bulk-acts > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .ll-page > .sel-box {
+    align-self: flex-start;
+  }
+  body:has(> .bulk-bar) .page {
+    padding-block-end: calc(var(--tabbar-h) + var(--safe-b) + 152px);
+  }
+  body:has(> .bulk-bar) .toasts {
+    inset-block-end: calc(var(--tabbar-h) + var(--safe-b) + 152px);
+  }
+}

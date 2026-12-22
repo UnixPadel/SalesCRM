@@ -348,6 +348,9 @@ export function LostDialog({
   reasons,
   initialReason,
   noteOptional = false,
+  title,
+  lede,
+  confirmLabel,
   saving,
   extra,
   onTry,
@@ -359,6 +362,10 @@ export function LostDialog({
   initialReason?: string | undefined;
   /** Yönetici (2026-12-11): açıklama isteğe bağlıdır; neden yine zorunludur. */
   noteOptional?: boolean;
+  /** Toplu işlem (2026-12-22): başlık, özet ve düğme yazısı seçime göre değişir. */
+  title?: string;
+  lede?: ReactNode;
+  confirmLabel?: string;
   saving: boolean;
   /** Pencerenin altına eklenen bölüm (dosya ekleme). */
   extra?: ReactNode;
@@ -374,8 +381,8 @@ export function LostDialog({
   const err = tried && !code ? t("dialog.lost.reasonErr") : "";
   const noteErr = tried && !noteOptional && !note.trim() ? t("dialog.lost.noteErr") : "";
   return (
-    <Modal title={t("dialog.lost.title")} onClose={onCancel}>
-      <p className="lede">{t("dialog.lost.lede")}</p>
+    <Modal title={title ?? t("dialog.lost.title")} onClose={onCancel}>
+      {lede ?? <p className="lede">{t("dialog.lost.lede")}</p>}
       <fieldset className="reason-list" aria-describedby={err ? "lost-err" : undefined}>
         <legend className="field-l">{t("dialog.lost.reason")}</legend>
         {reasons.map((r) => (
@@ -413,7 +420,7 @@ export function LostDialog({
               onConfirm({ target: "LOST", lostReasonCode: code, lostNote: note.trim() });
           }}
         >
-          {t("dialog.lost.confirm")}
+          {confirmLabel ?? t("dialog.lost.confirm")}
         </Button>
       </div>
     </Modal>

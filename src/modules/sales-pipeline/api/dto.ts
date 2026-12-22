@@ -496,6 +496,51 @@ export interface AssignBody {
   toUserId: string | null;
 }
 
+/* ---------------- Toplu işlem (2026-12-22) ---------------- */
+
+/** Atlanan lead ve nedeni (tekli işlemin hata kodu). */
+export interface BulkSkippedDto {
+  leadId: string;
+  code: string;
+}
+
+/** POST /bulk/stage: en çok 50 lead; yalnız ileri. Neden ve açıklama Kaybedildi'de hepsine yazılır. */
+export interface BulkStageBody {
+  leadIds: string[];
+  target: StageCodeDto;
+  lostReasonCode?: string | null;
+  lostNote?: string | null;
+  /** Üzerinde çalışılıyor: hepsine yazılacak müşteri durumu. */
+  customerStatus?: string | null;
+}
+export interface BulkStageDoneDto {
+  leadId: string;
+  changeId: string;
+  /** Müşteri durumu değiştiyse eskisi; "Geri al" bunu geri yollar. */
+  previousStatus?: string | null;
+}
+export interface BulkStageResultDto {
+  done: BulkStageDoneDto[];
+  skipped: BulkSkippedDto[];
+}
+
+/** POST /bulk/undo: toplu aşama değişikliğinin geri alınması (10 dakika, en çok 50 lead). */
+export interface BulkUndoBody {
+  items: BulkStageDoneDto[];
+}
+
+/** POST /bulk/assign: yalnız yönetici; null = ortak havuz. */
+export interface BulkAssignBody {
+  leadIds: string[];
+  toUserId: string | null;
+}
+
+/** /bulk/undo ve /bulk/assign yanıtı. */
+export interface BulkResultDto {
+  done: string[];
+  skipped: BulkSkippedDto[];
+}
+
 /** Hata gövdesi: `code` arayüz çevirisi için, `message` Türkçe varsayılan, `details` alan bazlı bilgi. */
 export interface ApiErrorDto {
   error: string;
@@ -520,7 +565,8 @@ export type NotificationTypeDto =
   | "vacation_pool_lead"
   | "vacation_pool_released"
   | "vacation_ended"
-  | "pool_distributed";
+  | "pool_distributed"
+  | "leads_assigned";
 
 export interface NotificationDto {
   id: string;
