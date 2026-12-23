@@ -4,6 +4,24 @@ import { useLang } from "../../i18n";
 import type { ColumnDef } from "./listColumns";
 import type { ValueCount } from "./listFilter";
 
+const EDGE = 8;
+const MIN_HEIGHT = 240;
+
+/** Menüyü listenin görünen alanında tutar: sağ (Arapçada sol) kenarda içeri kaydırır, altta yer azsa kısaltır. */
+function keepInView(d: HTMLDialogElement) {
+  d.style.marginInlineStart = "";
+  const area = d.closest(".page");
+  if (!area) return;
+  const box = area.getBoundingClientRect();
+  const left = box.left + area.clientLeft;
+  const at = d.getBoundingClientRect();
+  const over =
+    document.documentElement.dir === "rtl" ? left + EDGE - at.left : at.right - (left + area.clientWidth - EDGE);
+  if (over > 0) d.style.marginInlineStart = `${-over}px`;
+  const room = box.top + area.clientHeight - EDGE - at.top;
+  d.style.setProperty("--pop-room", `${Math.max(MIN_HEIGHT, room)}px`);
+}
+
 /**
  * Excel otomatik süzgeci gibi başlık menüsü (iş emri §5.4, [U-I11]): sırala, sayılı değer listesi ("✔ Evet (91)"),
  * 8'den çok değerde arama, Uygula / Temizle. Modal olmayan `<dialog>`; Esc ve dış tıklama kapatır, odak düğmeye döner.
@@ -57,7 +75,8 @@ export function ColumnFilterPopover({
     if (!d) return;
     if (open && !d.open) {
       d.show();
-      d.querySelector<HTMLElement>("input, button")?.focus();
+      keepInView(d);
+      d.querySelector<HTMLElement>("input, button")?.focus({ preventScroll: true });
     }
     if (!open && d.open) d.close();
   }, [open]);
@@ -67,9 +86,12 @@ export function ColumnFilterPopover({
       if (!dlg.current?.contains(e.target as Node) && e.target !== btn.current) close();
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && (e.preventDefault(), close());
+    const resized = () => dlg.current && keepInView(dlg.current);
+    window.addEventListener("resize", resized);
     document.addEventListener("mousedown", away);
     document.addEventListener("keydown", esc);
     return () => {
+      window.removeEventListener("resize", resized);
       document.removeEventListener("mousedown", away);
       document.removeEventListener("keydown", esc);
     };

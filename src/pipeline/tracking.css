@@ -561,8 +561,10 @@
 }
 .ll-search {
   min-block-size: var(--hit);
-  flex: 0 1 420px;
+  /* 240px'ten başlar, yer varsa 420px'e uzar: tablette araç düğmeleri aynı satırda kalır. */
+  flex: 1 1 240px;
   min-inline-size: 240px;
+  max-inline-size: 420px;
 }
 .ll-active {
   color: var(--text-2);
@@ -1247,7 +1249,9 @@
   z-index: 40;
   margin: 0;
   inline-size: 280px;
-  max-block-size: 420px;
+  /* Ekrana sığmayan yeri `ColumnFilterPopover` ölçer: menü içeri kayar ve kısalır. */
+  max-block-size: min(420px, var(--pop-room, 420px));
+  overflow: auto;
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
@@ -1804,14 +1808,17 @@
   [dir="rtl"] .mail-tbl > * > tr > th:first-child {
     box-shadow: inset 1px 0 0 var(--border);
   }
+}
+/* Tablet (tablo 769px'ten başlar; telefonda kart listesi vardır): sola yalnız ad yapışır, tarih sütunu ötekilerle kayar.
+   İkisi birlikte 820px ekranın yarısından fazlasını kaplıyordu. */
+@media (max-width: 1100px) {
+  .ll {
+    --ll-name-w: 200px;
+    --ll-pin-w: var(--ll-name-w);
+  }
   .ll .sticky.s1 {
     inset-inline-start: 0;
   }
-  /* Dar ekranda yapışık ad sütunu ekranın yarısını geçmesin. */
-  .ll {
-    --ll-name-w: 200px;
-  }
-  /* Dar ekranda tarih sütunu solda yapışmaz; başlık hücresi yine üstte kalır. */
   .ll td.sticky.s0 {
     position: static;
   }

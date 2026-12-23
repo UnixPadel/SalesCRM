@@ -1,6 +1,6 @@
 /* =====================================================================
    Telefon ve dokunmatik uyarlaması (en son yüklenir).
-   Kırılım: telefon ≤768px (useMediaQuery.ts PHONE_QUERY ile aynı). Dokunma: (pointer: coarse).
+   Kırılım: telefon ≤768px (useMediaQuery.ts PHONE_QUERY ile aynı); başlık 1023 ve 900px'te sıkışır. Dokunma: (pointer: coarse).
    Yalnız mevcut belirteçler; mantıksal özellikler (Arapça sağdan sola aynen çalışır).
    ===================================================================== */
 
@@ -91,8 +91,94 @@
   display: none;
 }
 
-/* ---- Başlık daraldıkça dil düğmesi küçülür: önce ok, en dar telefonda simge çekilir (kod kalır) ---- */
+/* ---- Tablet ve telefon başlığı ----
+   Genel arama kutusuna 160 px'ten az yer kalınca büyüteç düğmesine iner; düğme tam genişlik şerit açar. */
+@media (max-width: 1023px) {
+  .hdr {
+    --gs-h: 64px;
+  }
+  .gsearch {
+    display: block;
+    flex: 0 0 auto;
+  }
+  .gsearch-open {
+    display: inline-grid;
+  }
+  .gsearch-box {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 45;
+    block-size: var(--gs-h);
+    padding-inline: var(--s-4) var(--s-1);
+    border: 0;
+    border-block-end: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--surface-1);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-8px);
+    transition:
+      opacity var(--dur) var(--ease-out),
+      transform var(--dur) var(--ease-out);
+  }
+  .gsearch-box:focus-within {
+    box-shadow: none;
+  }
+  .gsearch-box input {
+    font-size: 16px; /* iOS yakınlaştırmasın */
+  }
+  /* Şeridin kendi kapatma düğmesi aramayı da siler; tarayıcının çarpısı yanında ikinci bir çarpı olurdu. */
+  .gsearch-box input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .gsearch.is-open .gsearch-box {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+  .gsearch.is-open .gsearch-close {
+    display: inline-grid;
+  }
+  .gsearch .kbd {
+    display: none;
+  }
+  .gs-list {
+    position: fixed;
+    inset-block-start: var(--gs-h);
+    inset-inline: 0;
+    z-index: 45;
+    border-radius: 0;
+    border-inline: 0;
+    max-block-size: calc(100dvh - var(--gs-h) - var(--s-4));
+  }
+}
+/* Uzun kullanıcı adı arama kutusunu ezmesin; tam adı menünün içindedir. */
+@media (max-width: 1100px) {
+  .usermenu summary > span:not(.avatar, .vac-avatar) {
+    max-inline-size: 7rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ---- Başlık daraldıkça önce kullanıcı adı ve oklar, en dar telefonda dil simgesi çekilir (kod kalır) ---- */
 @media (max-width: 900px) {
+  .hdr {
+    gap: var(--s-2);
+    padding-inline: var(--s-4);
+  }
+  .nav {
+    gap: 0;
+  }
+  .hdr-end {
+    gap: var(--s-2);
+  }
+  .usermenu summary > span:not(.avatar, .vac-avatar),
+  .usermenu summary > .ic {
+    display: none;
+  }
   .pickmenu-bar .pickmenu-btn > .ic:last-child {
     display: none;
   }
@@ -179,57 +265,11 @@
     inset-block-end: calc(var(--tabbar-h) + var(--safe-b) + var(--s-2));
   }
 
-  /* ---- Genel arama: büyüteç → tam genişlik şerit ---- */
-  .gsearch {
-    display: block;
-    flex: 0 0 auto;
-  }
-  .gsearch-open {
-    display: inline-grid;
-  }
-  .gsearch-box {
-    position: fixed;
-    inset-block-start: 0;
-    inset-inline: 0;
-    z-index: 45;
-    block-size: 56px;
-    padding-inline: var(--s-4) var(--s-1);
-    border: 0;
-    border-block-end: 1px solid var(--border);
-    border-radius: 0;
-    background: var(--surface-1);
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(-8px);
-    transition:
-      opacity var(--dur) var(--ease-out),
-      transform var(--dur) var(--ease-out);
-  }
-  .gsearch-box:focus-within {
-    box-shadow: none;
-  }
-  .gsearch-box input {
-    font-size: 16px; /* iOS yakınlaştırmasın */
-  }
-  .gsearch.is-open .gsearch-box {
-    opacity: 1;
-    pointer-events: auto;
-    transform: none;
-  }
-  .gsearch.is-open .gsearch-close {
-    display: inline-grid;
-  }
-  .gsearch .kbd {
-    display: none;
+  .hdr {
+    --gs-h: 56px;
   }
   .gs-list {
-    position: fixed;
-    inset-block-start: 56px;
-    inset-inline: 0;
-    z-index: 45;
-    border-radius: 0;
-    border-inline: 0;
-    max-block-size: calc(100dvh - 56px - var(--tabbar-h) - var(--safe-b));
+    max-block-size: calc(100dvh - var(--gs-h) - var(--tabbar-h) - var(--safe-b));
   }
   .gs-opt {
     min-block-size: var(--hit-lg);

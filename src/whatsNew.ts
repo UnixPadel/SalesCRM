@@ -33,6 +33,68 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-23-8",
+    date: "2026-12-23",
+    items: {
+      tr: [
+        {
+          title: "Tablette tabloya daha çok yer",
+          text: "Lead Listesi'nde sağa kaydırınca yalnız ad sütunu yerinde kalır, öteki sütunlara daha çok yer açılır.",
+        },
+        {
+          title: "Tablette arama düğmesi",
+          text: "Dar ekranda üst çubuktaki arama kutusu büyüteç düğmesi oldu; dokununca tam genişlikte açılır.",
+        },
+        {
+          title: "Süzgeç menüsü ekrandan taşmaz",
+          text: "Lead Listesi'nde sağ kenardaki sütunların süzgeç menüsü artık kesilmeden, bütünüyle ekranda açılır.",
+        },
+      ],
+      en: [
+        {
+          title: "More room for the table",
+          text: "On a tablet, only the name column stays in place when you scroll the Lead List sideways.",
+        },
+        {
+          title: "Search button on tablets",
+          text: "On narrow screens the search box in the top bar is now a magnifier button; tap it to open full width.",
+        },
+        {
+          title: "Filter menus stay on screen",
+          text: "In the Lead List, filter menus of columns near the right edge now open fully on screen.",
+        },
+      ],
+      ar: [
+        {
+          title: "مساحة أكبر للجدول على الجهاز اللوحي",
+          text: "عند التمرير الجانبي في «قائمة العملاء» يبقى عمود الاسم وحده ثابتًا، فتظهر أعمدة أكثر.",
+        },
+        {
+          title: "زر البحث على الجهاز اللوحي",
+          text: "على الشاشات الضيقة أصبح مربع البحث في الشريط العلوي زر عدسة؛ اضغطه ليفتح بعرض الشاشة.",
+        },
+        {
+          title: "قائمة التصفية لا تخرج عن الشاشة",
+          text: "في «قائمة العملاء» تفتح الآن قوائم تصفية الأعمدة القريبة من الحافة كاملةً داخل الشاشة.",
+        },
+      ],
+      ru: [
+        {
+          title: "Больше места для таблицы",
+          text: "На планшете при прокрутке раздела «Список лидов» вбок на месте остаётся только столбец с именем.",
+        },
+        {
+          title: "Кнопка поиска на планшете",
+          text: "На узком экране поле поиска в верхней панели стало кнопкой с лупой; нажмите её, и поле откроется во всю ширину.",
+        },
+        {
+          title: "Меню фильтра не выходит за экран",
+          text: "В разделе «Список лидов» меню фильтра у столбцов возле правого края теперь открывается целиком.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-23-7",
     date: "2026-12-23",
     items: {
