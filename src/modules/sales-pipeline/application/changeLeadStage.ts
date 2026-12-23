@@ -6,6 +6,7 @@ import {
   contactedCannotBeNew,
   impliesContact,
   isTerminal,
+  lostReturnOf,
   planRollback,
   planStageChange,
   stageIndex,
@@ -89,13 +90,18 @@ export class ChangeLeadStage {
           input.target !== lead.currentStage &&
           (isTerminal(lead.currentStage) || stageIndex(input.target) < stageIndex(lead.currentStage));
         if (input.actor.isAdmin && backward && !input.forwardOnly) {
+          const history = await repos.stageEvents.listByLead(lead.id);
           const rollback = planRollback({
-            events: await repos.stageEvents.listByLead(lead.id),
+            events: history,
             currentStage: lead.currentStage,
             target: input.target,
           });
           if (!rollback.ok) return rollback;
-          const allowed = contactedCannotBeNew(rollback.value.revertTo, await repos.activities.listByLead(lead.id));
+          const allowed = contactedCannotBeNew(
+            rollback.value.revertTo,
+            await repos.activities.listByLead(lead.id),
+            history,
+          );
           if (!allowed.ok) return allowed;
           const now = clock.now();
           await repos.stageEvents.markUndone(rollback.value.eventIds, now, input.actor.userId);
@@ -169,6 +175,12 @@ export class ChangeLeadStage {
             stageContact = valid.value;
           }
         }
+        // Kaybedildi'den bir yıl sonra dönen lead reklam platformlarına yeniden bildirilmez (2026-12-23): aynı reklam
+        // tıklaması için ikinci "İletişim kuruldu" / "Nitelikli" sinyali olurdu.
+        const silent =
+          lead.isTest ||
+          input.noPlatformEvents === true ||
+          lostReturnOf(await repos.stageEvents.listByLead(lead.id)) !== null;
         const changeId = ids.next();
         let sequence = await repos.stageEvents.nextSequence(lead.id);
         const events: StageEvent[] = [];
@@ -191,7 +203,7 @@ export class ChangeLeadStage {
             undoneAt: null,
           };
           await repos.stageEvents.insert(event);
-          if (!lead.isTest && !input.noPlatformEvents) {
+          if (!silent) {
             for (const provider of platforms.enabledProviders())
               await repos.outbox.enqueue(event.id, provider, notBefore);
           }

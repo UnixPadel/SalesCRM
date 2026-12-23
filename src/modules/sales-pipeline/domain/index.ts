@@ -7,6 +7,7 @@ export * from "./undo";
 export * from "./assignment";
 export * from "./activity";
 export * from "./followUpChain";
+export * from "./lostReturn";
 export * from "./organization";
 export * from "./opportunity";
 export * from "./products";

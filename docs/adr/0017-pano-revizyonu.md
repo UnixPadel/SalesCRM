@@ -64,6 +64,12 @@ gösterdi), Hot lead (teklif verildi), Won, Lost. Bugüne kadar:
    da silinir. (d) Kaybedildi'ye geçişten 3, 7, 14, 30, 60, 90 gün sonra sorumluya hatırlatma (`lead_lost_followup`; 90 son
    adım). Kural öncesi lead'leri `scripts/fix-board-metrics.ts` bir kez taşır: lead lead incelenmiş liste, sinyalsiz,
    bildirimsiz, geri alınabilir; yalnız notta geçen temas kayda dönüşür.
+   *Ek (2026-12-23, otomatik dönüş; yönetim kararı):* Kaybedildi'ye son geçişinden 1 takvim yılı geçen lead saatlik işle
+   Yeni lead'e döner (`LostReturns`, `LOST_RETURN=0` kapatır). Geçmiş geri alınmaz; `system` kökenli NEW olayı eklenir ve
+   lead'in yeni turu ondan başlar: geri al, geri çekme ve (c) kuralı yalnız bu tura bakar, kayıptan önce açık kalmış
+   işler gizlenir. Müşteri durumu boşalır (günlükte kalır), sorumlu değişmez (aktif değilse havuz), reklam sinyali
+   gitmez. Aynı müşterinin açık, kazanılmış ya da bir yıldan yeni kaybedilmiş başka lead'i varsa dönmez. Elle geri çekme
+   kuralı değişmez. Raporlar şimdiki aşamaya baktığı için dönen lead kayıp sayısından düşer.
 4. **İçe aktarma ve Excel eşitlemesi müşteri durumunda muaf (D10 korunur; K7).** Bayrak vermezler; durum orada aşama
    üretmez. Geriye
    dönük toplu taşıma yapılmaz. Olumlu durumlu ama geride kalan lead `status_stage_conflict` uyarısı verir; yönetici

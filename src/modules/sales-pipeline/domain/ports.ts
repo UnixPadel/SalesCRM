@@ -66,6 +66,16 @@ export interface LeadRepository {
   movePerson(fromPersonId: string, toPersonId: string, updatedAt: Date): Promise<number>;
   insert(lead: Lead): Promise<void>;
   updateStage(id: string, stage: StageCode, updatedAt: Date): Promise<void>;
+  /**
+   * Otomatik dönüş adayları (2026-12-23): Kaybedildi'de, test olmayan, silinmemiş ve geri alınmamış son Kaybedildi
+   * geçişi `cutoff`ta ya da öncesinde olan lead'lerin kimlikleri; en son kaybedilen önce.
+   */
+  lostUntil(cutoff: Date): Promise<string[]>;
+  /**
+   * Kaybedildi'den Yeni lead'e: yalnız lead hâlâ Kaybedildi'deyse yazar ve müşteri durumunu boşaltır. Aynı anda iki
+   * sunucu denerse ikincisi false alır.
+   */
+  returnFromLost(id: string, updatedAt: Date): Promise<boolean>;
   updateAssignee(id: string, userId: string | null, updatedAt: Date): Promise<void>;
   /**
    * Havuzdan üstlenme (2026-12-10): yalnız lead hâlâ havuzdaysa sahibini yazar. Aynı anda iki kişi üstlenirse ilki

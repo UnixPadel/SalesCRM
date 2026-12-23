@@ -156,6 +156,7 @@ export const ADMIN_DICT = {
   "logs.leadScope": ["Yalnız {lead} leadinin geçmişi gösteriliyor.", "Showing the history of the lead {lead} only."],
   "logs.leadScopeClear": ["Bütün kayıtlar", "All records"],
   "logs.anonymous": ["Tanınmayan kullanıcı", "Unknown user"],
+  "logs.system": ["Sistem", "System"],
   "logs.pool": ["ortak havuz", "the shared pool"],
   "logs.empty": ["Henüz kayıt yok", "No records yet"],
   "logs.emptyHint": [
@@ -214,6 +215,10 @@ export const ADMIN_DICT = {
   ],
   "logs.a.lead.created": ["{user} adlı satışçı {lead} leadini oluşturdu.", "{user} created the lead {lead}."],
   "logs.a.lead.claimed": ["{user} adlı satışçı {lead} leadini üstlendi.", "{user} took the lead {lead}."],
+  "logs.a.lead.autoReleased": [
+    "{lead} leadinin sorumlusu artık aktif değil; lead ortak havuza düştü.",
+    "The owner of the lead {lead} is no longer active; the lead went to the shared pool.",
+  ],
   "logs.a.lead.released": [
     "{user} adlı satışçı {lead} leadini ortak havuza bıraktı.",
     "{user} released the lead {lead} to the shared pool.",
@@ -237,6 +242,14 @@ export const ADMIN_DICT = {
   "logs.a.stage.changed": [
     "{user} adlı satışçı {lead} leadinin aşamasını “{from}” aşamasından “{to}” aşamasına taşıdı.",
     "{user} moved the lead {lead} from the “{from}” stage to the “{to}” stage.",
+  ],
+  "logs.a.stage.returned": [
+    "{lead} leadi “{from}” aşamasında 1 yılı doldurdu; “{to}” aşamasına otomatik döndü.",
+    "The lead {lead} spent 1 year in the “{from}” stage and returned to the “{to}” stage automatically.",
+  ],
+  "logs.a.stage.returnedStatus": [
+    "{lead} leadi “{from}” aşamasında 1 yılı doldurdu; “{to}” aşamasına otomatik döndü (önceki müşteri durumu: {status}).",
+    "The lead {lead} spent 1 year in the “{from}” stage and returned to the “{to}” stage automatically (previous customer status: {status}).",
   ],
   "logs.a.stage.changedTo": [
     "{user} adlı satışçı {lead} leadinin aşamasını “{to}” aşamasına taşıdı.",

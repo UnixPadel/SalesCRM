@@ -7,6 +7,7 @@ import {
   contactRecordMissing,
   showsOnToday,
   summarizeContacts,
+  tasksAfterReturn,
   validateActivity,
   validateContact,
   type Activity,
@@ -15,6 +16,7 @@ import {
   type ActivityOutcome,
   type ActivityType,
   type Lead,
+  type StageEvent,
 } from "../domain";
 import type { ChangeLeadStage } from "./changeLeadStage";
 import { requireAdmin } from "./permissions";
@@ -341,6 +343,13 @@ export interface ActivityWithLead {
   lastType?: ActivityType | null;
 }
 
+/** Birden çok lead'in açık işlerinden `tasksAfterReturn`'e göre geçerli olanlar; sıra korunur. */
+export function tasksByLeadAfterReturn(tasks: readonly Activity[], events: readonly StageEvent[]): Activity[] {
+  const byLead = new Map<string, StageEvent[]>();
+  for (const e of events) byLead.set(e.leadId, [...(byLead.get(e.leadId) ?? []), e]);
+  return tasks.filter((a) => tasksAfterReturn([a], byLead.get(a.leadId) ?? []).length > 0);
+}
+
 export type TodayList = Record<ActivityBucket, ActivityWithLead[]>;
 /** Faz 7g: hiç ulaşılmamış sıcak lead sayısı (Bugün şeridi). */
 export type TodayResult = TodayList & { hotUncontacted: number };
@@ -351,14 +360,18 @@ export class ActivityQueries {
   /**
    * "Bugün" sayfası: görünür lead'lerin açık aktiviteleri gecikmiş / bugün / yaklaşan kümelerinde, vade sırasıyla.
    * Görünürlük lead listesinin kuralıdır (kendi + havuz; admin hepsi). Kaybedildi'deki lead'in işi listelenmez
-   * (`showsOnToday`).
+   * (`showsOnToday`); Kaybedildi'den otomatik dönen lead'in kayıptan önceki eski işleri de (`tasksAfterReturn`).
    */
   async today(actor: Actor): Promise<TodayResult> {
     return this.deps.uow.run(async (repos) => {
       const visibleTo = actor.isAdmin ? undefined : { userId: actor.userId };
       const leads = await repos.leads.list({ visibleTo, includeTest: true });
       const byId = new Map(leads.filter((l) => showsOnToday(l.currentStage)).map((l) => [l.id, l]));
-      const open = await repos.activities.listOpenByLeads([...byId.keys()]);
+      const allOpen = await repos.activities.listOpenByLeads([...byId.keys()]);
+      const open = tasksByLeadAfterReturn(
+        allOpen,
+        await repos.stageEvents.listByLeads([...new Set(allOpen.map((a) => a.leadId))]),
+      );
       const now = this.deps.clock.now();
       const tz = this.deps.timeZone ?? DEFAULT_TIME_ZONE;
       // Faz 7g: şerit sayısı = `/leads?hot=1&contact=never` uzunluğu (aynı tanım, `isHotUncontacted`) [K-I8].

@@ -109,6 +109,8 @@ export function NotificationsBell() {
     // Yönetici havuzu dağıttı ya da lead'leri toplu verdi: kişinin kendi lead'leri.
     else if (n.type === "pool_distributed" || n.type === "leads_assigned")
       setHashParams("list", new URLSearchParams({ owner: "me" }));
+    // Kaybedildi'den bir yıl sonra dönenler: kişinin Yeni lead'deki lead'leri.
+    else if (n.type === "leads_returned") setHashParams("list", new URLSearchParams({ owner: "me", stage: "NEW" }));
   };
 
   const markAll = () => {

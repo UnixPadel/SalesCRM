@@ -3,7 +3,7 @@
  * `InMemoryUnitOfWork` gerçek transaction gibi davranır: fn fırlatırsa hiçbir yazma kalmaz.
  */
 import { FixedClock, SequentialIdGenerator, silentLogger } from "../../shared/kernel";
-import { aggregateContacts, feedbackIdentity, filterValues } from "../domain";
+import { aggregateContacts, feedbackIdentity, filterValues, lostAtOf } from "../domain";
 import type {
   Activity,
   ActivityRepository,
@@ -193,6 +193,20 @@ function reposFor(s: MemoryState): Repositories {
       if (!l) throw new Error("lead yok");
       l.currentStage = stage;
       l.updatedAt = updatedAt;
+    },
+    async lostUntil(cutoff) {
+      return s.leads
+        .filter((l) => l.currentStage === "LOST" && !l.isTest && !l.deletion)
+        .map((l) => ({ id: l.id, at: lostAtOf(l.id, s.events) }))
+        .filter((x): x is { id: string; at: Date } => x.at !== null && x.at <= cutoff)
+        .sort((a, b) => b.at.getTime() - a.at.getTime() || a.id.localeCompare(b.id))
+        .map((x) => x.id);
+    },
+    async returnFromLost(id, updatedAt) {
+      const l = s.leads.find((x) => x.id === id && !x.deletion);
+      if (!l || l.currentStage !== "LOST") return false;
+      Object.assign(l, { currentStage: "NEW", customerStatus: null, updatedAt });
+      return true;
     },
     async updateAssignee(id, userId, updatedAt) {
       const l = s.leads.find((x) => x.id === id);

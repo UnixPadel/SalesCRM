@@ -33,6 +33,36 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-23",
+    date: "2026-12-23",
+    items: {
+      tr: [
+        {
+          title: "Kaybedilen lead 1 yıl sonra döner",
+          text: "Kaybedildi'de 1 yılı dolan lead kendiliğinden Yeni lead'e geçer; size kaç lead'in döndüğü bildirilir, müşteriyle yeniden iletişime geçin.",
+        },
+      ],
+      en: [
+        {
+          title: "Lost leads return after 1 year",
+          text: "A lead that has been in Lost for 1 year moves to New lead by itself; you get one notification, so contact them again.",
+        },
+      ],
+      ar: [
+        {
+          title: "العميل الخاسر يعود بعد سنة",
+          text: "العميل الذي مضت عليه سنة في «تمت الخسارة» ينتقل تلقائيًا إلى «عميل محتمل جديد»؛ يصلك إشعار واحد بالعدد، فتواصل معه من جديد.",
+        },
+      ],
+      ru: [
+        {
+          title: "Проигранный лид возвращается через год",
+          text: "Лид, который пробыл год на этапе «Проиграно», сам переходит на этап «Новый лид»; придёт одно уведомление, свяжитесь с клиентом снова.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-22-2",
     date: "2026-12-22",
     audience: "managers",

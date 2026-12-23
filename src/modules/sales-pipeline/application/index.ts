@@ -38,6 +38,7 @@ export {
 } from "./bulkLeads";
 export { UndoStageChange, type UndoStageChangeInput, type UndoStageChangeResult } from "./undoStageChange";
 export { AssignLead, type AssignLeadInput } from "./assignLead";
+export { LostReturns, SYSTEM_ACTOR, type LostReturnResult } from "./lostReturn";
 export { UpdateLeadFields, type UpdateLeadFieldsInput } from "./updateLeadFields";
 export {
   ActivityQueries,
@@ -261,6 +262,7 @@ import type { UseCaseDeps } from "./types";
 import { UndoStageChange } from "./undoStageChange";
 import { UpdateLeadFields } from "./updateLeadFields";
 import { Vacations } from "./vacation";
+import { LostReturns } from "./lostReturn";
 
 export interface SalesPipeline {
   createLead: CreateLead;
@@ -307,6 +309,8 @@ export interface SalesPipeline {
   deletedLeads: DeletedLeadQueries;
   /** Satışçı tatili (2026-12-10): kendisi ya da yönetici açar / kapatır; tatildekinin yeni lead'i havuza düşer. */
   vacations: Vacations;
+  /** Kaybedildi'de bir yılı dolan lead'leri Yeni lead'e döndüren saatlik iş (2026-12-23). */
+  lostReturns: LostReturns;
 }
 
 /** Modülün dışa açık yüzü: api katmanı ve diğer modüller bunu kullanır. */
@@ -350,5 +354,6 @@ export function createSalesPipeline(deps: UseCaseDeps): SalesPipeline {
     restoreLead: new RestoreLead(deps),
     deletedLeads: new DeletedLeadQueries(deps),
     vacations: new Vacations(deps),
+    lostReturns: new LostReturns(deps),
   };
 }

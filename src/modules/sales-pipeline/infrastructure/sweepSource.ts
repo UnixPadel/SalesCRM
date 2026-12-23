@@ -30,8 +30,9 @@ const LOST_AT =
 /**
  * İşi bildirilen lead (`a` iş): açık aşama ya da Kaybedildi'de ve iş Kaybedildi'den sonra planlanmış (yeniden
  * iletişim, 2026-12-07). Kaybedilmeden önce açık kalmış eski işler bildirilmez (domain `activeTasks` ile aynı).
+ * Kaybedildi'den otomatik dönen lead'de de öyle: canlı Kaybedildi olayı geçmişte durur (domain `tasksAfterReturn`).
  */
-const TASK_LEAD = `((${LIVE_LEAD}) OR (${LOST_LEAD} AND a.created_at >= ${LOST_AT}))`;
+const TASK_LEAD = `((${LIVE_LEAD} AND (${LOST_AT} IS NULL OR a.created_at >= ${LOST_AT})) OR (${LOST_LEAD} AND a.created_at >= ${LOST_AT}))`;
 
 /** K8: açık planlı işi yok; varsa zincir o işin tarihine kadar durur. */
 const NO_OPEN_TASK = "NOT EXISTS (SELECT 1 FROM activities p WHERE p.lead_id = l.id AND p.done_at IS NULL)";

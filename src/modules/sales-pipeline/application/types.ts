@@ -53,6 +53,8 @@ export interface PoolAlerts {
   poolDistributed(input: { byUser: readonly { userId: string; count: number }[]; actorUserId: string }): Promise<void>;
   /** Yönetici seçtiği lead'leri toplu olarak bir kişiye verdi: o kişiye tek özet. */
   leadsAssigned(input: { userId: string; count: number; actorUserId: string }): Promise<void>;
+  /** Kaybedildi'den bir yıl sonra Yeni lead'e dönenler: her sorumluya kendi lead sayısıyla tek özet. */
+  leadsReturned(input: { byUser: readonly { userId: string; count: number }[] }): Promise<void>;
 }
 
 /** Sorgu anındaki kurlar: kaynak varsa ondan, yoksa sabit değer (o da yoksa çağıran varsayılanı kullanır). */

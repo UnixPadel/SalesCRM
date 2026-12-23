@@ -393,6 +393,24 @@ const notifyJobs =
       );
 notifyJobs?.start();
 
+/* Kaybedildi'den otomatik dönüş (2026-12-23): Kaybedildi'ye alınalı 1 yıl dolan lead Yeni lead'e döner; sorumlusuna tek
+   özet bildirim gider. Birden fazla sunucu kopyası sorun olmaz (satır koşullu güncellenir). LOST_RETURN=0 kapatır. */
+const lostReturnJob =
+  process.env.LOST_RETURN === "0"
+    ? null
+    : createScheduler(
+        [
+          {
+            name: "lost-return",
+            everyMs: 60 * MINUTE,
+            runAtStart: true,
+            run: async () => void (await salesPipeline.pipeline.lostReturns.run()),
+          },
+        ],
+        salesPipeline.logger,
+      );
+lostReturnJob?.start();
+
 /**
  * Sağlık denetimi (oturumsuz; Clever Cloud CC_HEALTH_CHECK_PATH=/health). Veritabanı yanıt vermiyorsa 503. `ok` yalnız
  * son web sitesi çekme turunun hatasız olup olmadığını söyler; kişisel veri ve sunucu adı içermez.
@@ -892,6 +910,7 @@ async function shutdown(signal) {
   mailActivity.scheduler?.stop();
   fxRates?.stop();
   notifyJobs?.stop();
+  lostReturnJob?.stop();
   server.close();
   await stProforma?.store.close?.().catch(() => undefined);
   await salesPipeline.close().catch(() => undefined);

@@ -232,6 +232,25 @@ export function pgLeadRepository(q: Queryable): LeadRepository {
     async updateStage(id, stage: StageCode, updatedAt) {
       await q.query("UPDATE leads SET current_stage = $2, updated_at = $3 WHERE id = $1", [id, stage, updatedAt]);
     },
+    async lostUntil(cutoff) {
+      const rows = await q.query<{ id: string }>(
+        `SELECT l.id FROM leads l JOIN lead_stage_events e ON e.lead_id = l.id
+          WHERE l.current_stage = 'LOST' AND NOT l.is_test AND l.deleted_at IS NULL
+            AND e.stage_code = 'LOST' AND e.undone_at IS NULL
+          GROUP BY l.id HAVING max(e.occurred_at) <= $1
+          ORDER BY max(e.occurred_at) DESC, l.id`,
+        [cutoff],
+      );
+      return rows.map((r) => r.id);
+    },
+    async returnFromLost(id, updatedAt) {
+      const rows = await q.query<{ id: string }>(
+        `UPDATE leads SET current_stage = 'NEW', customer_status = NULL, updated_at = $2
+          WHERE id = $1 AND current_stage = 'LOST' AND deleted_at IS NULL RETURNING id`,
+        [id, updatedAt],
+      );
+      return rows.length > 0;
+    },
     async updateAssignee(id, userId, updatedAt) {
       await q.query("UPDATE leads SET assigned_user_id = $2, updated_at = $3 WHERE id = $1", [id, userId, updatedAt]);
     },

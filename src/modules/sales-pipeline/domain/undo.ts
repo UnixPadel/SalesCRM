@@ -1,6 +1,7 @@
 import { RuleError, err, ok, type Result } from "../../shared/kernel";
 import type { Activity } from "./activity";
 import type { StageEvent } from "./lead";
+import { currentRound, lostReturnOf } from "./lostReturn";
 import type { StageCode } from "./stage";
 
 export interface UndoRequest {
@@ -73,10 +74,13 @@ export interface RollbackPlan {
 /**
  * Yönetici düzeltmesi (2026-11-24): lead daha önce geçtiği bir aşamaya süre sınırı olmadan geri çekilir; kazanılan ya
  * da kaybedilen lead de yeniden açılır. Hedef aşamanın son canlı olayından sonraki olaylar silinmez, `undone_at` alır
- * (10 dakikalık geri al ile aynı iz). Lead'in hiç geçmediği aşamaya geri çekme olmaz: o ileri geçiştir.
+ * (10 dakikalık geri al ile aynı iz). Lead'in hiç geçmediği aşamaya geri çekme olmaz: o ileri geçiştir. Kaybedildi'den
+ * otomatik dönen lead'de yalnız dönüşten sonraki aşamalar sayılır.
  */
 export function planRollback(req: RollbackRequest): Result<RollbackPlan, RuleError> {
-  const live = req.events.filter((e) => !e.undoneAt).sort((a, b) => a.sequence - b.sequence);
+  const live = currentRound(req.events)
+    .filter((e) => !e.undoneAt)
+    .sort((a, b) => a.sequence - b.sequence);
   const anchor = [...live].reverse().find((e) => e.stageCode === req.target);
   if (req.target === req.currentStage || !anchor) {
     return err(
@@ -96,7 +100,9 @@ export function planRollback(req: RollbackRequest): Result<RollbackPlan, RuleErr
 
 /** Yöneticinin geri çekebileceği aşamalar: lead'in canlı geçmişindeki önceki aşamalar, akış sırasıyla. */
 export function rollbackTargets(events: readonly StageEvent[], currentStage: StageCode): StageCode[] {
-  const live = events.filter((e) => !e.undoneAt).sort((a, b) => a.sequence - b.sequence);
+  const live = currentRound(events)
+    .filter((e) => !e.undoneAt)
+    .sort((a, b) => a.sequence - b.sequence);
   const last = [...live].reverse().find((e) => e.stageCode === currentStage);
   const before = last ? live.filter((e) => e.sequence < last.sequence) : live;
   return [...new Set(before.map((e) => e.stageCode))].filter((s) => s !== currentStage);
@@ -115,13 +121,17 @@ export function keptAfterUndo<T extends Pick<Activity, "createdByChangeId" | "lo
 
 /**
  * İletişim kurulmuş lead Yeni lead'e dönmez (2026-12-03): Yeni lead yalnız hiç temas edilmemiş lead'dir. Temas kaydı
- * yanlışsa önce o geri alınır ya da silinir. `activities`: lead'de kalacak aktiviteler.
+ * yanlışsa önce o geri alınır ya da silinir. `activities`: lead'de kalacak aktiviteler. Kaybedildi'den otomatik dönen
+ * lead'de yalnız dönüşten sonraki temaslar sayılır (`events`).
  */
 export function contactedCannotBeNew(
   target: StageCode,
   activities: readonly Pick<Activity, "doneAt">[],
+  events: readonly StageEvent[],
 ): Result<true, RuleError> {
-  if (target !== "NEW" || !activities.some((a) => a.doneAt !== null)) return ok(true);
+  if (target !== "NEW") return ok(true);
+  const since = lostReturnOf(events)?.occurredAt.getTime() ?? -Infinity;
+  if (!activities.some((a) => a.doneAt !== null && a.doneAt.getTime() >= since)) return ok(true);
   return err(
     new RuleError("stage.contacted_not_new", "İletişim kaydı olan lead Yeni lead'e dönmez; önce kaydı geri alın.", {}),
   );

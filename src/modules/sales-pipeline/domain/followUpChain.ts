@@ -1,4 +1,5 @@
 import type { Lead, StageEvent } from "./lead";
+import { tasksAfterReturn } from "./lostReturn";
 
 /**
  * Hatırlatma zincirinin sonraki adımı (2026-12-07). Zincirler bildirim taramasında yaşar (`notificationSweeps.ts`);
@@ -58,14 +59,15 @@ export function lostAtOf(leadId: string, events: readonly StageEvent[]): Date | 
 
 /**
  * Sonraki adımı belirleyen açık işler: Kaybedildi'de yalnız Kaybedildi'den sonra planlananlar (kaybedilmeden önce
- * açık kalmış eski işler yeniden iletişimi temsil etmez; sweepSource `TASK_LEAD` ile aynı). Diğer aşamalarda hepsi.
+ * açık kalmış eski işler yeniden iletişimi temsil etmez; sweepSource `TASK_LEAD` ile aynı). Diğer aşamalarda hepsi;
+ * Kaybedildi'den otomatik dönen lead'de yine yalnız Kaybedildi'den sonra planlananlar (`tasksAfterReturn`).
  */
 export function activeTasks<T extends { createdAt: Date }>(
   lead: Pick<Lead, "id" | "currentStage">,
   activities: readonly T[],
   events: readonly StageEvent[],
 ): readonly T[] {
-  if (lead.currentStage !== "LOST") return activities;
+  if (lead.currentStage !== "LOST") return tasksAfterReturn(activities, events);
   const lostAt = lostAtOf(lead.id, events);
   return lostAt ? activities.filter((a) => a.createdAt.getTime() >= lostAt.getTime()) : activities;
 }

@@ -17,6 +17,7 @@ import {
   calendarDay,
   chooseAssignee,
   statusNeedsLost,
+  tasksAfterReturn,
   type AssigneeChoice,
   type LeadFields,
   type CampaignInfo,
@@ -622,9 +623,10 @@ export class CreateLead {
     lead = { ...lead, extraAnswers: { ...lead.extraAnswers, ...history }, updatedAt: now };
 
     // Sorumlu "Bugün"de görsün: açık bir "Formu tekrar doldurdu" işi yoksa şimdi vadeli bir arama açılır.
-    const pending = (await repos.activities.listOpenByLeads([lead.id])).some(
-      (x) => x.autoCreated && x.subject === RESUBMIT_SUBJECT,
-    );
+    const pending = tasksAfterReturn(
+      await repos.activities.listOpenByLeads([lead.id]),
+      await repos.stageEvents.listByLead(lead.id),
+    ).some((x) => x.autoCreated && x.subject === RESUBMIT_SUBJECT);
     if (!pending) {
       const lines = [`Kaynak: ${s.sourceLabel}${a.campaignName ? ` · Kampanya: ${a.campaignName}` : ""}`];
       if (s.message) lines.push(`Mesaj: ${s.message}`);

@@ -84,6 +84,8 @@ const LEAD = "";
 const OWNER = "\ue002";
 const MARKS = /([\ue000-\ue002])/;
 const ANONYMOUS = "anonymous";
+/** Zamanlı işin aktörü (application/lostReturn.ts `SYSTEM_ACTOR`). */
+const SYSTEM = "system";
 
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const num = (v: unknown): number => (typeof v === "number" ? v : 0);
@@ -188,7 +190,7 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
     const out = t(key);
     return out === key ? code : out;
   };
-  const who = (id: string) => (id === ANONYMOUS ? t("logs.anonymous") : nameOf(id));
+  const who = (id: string) => (id === ANONYMOUS ? t("logs.anonymous") : id === SYSTEM ? t("logs.system") : nameOf(id));
   const fieldList = (v: unknown, prefix: string) =>
     (Array.isArray(v) ? v.map((f) => label(prefix, str(f))) : []).join(t("logs.listSep"));
   /** Cümledeki hedefin görünen adı: lead adı, ülke kodu, sağlayıcı… */
@@ -205,13 +207,18 @@ export function LogsTab({ lead = "", level = 2 }: { lead?: string | undefined; l
         vars["to"] = stageName(str(d["to"]));
         if (str(d["from"])) vars["from"] = stageName(str(d["from"]));
         else key = "stage.changedTo";
+        // Kaybedildi'den bir yıl sonra otomatik dönüş (2026-12-23): yapan kişi yok, boşalan müşteri durumu yazılır.
+        if (d["auto"] === true) {
+          key = str(d["previousStatus"]) ? "stage.returnedStatus" : "stage.returned";
+          vars["status"] = label("customerStatus", str(d["previousStatus"]));
+        }
         break;
       case "stage.undone":
         vars["to"] = stageName(str(d["to"]));
         break;
       case "lead.assigned": {
         const target = str(d["to"]);
-        if (!target) key = "lead.released";
+        if (!target) key = d["auto"] === true ? "lead.autoReleased" : "lead.released";
         else if (target === e.actorUserId) key = "lead.claimed";
         else vars["to"] = nameOf(target);
         break;

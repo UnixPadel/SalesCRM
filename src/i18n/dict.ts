@@ -296,6 +296,7 @@ export const DICT = {
     'A lead can\'t be moved back to an earlier stage. If you clicked by mistake, use "Undo" within {n, plural, one {# minute} other {# minutes}}.',
   ],
   "stage.autoFill": ["otomatik", "auto"],
+  "stage.autoReturn": ["1 yıl sonra otomatik geri döndü", "returned automatically after 1 year"],
   "stage.by": ["{who} tarafından", "by {who}"],
   "stage.byFor": ["{owner} adına, {who} tarafından", "on behalf of {owner}, by {who}"],
   "stage.rollback.title": ["Önceki aşamaya geri çekilsin mi?", "Move back to an earlier stage?"],
@@ -795,8 +796,8 @@ export const DICT = {
   "theme.dark": ["Koyu", "Dark"],
   "lang.label": ["Dil: {name}", "Language: {name}"],
   "lang.choose": ["Dil seçin", "Choose language"],
-  "whatsNew.menu": ["Neler yeni", "What's new"],
-  "whatsNew.title": ["Neler yeni", "What's new"],
+  "whatsNew.menu": ["IT ekibinin yaptığı güncellemeler", "Updates made by the IT team"],
+  "whatsNew.title": ["IT ekibinin yaptığı güncellemeler", "Updates made by the IT team"],
   "whatsNew.ok": ["Anladım", "Got it"],
   "whatsNew.older": ["Önceki güncellemeler", "Earlier updates"],
   "auth.logout": ["Çıkış yap", "Sign out"],
@@ -908,6 +909,10 @@ export const DICT = {
   "notif.vacation_ended": [
     "Tatilin bitti; yeni leadler yine sana geliyor",
     "Your vacation has ended; new leads come to you again",
+  ],
+  "notif.leads_returned": [
+    "Kaybedildi'de 1 yılı dolan {n} lead Yeni lead'e döndü",
+    "Back in New lead after 1 year in Lost: {n, plural, one {# lead} other {# leads}}",
   ],
   "notif.leads_assigned": ["{user} sana {n} lead verdi", "{user} gave you {n, plural, one {# lead} other {# leads}}"],
   "notif.pool_distributed": [

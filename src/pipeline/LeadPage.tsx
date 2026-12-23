@@ -507,6 +507,11 @@ export function LeadPage({ id, onName }: { id: string; onName: (name: string | n
                   <TimelineItem
                     key={x.e.id}
                     e={x.e}
+                    returned={
+                      x.e.stageCode === "NEW" &&
+                      x.e.origin === "system" &&
+                      events.some((o) => o.stageCode === "LOST" && !o.undoneAt && o.sequence < x.e.sequence)
+                    }
                     leadCurrency={lead.currency}
                     stageName={stageName}
                     reasonName={reasonName}
@@ -632,12 +637,15 @@ function LeadAmount({ v, leadCurrency }: { v: { amount: number; currency: string
 
 function TimelineItem({
   e,
+  returned,
   leadCurrency,
   stageName,
   reasonName,
   who,
 }: {
   e: StageEventDto;
+  /** Kaybedildi'de 1 yılı dolduğu için kendiliğinden döndü. */
+  returned: boolean;
   leadCurrency: string | null;
   stageName: (c: StageCodeDto) => string;
   reasonName: (c: string | null) => string;
@@ -664,6 +672,7 @@ function TimelineItem({
       <div>
         <div className="tl-stage">
           <b>{stageName(e.stageCode)}</b>
+          {returned && <span className="tag">{t("stage.autoReturn")}</span>}
           {e.origin === "auto_fill" && <span className="tag tag-neutral">{t("stage.autoFill")}</span>}
           {e.bulk && e.origin !== "auto_fill" && <span className="tag">{t("bulk.tag")}</span>}
           {e.undoneAt && <span className="tag tag-neutral">{t("stage.undoneTag")}</span>}

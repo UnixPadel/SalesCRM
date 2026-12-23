@@ -22,6 +22,7 @@ import {
   suggestNext,
   contactRecordMissing,
   summarizeContacts,
+  tasksAfterReturn,
   validateActivity,
   validateContact,
   type Activity,
@@ -148,15 +149,17 @@ export class LogContact {
       const all = await repos.activities.listByLead(lead.value.id);
       const open = all.filter(isOpenActivity);
       const replied = all.some((a) => a.doneAt !== null && isReply(a.outcome, a.customerReplied));
-      return ok({ lead: lead.value, open, replied });
+      // Kaybedildi'den dönen lead'in eski işi elle seçilip tamamlanabilir ama "sonraki adım" sayılmaz.
+      const current = tasksAfterReturn(open, await repos.stageEvents.listByLead(lead.value.id));
+      return ok({ lead: lead.value, open, current, replied });
     });
     if (!checked.ok) return checked;
-    const { lead, open, replied } = checked.value;
+    const { lead, open, current, replied } = checked.value;
 
     const quick = input.quick === true;
     let activityId = input.activityId ?? null;
     if (quick && activityId === null && typeof input.type === "string") {
-      activityId = pickCompletable(open, input.type as ActivityType, now, tz)?.id ?? null;
+      activityId = pickCompletable(current, input.type as ActivityType, now, tz)?.id ?? null;
     }
     const completing = activityId === null ? null : (open.find((a) => a.id === activityId) ?? null);
     if (activityId !== null && !completing) {
@@ -258,7 +261,7 @@ export class LogContact {
     if (this.deps.policy?.requireNextStep === true && !input.actor.isAdmin && !quick && nextDraft === null) {
       const finalStage = stage?.target ?? lead.currentStage;
       const keepsOpen = !isTerminal(finalStage) && !(stage && NO_NEXT_TARGETS.includes(stage.target));
-      const remaining = open.filter((a) => a.id !== completing?.id).length;
+      const remaining = current.filter((a) => a.id !== completing?.id).length;
       const chained = replyChainCovers(lead, replied || isReply(c.outcome, c.customerReplied));
       if (keepsOpen && remaining === 0 && !chained) {
         return err(
@@ -624,7 +627,9 @@ export class ContactFormQuery {
       if (!loaded.ok) return loaded;
       const lead = loaded.value;
       const all = await repos.activities.listByLead(lead.id);
-      const open = all.filter(isOpenActivity).sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime());
+      const open = [...tasksAfterReturn(all.filter(isOpenActivity), await repos.stageEvents.listByLead(lead.id))].sort(
+        (a, b) => a.dueAt.getTime() - b.dueAt.getTime(),
+      );
       const summary = summarizeContacts(aggregateContacts(all), contactRecordMissing(lead));
       const lastChannel =
         summary.lastType && (CONTACT_CHANNELS as readonly string[]).includes(summary.lastType)

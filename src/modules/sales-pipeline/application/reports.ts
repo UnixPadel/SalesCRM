@@ -23,6 +23,7 @@ import {
   type TeamReport,
   type TrackingReport,
 } from "../domain";
+import { tasksByLeadAfterReturn } from "./activities";
 import { parseDayRange } from "./contactQueries";
 import { currentEurRates, type Actor, type UseCaseDeps } from "./types";
 
@@ -286,7 +287,7 @@ export class ReportQueries {
         leads,
         events,
         neverReachedIds,
-        openActivities,
+        openActivities: tasksByLeadAfterReturn(openActivities, events),
         weekContacts,
         teamIds,
         from: range.value.from ?? null,

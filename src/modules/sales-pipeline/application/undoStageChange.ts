@@ -36,8 +36,9 @@ export class UndoStageChange {
         return err(new RuleError("lead.forbidden", "Bu lead başka bir satışçıya ait.", { leadId: lead.id }));
       }
       const now = clock.now();
+      const events = await repos.stageEvents.listByLead(lead.id);
       const plan = planUndo({
-        events: await repos.stageEvents.listByLead(lead.id),
+        events,
         now,
         windowMs: undoWindowMs,
         actorUserId: input.actor.userId,
@@ -51,6 +52,7 @@ export class UndoStageChange {
         const allowed = contactedCannotBeNew(
           plan.value.revertTo,
           keptAfterUndo(all, plan.value.changeId, input.removedLogId),
+          events,
         );
         if (!allowed.ok) return allowed;
       }

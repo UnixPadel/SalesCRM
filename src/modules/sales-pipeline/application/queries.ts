@@ -8,6 +8,7 @@ import {
   allowedTransitions,
   followUpOf,
   contactedCannotBeNew,
+  lostReturnOf,
   keptAfterUndo,
   rollbackTargets,
   columnStats,
@@ -281,12 +282,15 @@ export class LeadQueries {
     since: Date,
     sources: readonly LeadSource[],
   ): Promise<{ stageEventId: string; leadId: string; occurredAt: Date }[]> {
-    return this.deps.uow.run(async (repos) =>
-      (await repos.stageEvents.listSince(since, sources))
-        // İçe aktarma ve düzeltme betiğinin olayları bilerek sinyalsizdir; geriye doldurma onları göndermez.
-        .filter((e) => e.actorUserId !== "import")
-        .map((e) => ({ stageEventId: e.id, leadId: e.leadId, occurredAt: e.occurredAt })),
-    );
+    return this.deps.uow.run(async (repos) => {
+      // İçe aktarma ve düzeltme betiğinin olayları bilerek sinyalsizdir; geriye doldurma onları göndermez.
+      const found = (await repos.stageEvents.listSince(since, sources)).filter((e) => e.actorUserId !== "import");
+      // Kaybedildi'den dönen lead'in dönüşü ve sonrası da sinyalsizdir (`ChangeLeadStage`).
+      const history = groupByLead(await repos.stageEvents.listByLeads([...new Set(found.map((e) => e.leadId))]));
+      return found
+        .filter((e) => e.sequence < (lostReturnOf(history.get(e.leadId) ?? [])?.sequence ?? Infinity))
+        .map((e) => ({ stageEventId: e.id, leadId: e.leadId, occurredAt: e.occurredAt }));
+    });
   }
 
   /** Aşama olayı kimlikleri → dağıtım bağlamı; bulunamayan olay ya da lead atlanır. */
@@ -440,7 +444,11 @@ export class LeadQueries {
         .filter((l) => l.canUndo);
       const stageLog = last ? logs.find((l) => l.stageChangeId === last.changeId) : undefined;
       const undoAllowed = undo.ok
-        ? contactedCannotBeNew(undo.value.revertTo, keptAfterUndo(activities, undo.value.changeId, stageLog?.id))
+        ? contactedCannotBeNew(
+            undo.value.revertTo,
+            keptAfterUndo(activities, undo.value.changeId, stageLog?.id),
+            events,
+          )
         : undo;
       const tracking = leadTracking(
         lead,
@@ -471,7 +479,7 @@ export class LeadQueries {
         activities,
         allowedTransitions: allowedTransitions(lead.currentStage),
         rollbackTargets: actor.isAdmin
-          ? rollbackTargets(events, lead.currentStage).filter((s) => contactedCannotBeNew(s, activities).ok)
+          ? rollbackTargets(events, lead.currentStage).filter((s) => contactedCannotBeNew(s, activities, events).ok)
           : [],
         undo: undoAllowed.ok
           ? {

@@ -574,7 +574,8 @@ export type NotificationTypeDto =
   | "vacation_pool_released"
   | "vacation_ended"
   | "pool_distributed"
-  | "leads_assigned";
+  | "leads_assigned"
+  | "leads_returned";
 
 export interface NotificationDto {
   id: string;
