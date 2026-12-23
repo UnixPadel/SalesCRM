@@ -388,6 +388,7 @@ export interface TodayItemDto {
     country: string | null;
     currentStage: StageCodeDto;
     assignedUserId: string | null;
+    customerStatus: string | null;
     /** Son temasın sonucu ve kanalı (Faz 7g). */
     lastOutcome?: ActivityOutcomeDto | null;
     lastType?: ActivityTypeDto | null;
@@ -519,18 +520,30 @@ export interface BulkStageBody {
   /** İşlem numarası (UUID): parçalara bölünen seçimde hepsinde aynı; günlükte tek satır olur. */
   batchId?: string;
 }
+/** POST /bulk/status: en çok 50 lead; tekli müşteri durumu değişikliğiyle aynı aşama kuralı. null = durumu boşalt. */
+export interface BulkStatusBody {
+  leadIds: string[];
+  status: string | null;
+  /** "İlgisiz": Kaybedildi'ye geçecek lead'lerin hepsine yazılır. */
+  lostReasonCode?: string | null;
+  lostNote?: string | null;
+  batchId?: string;
+}
 export interface BulkStageDoneDto {
   leadId: string;
-  changeId: string;
+  /** null: yalnız müşteri durumu değişti. */
+  changeId: string | null;
   /** Müşteri durumu değiştiyse eskisi; "Geri al" bunu geri yollar. */
   previousStatus?: string | null;
+  /** Aşama değişmediyse yazılan durum; "Geri al" bunu geri yollar. */
+  status?: string | null;
 }
 export interface BulkStageResultDto {
   done: BulkStageDoneDto[];
   skipped: BulkSkippedDto[];
 }
 
-/** POST /bulk/undo: toplu aşama değişikliğinin geri alınması (10 dakika, en çok 50 lead). */
+/** POST /bulk/undo: toplu aşama ya da müşteri durumu değişikliğinin geri alınması (10 dakika, en çok 50 lead). */
 export interface BulkUndoBody {
   items: BulkStageDoneDto[];
   batchId?: string;

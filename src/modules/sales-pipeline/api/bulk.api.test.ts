@@ -59,7 +59,7 @@ const LOST = { target: "LOST", lostReasonCode: "no_response", lostNote: "Yanıt 
 describe("toplu işlem uçları", () => {
   it("oturumsuz 401, görüntüleyici 403", async () => {
     const id = await newLead();
-    for (const path of ["/bulk/stage", "/bulk/undo", "/bulk/assign"]) {
+    for (const path of ["/bulk/stage", "/bulk/status", "/bulk/undo", "/bulk/assign"]) {
       expect((await call(null, "POST", path, {})).status).toBe(401);
       const r = await call<ApiErrorDto>("viewer", "POST", path, { ...LOST, leadIds: [id], toUserId: null });
       expect([r.status, r.body.code]).toEqual([403, "read_only"]);
@@ -93,6 +93,23 @@ describe("toplu işlem uçları", () => {
     expect((await read(a)).currentStage).toBe("NEW");
   });
 
+  it("müşteri durumu: aşamayı da taşır; aşaması değişmeyen lead de geri alınır", async () => {
+    const a = await newLead();
+    const b = await newLead();
+    await call("admin", "POST", "/bulk/stage", { target: "PROPOSAL", leadIds: [b] });
+    const r = await call<BulkStageResultDto>("admin", "POST", "/bulk/status", {
+      status: "interested",
+      leadIds: [a, b],
+    });
+    expect([r.status, r.body.skipped]).toEqual([200, []]);
+    expect(await read(a)).toMatchObject({ currentStage: "QUALIFIED", customerStatus: "interested" });
+    expect(await read(b)).toMatchObject({ currentStage: "PROPOSAL", customerStatus: "interested" });
+    const u = await call<BulkResultDto>("admin", "POST", "/bulk/undo", { items: r.body.done });
+    expect(u.body).toEqual({ done: [a, b], skipped: [] });
+    expect(await read(a)).toMatchObject({ currentStage: "NEW", customerStatus: null });
+    expect(await read(b)).toMatchObject({ currentStage: "PROPOSAL", customerStatus: null });
+  });
+
   it("geçersiz istekler reddedilir", async () => {
     const id = await newLead();
     const code = async (path: string, body: unknown) =>
@@ -100,6 +117,7 @@ describe("toplu işlem uçları", () => {
     expect(await code("/bulk/stage", { ...LOST, target: "YOK", leadIds: [id] })).toBe("stage.unknown");
     expect(await code("/bulk/stage", { ...LOST, target: "WON", leadIds: [id] })).toBe("bulk.target");
     expect(await code("/bulk/stage", LOST)).toBe("bulk.empty");
+    expect(await code("/bulk/status", { leadIds: [id] })).toBe("lead.customer_status");
     expect(await code("/bulk/undo", { items: [null, { leadId: id }] })).toBe("bulk.empty");
     expect(await code("/bulk/assign", { leadIds: [id] })).toBe("bulk.owner_required");
   });

@@ -12,6 +12,7 @@ export const BULK_DICT = {
   "bulk.count": ["{n} lead seçildi", "{n, plural, one {# lead} other {# leads}} selected"],
   "bulk.lost": ["Kaybedildi'ye al", "Move to Lost"],
   "bulk.stage": ["Aşama değiştir", "Change stage"],
+  "bulk.status": ["Müşteri durumu ver", "Set customer status"],
   "bulk.assign": ["Sorumlu değiştir", "Change owner"],
   "bulk.clear": ["Seçimi temizle", "Clear selection"],
   "bulk.target": ["Yeni aşama", "New stage"],
@@ -28,6 +29,14 @@ export const BULK_DICT = {
   "bulk.willSkipAhead": [
     "Zaten bu aşamada ya da daha ileride olan {n} lead atlanacak",
     "{n, plural, one {# lead} other {# leads}} already in this stage or further will be skipped",
+  ],
+  "bulk.willMove": [
+    "{n} lead «{stage}» aşamasına geçecek",
+    "{n, plural, one {# lead} other {# leads}} will move to “{stage}”",
+  ],
+  "bulk.willSkipSameStatus": [
+    "Müşteri durumu zaten bu olan {n} lead atlanacak",
+    "{n, plural, one {# lead} other {# leads}} already with this customer status will be skipped",
   ],
   "bulk.willSkipSame": [
     "Sorumlusu zaten aynı olan {n} lead atlanacak",
@@ -55,6 +64,10 @@ export const BULK_DICT = {
     "{n} lead'in aşaması değişti: {stage}",
     "{n, plural, one {# lead} other {# leads}} moved to {stage}",
   ],
+  "bulk.done.status": [
+    "{n} lead'in müşteri durumu değişti: {status}",
+    "Customer status of {n, plural, one {# lead} other {# leads}} changed to {status}",
+  ],
   "bulk.done.assign": [
     "{n} lead'in sorumlusu değişti: {name}",
     "{n, plural, one {# lead} other {# leads}} assigned to {name}",
@@ -71,8 +84,8 @@ export const BULK_DICT = {
     "If something is wrong, you can restore the leads with “Undo” within 10 minutes.",
   ],
   "bulk.undone": [
-    "{n} lead önceki aşamasına döndü",
-    "{n, plural, one {# lead} other {# leads}} returned to the previous stage",
+    "{n} lead eski hâline döndü",
+    "{n, plural, one {# lead} other {# leads}} restored to the previous state",
   ],
   "bulk.undoSkipped": ["{n} lead geri alınamadı", "{n, plural, one {# lead} other {# leads}} could not be undone"],
   "bulk.broken": [
@@ -86,10 +99,19 @@ export const BULK_DICT = {
   "bulk.why.stage.same": ["Zaten bu aşamada", "Already in this stage"],
   "bulk.why.lead.forbidden": ["Başka bir satışçının lead'i", "Belongs to another rep"],
   "bulk.why.bulk.same_owner": ["Sorumlusu zaten aynı", "Already with this owner"],
+  "bulk.why.bulk.same_status": ["Müşteri durumu zaten bu", "Already has this customer status"],
+  "bulk.why.bulk.status_stale": [
+    "Müşteri durumu sonradan yeniden değişti",
+    "The customer status changed again afterwards",
+  ],
   "bulk.why.undo.stale": ["Aşaması sonradan yeniden değişti", "The stage changed again afterwards"],
   "err.bulk.target": ["Bu aşamaya toplu taşıma yapılmaz.", "Leads cannot be moved to this stage in bulk."],
   "err.bulk.empty": ["En az bir lead seçin.", "Select at least one lead."],
   "err.bulk.too_many": ["Tek seferde bu kadar çok lead değiştirilemez.", "That is too many leads to change at once."],
   "err.bulk.same_owner": ["Lead'in sorumlusu zaten bu kişi.", "This person already owns the lead."],
+  "err.bulk.status_stale": [
+    "Müşteri durumu sonradan yeniden değişti; geri alınmadı.",
+    "The customer status changed again afterwards; it was not undone.",
+  ],
   "err.bulk.owner_required": ["Lead'lerin verileceği kişiyi seçin.", "Choose who the leads should go to."],
 } as const satisfies Record<string, readonly [string, string]>;

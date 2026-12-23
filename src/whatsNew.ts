@@ -33,6 +33,52 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-23-2",
+    date: "2026-12-23",
+    items: {
+      tr: [
+        {
+          title: "Toplu müşteri durumu verme",
+          text: "Lead'leri seçip alttaki «Müşteri durumu ver» düğmesinden durumu seçin; seçtiğiniz lead'lerin durumu birlikte değişir.",
+        },
+        {
+          title: "Renkli ve simgeli seçenekler",
+          text: "Aşama ve müşteri durumu seçenekleri Lead Listesi'nde ve toplu seçimde artık kendi rengi ve simgesiyle görünür.",
+        },
+      ],
+      en: [
+        {
+          title: "Set customer status in bulk",
+          text: "Select leads, press “Set customer status” at the bottom and pick a status; all selected leads change together.",
+        },
+        {
+          title: "Options with colours and icons",
+          text: "Stage and customer status options in the Lead List and in bulk selection now show their own colour and icon.",
+        },
+      ],
+      ar: [
+        {
+          title: "تحديد حالة العميل لعدة عملاء",
+          text: "حدّد العملاء المحتملين، واضغط «تحديد حالة العميل» في الأسفل، واختر الحالة؛ تتغير حالة كل العملاء المحددين معًا.",
+        },
+        {
+          title: "خيارات بألوان ورموز",
+          text: "خيارات المرحلة وحالة العميل في «قائمة العملاء المحتملين» وفي التحديد الجماعي تظهر الآن بلونها ورمزها.",
+        },
+      ],
+      ru: [
+        {
+          title: "Статус клиента сразу нескольким лидам",
+          text: "Выберите лиды, нажмите внизу «Указать статус клиента» и выберите статус; он изменится у всех выбранных лидов сразу.",
+        },
+        {
+          title: "Варианты с цветом и значком",
+          text: "Этапы и статусы клиента в разделе «Список лидов» и при массовом выборе теперь показаны своим цветом и значком.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-23",
     date: "2026-12-23",
     items: {

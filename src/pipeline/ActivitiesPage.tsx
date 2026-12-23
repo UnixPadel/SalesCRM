@@ -64,6 +64,7 @@ const toBulk = (x: TodayItemDto): BulkLead => ({
   id: x.lead.id,
   name: x.lead.fullName,
   stage: x.lead.currentStage,
+  status: x.lead.customerStatus,
   ownerId: x.lead.assignedUserId,
   contacted: !!x.lead.lastType,
 });

@@ -1,18 +1,35 @@
 import { useState, type ReactNode } from "react";
 import { Button, Field, Icon, Modal, Skeleton } from "../../components/ui";
 import { useLang } from "../../i18n";
-import type { BulkSkippedDto, BulkStageBody, ReferenceDto, StageCodeDto } from "../../modules/sales-pipeline/api/dto";
+import type {
+  BulkSkippedDto,
+  BulkStageBody,
+  BulkStatusBody,
+  ReferenceDto,
+  StageCodeDto,
+} from "../../modules/sales-pipeline/api/dto";
 import { useCrm } from "../../state/CrmContext";
+import { stageLook, statusLook } from "../choiceLook";
 import { useErrorText, useReference, useTeamNames } from "../hooks";
 import { OwnerOptions } from "../ownerGroups";
 import { LostDialog } from "../StageDialogs";
+import { TonePill } from "../ToneMenu";
 import { useAwayLabel } from "../vacation";
 import type { BulkOp } from "./BulkBar";
-import { BULK_TARGETS, previewStage, skippedByReason, type BulkLead, type BulkOutcome } from "./selection";
+import {
+  previewStage,
+  previewStatus,
+  skippedByReason,
+  type BulkLead,
+  type BulkOutcome,
+  type StatusPreview,
+} from "./selection";
 
 /** Onaylanan işlem. */
 export type BulkRequest =
-  { kind: "stage"; body: Omit<BulkStageBody, "leadIds"> } | { kind: "assign"; toUserId: string | null };
+  | { kind: "stage"; body: Omit<BulkStageBody, "leadIds"> }
+  | { kind: "status"; body: Omit<BulkStatusBody, "leadIds"> }
+  | { kind: "assign"; toUserId: string | null };
 
 /** Bir nedende yazılan en çok ad; gerisi sayı olarak. */
 const NAMES_MAX = 10;
@@ -53,6 +70,23 @@ function StageSummary({
   );
 }
 
+/** Müşteri durumu işleminin özeti: kaç lead değişecek, kaçı aşama da değiştirecek, kaçı neden atlanacak. */
+function StatusSummary({ preview: p }: { preview: StatusPreview }) {
+  const { t } = useLang();
+  const { stageName } = useReference();
+  return (
+    <ul className="bulk-summary" aria-live="polite">
+      <li>
+        <strong>{p.go.length ? t("bulk.will", { n: p.go.length }) : t("bulk.nothing")}</strong>
+      </li>
+      {p.target && <li>{t("bulk.willMove", { n: p.moved, stage: stageName(p.target) })}</li>}
+      {p.same > 0 && <li>{t("bulk.willSkipSameStatus", { n: p.same })}</li>}
+      {p.claimed > 0 && <li>{t("bulk.willClaim", { n: p.claimed })}</li>}
+      {p.noContact > 0 && <li>{t("bulk.willSkipNoContact", { n: p.noContact })}</li>}
+    </ul>
+  );
+}
+
 /** Onay penceresi: işleme göre neden, aşama ya da kişi sorar. */
 export function BulkConfirm({
   op,
@@ -76,7 +110,6 @@ export function BulkConfirm({
   const { team } = useTeamNames();
   const awayLabel = useAwayLabel();
   const errText = useErrorText();
-  const [target, setTarget] = useState<StageCodeDto>("CONTACTED");
   const [status, setStatus] = useState("");
   const [to, setTo] = useState("");
   const busy = progress !== null;
@@ -92,7 +125,7 @@ export function BulkConfirm({
     </>
   );
 
-  if (op === "assign") {
+  if (op.kind === "assign") {
     const same = to ? leads.filter((l) => (l.ownerId ?? "pool") === to).length : 0;
     return (
       <Modal title={t("bulk.assign")} onClose={cancel} width={460}>
@@ -123,7 +156,7 @@ export function BulkConfirm({
 
   if (!ref) {
     return (
-      <Modal title={t(op === "lost" ? "bulk.lost" : "bulk.stage")} onClose={onCancel}>
+      <Modal title={t(`bulk.${op.kind}`)} onClose={onCancel}>
         {refError ? (
           <p className="field-err" role="alert">
             {errText(refError)}
@@ -135,7 +168,55 @@ export function BulkConfirm({
     );
   }
 
-  if (op === "lost") {
+  if (op.kind === "status") {
+    const next = op.status;
+    const preview = previewStatus(leads, next, ref.contactRules, isAdmin);
+    const summary = (
+      <>
+        <Chosen label={t("customerStatus.label")}>
+          <TonePill look={statusLook(next)}>{t(`customerStatus.${next ?? "none"}`)}</TonePill>
+        </Chosen>
+        <StatusSummary preview={preview} />
+      </>
+    );
+    // "İlgisiz" açık lead'i Kaybedildi yapar: neden ve açıklama sorulur, geçen lead'lerin hepsine yazılır.
+    if (next && preview.target === "LOST") {
+      return (
+        <LostDialog
+          reasons={ref.lostReasons}
+          initialReason={ref.contactRules.statusLostReasons[next]}
+          noteOptional={isAdmin}
+          title={t("bulk.status")}
+          lede={summary}
+          confirmLabel={t("bulk.lost")}
+          saving={busy}
+          extra={foot}
+          onCancel={cancel}
+          onConfirm={(b) =>
+            onConfirm({
+              kind: "status",
+              body: { status: next, lostReasonCode: b.lostReasonCode ?? null, lostNote: b.lostNote ?? null },
+            })
+          }
+        />
+      );
+    }
+    return (
+      <Modal title={t("bulk.status")} onClose={cancel} width={460}>
+        {summary}
+        {foot}
+        <Actions
+          busy={busy}
+          disabled={!preview.go.length}
+          label={t("bulk.status")}
+          onCancel={cancel}
+          onConfirm={() => onConfirm({ kind: "status", body: { status: next } })}
+        />
+      </Modal>
+    );
+  }
+
+  if (op.kind === "lost") {
     return (
       <LostDialog
         reasons={ref.lostReasons}
@@ -161,6 +242,7 @@ export function BulkConfirm({
     );
   }
 
+  const { target } = op;
   // Lead'i Üzerinde çalışılıyor yapan durumlar; tekli penceredeki listeyle aynı.
   const statuses = ref.customerStatuses
     .map((s) => s.code)
@@ -168,25 +250,25 @@ export function BulkConfirm({
   const chosen = statuses.includes(status) ? status : (statuses[0] ?? "");
   return (
     <Modal title={t("bulk.stage")} onClose={cancel} width={460}>
-      <Field label={t("bulk.target")}>
-        <select value={target} disabled={busy} onChange={(e) => setTarget(e.target.value as StageCodeDto)}>
-          {BULK_TARGETS.map((c) => (
-            <option key={c} value={c}>
-              {stageName(c)}
-            </option>
-          ))}
-        </select>
-      </Field>
+      <Chosen label={t("bulk.target")}>
+        <TonePill look={stageLook(target)}>{stageName(target)}</TonePill>
+      </Chosen>
       {target === "QUALIFIED" && (
-        <Field label={t("customerStatus.label")}>
-          <select value={chosen} disabled={busy} onChange={(e) => setStatus(e.target.value)}>
-            {statuses.map((c) => (
-              <option key={c} value={c}>
-                {t(`customerStatus.${c}`)}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <fieldset className="tone-choices">
+          <legend className="field-l">{t("customerStatus.label")}</legend>
+          {statuses.map((c) => (
+            <label key={c} className={`btn tone-opt fill-${statusLook(c).fill}`}>
+              <input
+                type="radio"
+                name="bulk-status"
+                checked={chosen === c}
+                disabled={busy}
+                onChange={() => setStatus(c)}
+              />
+              <Icon name={statusLook(c).icon} /> <span>{t(`customerStatus.${c}`)}</span>
+            </label>
+          ))}
+        </fieldset>
       )}
       <StageSummary leads={leads} target={target} stages={ref.stages} />
       {target === "PROPOSAL" && <p className="lede">{t("bulk.noAmount")}</p>}
@@ -206,6 +288,13 @@ export function BulkConfirm({
     </Modal>
   );
 }
+
+/** Menüde seçilen değer, kendi rengi ve simgesiyle. */
+const Chosen = ({ label, children }: { label: string; children: ReactNode }) => (
+  <p className="bulk-chosen">
+    <span className="field-l">{label}</span> {children}
+  </p>
+);
 
 function Actions({
   busy,
@@ -294,9 +383,11 @@ export function BulkResult({
   const doneText =
     request.kind === "stage"
       ? t("bulk.done.stage", { n, stage: stageName(request.body.target) })
-      : request.toUserId === null
-        ? t("bulk.done.pool", { n })
-        : t("bulk.done.assign", { n, name: nameOf(request.toUserId) });
+      : request.kind === "status"
+        ? t("bulk.done.status", { n, status: t(`customerStatus.${request.body.status ?? "none"}`) })
+        : request.toUserId === null
+          ? t("bulk.done.pool", { n })
+          : t("bulk.done.assign", { n, name: nameOf(request.toUserId) });
   return (
     <Modal
       title={t("bulk.result")}

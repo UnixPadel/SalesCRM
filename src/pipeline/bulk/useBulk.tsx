@@ -87,14 +87,20 @@ export function useBulk({
               (part) => pipelineApi.bulkStage({ ...request.body, ...batch, leadIds: part }),
               setProgress,
             )
-          : // Sorumlu değişimi tek istektir: kişi tek özet bildirim alır.
-            await runChunks(
-              ids,
-              async (part) =>
-                idsOnly(await pipelineApi.bulkAssign({ ...batch, leadIds: part, toUserId: request.toUserId })),
-              setProgress,
-              ids.length,
-            );
+          : request.kind === "status"
+            ? await runChunks(
+                ids,
+                (part) => pipelineApi.bulkStatus({ ...request.body, ...batch, leadIds: part }),
+                setProgress,
+              )
+            : // Sorumlu değişimi tek istektir: kişi tek özet bildirim alır.
+              await runChunks(
+                ids,
+                async (part) =>
+                  idsOnly(await pipelineApi.bulkAssign({ ...batch, leadIds: part, toUserId: request.toUserId })),
+                setProgress,
+                ids.length,
+              );
       // Yarıda kaldıysa sonucu bilinmeyenler seçili kalır; yeniden denemek zararsızdır (değişmiş olan atlanır).
       setPicked(
         new Set(
@@ -108,7 +114,7 @@ export function useBulk({
         request,
         leads: form.leads,
         outcome,
-        undoable: request.kind === "stage" ? outcome.done : [],
+        undoable: request.kind === "assign" ? [] : outcome.done,
         undone: null,
       });
       setForm(null);

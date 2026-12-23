@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { Button, Icon, StatusTag, type Tone } from "../../components/ui";
+import { Button, Icon, StatusTag } from "../../components/ui";
 import { localeOf, useLang } from "../../i18n";
 import type { LeadDto, LeadListDto, ProductPrefsDto, UpdateLeadBody } from "../../modules/sales-pipeline/api/dto";
 import { useCrm } from "../../state/CrmContext";
 import { pipelineApi } from "../api";
+import { STATUS_ICON, STATUS_TONE } from "../choiceLook";
 import { extraAnswerRows } from "../extraAnswersView";
 import { useErrorText, useNow, useReference } from "../hooks";
 import { contactApi } from "./contactApi";
@@ -23,21 +24,6 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
     </div>
   );
 }
-
-const STATUS_TONE: Record<string, Tone> = {
-  interested: "info",
-  not_interested: "bad",
-  project_phase: "neutral",
-  collecting_prices: "warn",
-  buyer_ready: "ok",
-};
-const STATUS_ICON: Record<string, string> = {
-  interested: "checkCircle",
-  not_interested: "ban",
-  project_phase: "ruler",
-  collecting_prices: "tag",
-  buyer_ready: "star",
-};
 
 /** Müşteri durumu etiketi: ikon + metin (renk tek başına anlam taşımaz). */
 export function CustomerStatusTag({ status }: { status: string | null }) {

@@ -2799,12 +2799,107 @@
   flex-wrap: wrap;
   gap: var(--s-2);
 }
-/* Çubuk son satırı ve bildirimleri örtmesin. */
+/* Çubuk (dar ekranda iki satır) son lead satırını ve bildirimleri örtmesin. */
 body:has(> .bulk-bar) .page {
-  padding-block-end: 96px;
+  padding-block-end: 136px;
 }
 body:has(> .bulk-bar) .toasts {
-  inset-block-end: 96px;
+  inset-block-end: 136px;
+}
+/* Renkli, simgeli seçenekler: toplu işlem menüleri, listenin aşama ve müşteri durumu hücreleri. */
+.fill-slate {
+  --fill: var(--col-slate);
+}
+.fill-green {
+  --fill: var(--col-green);
+}
+.fill-blue {
+  --fill: var(--col-blue);
+}
+.fill-amber {
+  --fill: var(--col-amber);
+}
+.fill-info {
+  --fill: var(--info);
+}
+.fill-warn {
+  --fill: var(--warn);
+}
+.fill-red {
+  --fill: var(--bad);
+}
+.tone-opt,
+.tone-pill {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+:is(.tone-opt, .tone-pill).fill-none {
+  background: var(--surface-1);
+  color: var(--text-1);
+  border: 1px solid var(--border-strong);
+}
+.tone-opt {
+  justify-content: flex-start;
+  text-align: start;
+}
+.tone-opt > span {
+  flex: 1;
+}
+@media (hover: hover) {
+  .tone-opt:hover {
+    filter: brightness(1.08);
+  }
+  .tone-opt.fill-none:hover {
+    background: var(--surface-2);
+  }
+}
+.tone-menu {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  min-inline-size: 220px;
+  max-inline-size: calc(100vw - 16px);
+  padding: var(--s-2);
+  overflow-y: auto;
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-3);
+  box-shadow: var(--shadow-3);
+}
+.tone-menu .tone-opt {
+  flex: none;
+}
+.tone-menu .tone-opt:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.tone-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-1) var(--s-3);
+  border-radius: var(--r-2);
+  font-weight: 700;
+}
+.tone-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tone-choices input {
+  accent-color: var(--on-fill);
+}
+.bulk-chosen {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-3);
+  margin: 0;
 }
 .bulk-summary,
 .bulk-skipped {
@@ -2912,7 +3007,7 @@ body:has(> .bulk-bar) .toasts {
     justify-content: flex-end;
     gap: var(--s-1) var(--s-2);
   }
-  /* Satışçıda üç düğme var: sonuncusu satırı doldurur. */
+  /* Yöneticide beş düğme var: sonuncusu satırı doldurur. */
   .bulk-acts > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
@@ -2920,9 +3015,9 @@ body:has(> .bulk-bar) .toasts {
     align-self: flex-start;
   }
   body:has(> .bulk-bar) .page {
-    padding-block-end: calc(var(--tabbar-h) + var(--safe-b) + 152px);
+    padding-block-end: calc(var(--tabbar-h) + var(--safe-b) + 220px);
   }
   body:has(> .bulk-bar) .toasts {
-    inset-block-end: calc(var(--tabbar-h) + var(--safe-b) + 152px);
+    inset-block-end: calc(var(--tabbar-h) + var(--safe-b) + 220px);
   }
 }

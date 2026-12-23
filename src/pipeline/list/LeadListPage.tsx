@@ -20,6 +20,7 @@ import { OLD_FORM_SOURCE } from "../boardFilter";
 import { SelectBox } from "../bulk/SelectBox";
 import { checkState } from "../bulk/selection";
 import { useBulk } from "../bulk/useBulk";
+import { stageLook, statusLook } from "../choiceLook";
 import { contactApi } from "../contact/contactApi";
 import { ContactLinks } from "../contact/ContactQuickBar";
 import { ANSWER_LIST, CustomerStatusTag } from "../contact/LeadSections";
@@ -362,6 +363,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
       id: l.id,
       name: l.fullName,
       stage: l.currentStage,
+      status: l.customerStatus,
       ownerId: l.assignedUserId,
       contacted: l.contact.count > 0,
     })),
@@ -687,8 +689,12 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
           l.customerStatus ?? "",
           l.customerStatus ? t(`customerStatus.${l.customerStatus}`) : t("customerStatus.none"),
           () => [
-            { value: "", label: t("customerStatus.none") },
-            ...(ref?.customerStatuses ?? []).map((s) => ({ value: s.code, label: t(`customerStatus.${s.code}`) })),
+            { value: "", label: t("customerStatus.none"), look: statusLook(null) },
+            ...(ref?.customerStatuses ?? []).map((s) => ({
+              value: s.code,
+              label: t(`customerStatus.${s.code}`),
+              look: statusLook(s.code),
+            })),
           ],
           (v) => setStatus(l, v),
         );
@@ -701,6 +707,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
             [l.currentStage, ...forwardStages(ref?.stages ?? [], l.currentStage)].map((s) => ({
               value: s,
               label: stageName(s),
+              look: stageLook(s),
             })),
           (v) => editors.current?.moveStage(l, v as StageCodeDto),
         );

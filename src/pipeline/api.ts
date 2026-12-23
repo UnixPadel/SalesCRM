@@ -9,6 +9,7 @@ import type {
   BulkResultDto,
   BulkStageBody,
   BulkStageResultDto,
+  BulkStatusBody,
   BulkUndoBody,
   ChangeStageBody,
   CreateLeadBody,
@@ -158,6 +159,7 @@ export const pipelineApi = {
   assign: (id: string, body: AssignBody) => call<LeadDto>("POST", `/leads/${encodeURIComponent(id)}/assign`, body),
   // Toplu işlem (2026-12-22): Bugün ve Lead Listesi'nde seçilen lead'ler.
   bulkStage: (body: BulkStageBody) => call<BulkStageResultDto>("POST", "/bulk/stage", body),
+  bulkStatus: (body: BulkStatusBody) => call<BulkStageResultDto>("POST", "/bulk/status", body),
   bulkUndo: (body: BulkUndoBody) => call<BulkResultDto>("POST", "/bulk/undo", body),
   bulkAssign: (body: BulkAssignBody) => call<BulkResultDto>("POST", "/bulk/assign", body),
   // Lead silme (yalnız yönetici; "çöp kutusu", geri alınabilir).

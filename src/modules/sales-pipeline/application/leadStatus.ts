@@ -46,6 +46,8 @@ export interface SetCustomerStatusInput {
   fromExcel?: boolean;
   /** Toplu işlemin ortak numarası (işlem günlüğü). */
   batchId?: string | undefined;
+  /** Toplu işlemde durumla gelen aşama değişikliğinin numarası; durum satırlarından ayrı toplanır. */
+  stageBatchId?: string | undefined;
 }
 
 /** Durumla birlikte yapılan aşama değişikliği; "Geri al" bu `changeId` ile çağrılır. */
@@ -105,6 +107,7 @@ export class SetCustomerStatus {
           actor: input.actor,
           requireContact: !input.actor.isAdmin,
           contact: input.contact ?? null,
+          batchId: input.stageBatchId,
           ...(target === "LOST"
             ? {
                 lostReasonCode: excelLost ? (lostReason ?? null) : (input.lost?.reasonCode ?? null),

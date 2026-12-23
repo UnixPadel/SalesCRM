@@ -240,6 +240,110 @@ describe("toplu aşama değişikliği", () => {
   });
 });
 
+describe("toplu müşteri durumu", () => {
+  const LOST_INFO = { reasonCode: "not_interested", note: "Vazgeçti" };
+  const state = (id: string) => [lead(id).currentStage, lead(id).customerStatus];
+
+  it("olumlu durum gerideki lead'i taşır, ilerideki ve kapanmış lead'de yalnız durumu yazar; geri al hepsini döndürür", async () => {
+    const fresh = await newLead("rep-1");
+    const ahead = await newLead("rep-1", "PROPOSAL");
+    const won = await newLead("rep-1", "WON");
+    const same = await newLead("rep-1", "QUALIFIED");
+    for (const id of [ahead, same]) {
+      const status = id === same ? "interested" : "collecting_prices";
+      unwrap(await sp.setCustomerStatus.execute({ leadId: id, status, actor: ADMIN }));
+    }
+    log.rows.length = 0;
+    const r = unwrap(
+      await sp.bulk.changeStatus({ leadIds: [fresh, ahead, won, same, "yok"], status: "interested", actor: ADMIN }),
+    );
+    expect(r.skipped).toEqual([
+      { leadId: same, code: "bulk.same_status" },
+      { leadId: "yok", code: "not_found" },
+    ]);
+    expect([fresh, ahead, won].map(state)).toEqual([
+      ["QUALIFIED", "interested"],
+      ["PROPOSAL", "interested"],
+      ["WON", "interested"],
+    ]);
+    expect(r.done.map((d) => [d.leadId, d.changeId === null, d.previousStatus])).toEqual([
+      [fresh, false, null],
+      [ahead, true, "collecting_prices"],
+      [won, true, null],
+    ]);
+    // Günlükte durum ve aşama ayrı işlemler: yalnız durumu değişen lead'ler aşama satırının altında kaybolmaz.
+    const batches = (action: string) =>
+      new Set(log.rows.filter((x) => x.action === action).map((x) => String(x.details["batchId"]).split(":")[0]));
+    expect(log.rows.filter((x) => x.action === "lead.status_changed")).toHaveLength(3);
+    expect([batches("lead.status_changed"), batches("stage.changed")]).toEqual([
+      new Set(["status"]),
+      new Set(["status-stage"]),
+    ]);
+
+    // Arada durumu yeniden değişen lead'e dokunulmaz.
+    unwrap(await sp.setCustomerStatus.execute({ leadId: won, status: "buyer_ready", actor: ADMIN }));
+    const undone = unwrap(await sp.bulk.undo({ items: r.done, actor: ADMIN }));
+    expect(undone).toEqual({ done: [fresh, ahead], skipped: [{ leadId: won, code: "bulk.status_stale" }] });
+    expect([fresh, ahead, won].map(state)).toEqual([
+      ["NEW", null],
+      ["PROPOSAL", "collecting_prices"],
+      ["WON", "buyer_ready"],
+    ]);
+  });
+
+  it("İlgisiz: neden ya da not eksikse hiçbir lead değişmez; tamamsa açık lead Kaybedildi olur", async () => {
+    const closed = await newLead("rep-1", "LOST");
+    const open = await newLead("rep-1");
+    const ask = (lost: { reasonCode: string | null; note: string | null } | null) =>
+      sp.bulk.changeStatus({ leadIds: [closed, open], status: "not_interested", actor: REP1, lost });
+    const noReason = await ask(null);
+    expect(!noReason.ok && noReason.error.code).toBe("stage.reason_required");
+    const noNote = await ask({ ...LOST_INFO, note: "" });
+    expect(!noNote.ok && noNote.error.code).toBe("stage.note_required");
+    expect([closed, open].map(state)).toEqual([
+      ["LOST", null],
+      ["NEW", null],
+    ]);
+    const r = unwrap(await ask(LOST_INFO));
+    expect([closed, open].map(state)).toEqual([
+      ["LOST", "not_interested"],
+      ["LOST", "not_interested"],
+    ]);
+    expect(unwrap(await sp.bulk.undo({ items: r.done, actor: REP1 })).skipped).toEqual([]);
+    expect([closed, open].map(state)).toEqual([
+      ["LOST", null],
+      ["NEW", null],
+    ]);
+  });
+
+  it("satışçı: başkasının ve iletişim kaydı olmayan lead'i atlanır; havuz lead'i kendisine geçer", async () => {
+    const other = await newLead("rep-2");
+    const silent = await newLead("rep-1");
+    const pool = await newLead(null, "QUALIFIED");
+    const r = unwrap(
+      await sp.bulk.changeStatus({ leadIds: [other, silent, pool], status: "project_phase", actor: REP1 }),
+    );
+    expect(r.done.map((d) => d.leadId)).toEqual([pool]);
+    expect(r.skipped).toEqual([
+      { leadId: other, code: "lead.forbidden" },
+      { leadId: silent, code: "stage.contact_required" },
+    ]);
+    expect(state(silent)).toEqual(["NEW", null]);
+    expect(lead(pool).assignedUserId).toBe("rep-1");
+  });
+
+  it("durum boşaltılabilir; listede olmayan ve hiç verilmeyen durum reddedilir", async () => {
+    const id = await newLead("rep-1", "QUALIFIED");
+    unwrap(await sp.setCustomerStatus.execute({ leadId: id, status: "interested", actor: ADMIN }));
+    for (const status of ["yok", undefined]) {
+      const bad = await sp.bulk.changeStatus({ leadIds: [id], status, actor: ADMIN });
+      expect(!bad.ok && bad.error.code).toBe("lead.customer_status");
+    }
+    unwrap(await sp.bulk.changeStatus({ leadIds: [id], status: null, actor: ADMIN }));
+    expect(state(id)).toEqual(["QUALIFIED", null]);
+  });
+});
+
 describe("toplu sorumlu değişikliği", () => {
   it("yalnız yönetici; hedef aktif satış kullanıcısı olmalı", async () => {
     const id = await newLead("rep-1");

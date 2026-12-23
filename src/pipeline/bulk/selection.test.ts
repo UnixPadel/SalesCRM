@@ -3,6 +3,7 @@ import type { ReferenceDto, StageCodeDto } from "../../modules/sales-pipeline/ap
 import {
   checkState,
   previewStage,
+  previewStatus,
   runChunks,
   skippedByReason,
   toggleIds,
@@ -18,6 +19,7 @@ const lead = (id: string, stage: StageCodeDto = "NEW", ownerId: string | null = 
   id,
   name: id.toUpperCase(),
   stage,
+  status: null,
   ownerId,
   contacted: false,
 });
@@ -60,6 +62,43 @@ describe("onay penceresindeki sayılar", () => {
     expect(p.go.map((l) => l.id)).toEqual(["b"]);
     expect(p).toMatchObject({ noContact: 1, claimed: 1 });
     expect(previewStage(mixed, "LOST", STAGES, false)).toMatchObject({ noContact: 0, claimed: 2 });
+  });
+});
+
+describe("müşteri durumu özeti", () => {
+  const RULES = { statusStages: { interested: "QUALIFIED", not_interested: "LOST" } } as Parameters<
+    typeof previewStatus
+  >[2];
+  const leads: BulkLead[] = [
+    lead("a"),
+    { ...lead("b", "CONTACTED", null), contacted: true },
+    lead("c", "PROPOSAL"),
+    lead("d", "LOST"),
+    { ...lead("e", "QUALIFIED"), status: "interested" },
+  ];
+
+  it("olumlu durum yalnız gerideki lead'i taşır; aynı durumdaki atlanır", () => {
+    const p = previewStatus(leads, "interested", RULES, true);
+    expect(p.go.map((l) => l.id)).toEqual(["a", "b", "c", "d"]);
+    expect(p).toMatchObject({ same: 1, target: "QUALIFIED", moved: 2, noContact: 0, claimed: 0 });
+  });
+
+  it("satışçı: iletişim kaydı olmayan lead taşınacaksa atlanır, havuzdan geçecek sayılır", () => {
+    const p = previewStatus(leads, "interested", RULES, false);
+    expect(p.go.map((l) => l.id)).toEqual(["b", "c", "d"]);
+    expect(p).toMatchObject({ moved: 1, noContact: 1, claimed: 1 });
+  });
+
+  it("İlgisiz açık lead'lerin hepsini Kaybedildi yapar; durum boşaltmak aşamaya dokunmaz", () => {
+    expect(previewStatus(leads, "not_interested", RULES, false)).toMatchObject({
+      target: "LOST",
+      moved: 4,
+      noContact: 0,
+      same: 0,
+    });
+    const clear = previewStatus(leads, null, RULES, true);
+    expect(clear.go.map((l) => l.id)).toEqual(["e"]);
+    expect(clear).toMatchObject({ same: 4, target: null, moved: 0 });
   });
 });
 

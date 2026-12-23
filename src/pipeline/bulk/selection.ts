@@ -9,6 +9,7 @@ import type {
   ReferenceDto,
   StageCodeDto,
 } from "../../modules/sales-pipeline/api/dto";
+import { statusStage } from "../contact/dialogState";
 import { forwardStages } from "../list/cellEdit";
 
 /** Toplu işlemin bir lead hakkında bilmesi gerekenler; Bugün ve Lead Listesi kendi satırından doldurur. */
@@ -16,6 +17,8 @@ export interface BulkLead {
   id: string;
   name: string;
   stage: StageCodeDto;
+  /** Müşteri durumu; girilmemişse null. */
+  status: string | null;
   ownerId: string | null;
   /** Tamamlanmış iletişim kaydı var: satışçı ancak bu lead'leri toplu ilerletebilir (sunucu: `requireContact`). */
   contacted: boolean;
@@ -23,7 +26,7 @@ export interface BulkLead {
 
 /** Aşama ve geri al isteğindeki en çok lead (sunucudaki BULK_STAGE_MAX); büyük seçim parçalar hâlinde gider. */
 export const BULK_CHUNK = 50;
-/** "Aşama değiştir" penceresindeki aşamalar: Kaybedildi'nin kendi düğmesi var, Kazanıldı'nın tutarı lead başınadır. */
+/** "Aşama değiştir" menüsündeki aşamalar: Kaybedildi'nin kendi düğmesi var, Kazanıldı'nın tutarı lead başınadır. */
 export const BULK_TARGETS: readonly StageCodeDto[] = ["CONTACTED", "QUALIFIED", "PROPOSAL"];
 
 /** Aynı lead birden çok satırdaysa (Bugün: iki iş) bir kez sayılır. */
@@ -77,8 +80,46 @@ export function previewStage(
   };
 }
 
+export interface StatusPreview {
+  /** Müşteri durumu değişecek lead'ler. */
+  go: BulkLead[];
+  /** Durumu zaten bu: atlanır. */
+  same: number;
+  /** Durumla birlikte geçilecek aşama ve geçecek lead sayısı (kapanmış ve ilerideki lead aşamasında kalır). */
+  target: StageCodeDto | null;
+  moved: number;
+  /** Satışçı: aşaması değişecek ama iletişim kaydı olmadığı için atlanır. */
+  noContact: number;
+  claimed: number;
+}
+
+/** Müşteri durumu işleminin özeti; sunucudaki tekli kuralla aynı (`statusStage`). */
+export function previewStatus(
+  leads: readonly BulkLead[],
+  status: string | null,
+  rules: Parameters<typeof statusStage>[0],
+  isAdmin: boolean,
+): StatusPreview {
+  const stageOf = (l: BulkLead) => statusStage(rules, status, l.stage);
+  // "İlgisiz" açık lead'de durmaz: durumu aynı görünse de Kaybedildi'ye geçer.
+  const change = leads.filter((l) => l.status !== status || stageOf(l) === "LOST");
+  const go = change.filter((l) => {
+    const to = stageOf(l);
+    return isAdmin || l.contacted || to === null || to === "LOST";
+  });
+  const moving = go.filter((l) => stageOf(l) !== null);
+  return {
+    go,
+    same: leads.length - change.length,
+    target: moving[0] ? stageOf(moving[0]) : null,
+    moved: moving.length,
+    noContact: change.length - go.length,
+    claimed: isAdmin ? 0 : go.filter((l) => l.ownerId === null).length,
+  };
+}
+
 export interface BulkOutcome {
-  /** Aşama işleminde geri alınabilir değişiklikler; geri al ve sorumlu işleminde yalnız kimlik dolu. */
+  /** Aşama ve müşteri durumu işleminde geri alınabilir değişiklikler; geri al ve sorumlu işleminde yalnız kimlik dolu. */
   done: BulkStageDoneDto[];
   skipped: BulkSkippedDto[];
   /** Yarıda kaldıysa: yanıtı alınamayan ya da hiç gönderilmeyen lead sayısı ve hata. */

@@ -66,6 +66,8 @@ const PAIRS = [
   // Dolgulu renk zemininde yazı: rozet, sayaç, hata balonu, düğme.
   ["on-fill", "bad", 4.5],
   ["on-fill", "ok", 4.5],
+  ["on-fill", "info", 4.5],
+  ["on-fill", "warn", 4.5],
   ["on-fill", "col-slate", 4.5],
   ["on-fill", "col-green", 4.5],
   ["on-fill", "col-blue", 4.5],

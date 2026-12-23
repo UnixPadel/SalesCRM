@@ -4,6 +4,8 @@
  *  - Aşama ve geri al: kural burada yeniden yazılmaz, her lead için `ChangeLeadStage` / `UndoStageChange` çağrılır. Her
  *    lead kendi transaction'ındadır: biri reddedilirse (kapanmış, başkasının, temas kaydı yok) atlanır, ötekiler sürer.
  *    Yalnız ileri taşır; yönetici de toplu işlemle geri çekemez. Kazanıldı toplu yapılmaz (tutar lead başınadır).
+ *  - Müşteri durumu (2026-12-23): her lead için `SetCustomerStatus`, tekli değişiklikle aynı kural: olumlu durum
+ *    Üzerinde çalışılıyor'a, "İlgisiz" neden ve notla Kaybedildi'ye taşır; kapanmış lead'de yalnız durum yazılır.
  *  - Sorumlu değiştirme (yalnız yönetici): tek transaction; lead başına bildirim gitmez, kişi tek özet alır.
  *
  * İşlem numarası (`batchId`): arayüz büyük seçimi parçalar hâlinde yollar ve hepsinde aynı numarayı verir; günlükte
@@ -12,13 +14,21 @@
  * Atlananlarda yalnız kimlik ve neden döner; adı arayüz kendi listesinden yazar (görünmeyen lead'in adı sızmaz).
  */
 import { RuleError, err, ok, type Result } from "../../shared/kernel";
-import { isCustomerStatus, statusNeedsLost, type CustomerStatus, type DomainEvent, type StageCode } from "../domain";
+import {
+  isCustomerStatus,
+  statusNeedsLost,
+  type CustomerStatus,
+  type DomainEvent,
+  type Lead,
+  type StageCode,
+} from "../domain";
 import { bulkDetails, isUuid } from "./actionLog";
 import type { ChangeLeadStage } from "./changeLeadStage";
 import type { SetCustomerStatus } from "./leadStatus";
 import { requireAdmin } from "./permissions";
 import type { Actor, UseCaseDeps } from "./types";
 import type { UndoStageChange } from "./undoStageChange";
+import { loadActionableLead } from "./visibility";
 
 /** Bir istekteki en çok lead: aşama işlemi lead başına transaction'dır, arayüz büyük seçimi parçalar hâlinde yollar. */
 export const BULK_STAGE_MAX = 50;
@@ -54,11 +64,24 @@ export interface BulkStageInput {
   batchId?: unknown;
 }
 
+export interface BulkStatusInput {
+  leadIds: unknown;
+  /** null = durum boşaltılır. */
+  status: unknown;
+  actor: Actor;
+  /** "İlgisiz": açık lead'lerin hepsine yazılacak kayıp nedeni ve not. */
+  lost?: { reasonCode: string | null; note: string | null } | null;
+  batchId?: unknown;
+}
+
 export interface BulkStageDone {
   leadId: string;
-  changeId: string;
+  /** null: yalnız müşteri durumu değişti, aşama aynı kaldı. */
+  changeId: string | null;
   /** Müşteri durumu değiştiyse eskisi: "Geri al" bunu geri yazar. */
   previousStatus?: CustomerStatus | null;
+  /** Aşama değişmediyse yazılan durum: "Geri al" yalnız lead hâlâ bu durumdaysa çalışır. */
+  status?: CustomerStatus | null;
 }
 
 export interface BulkStageResult {
@@ -67,7 +90,7 @@ export interface BulkStageResult {
 }
 
 export interface BulkUndoInput {
-  items: readonly { leadId: string; changeId: string; previousStatus?: unknown }[];
+  items: readonly { leadId: string; changeId: string | null; previousStatus?: unknown; status?: unknown }[];
   actor: Actor;
   batchId?: unknown;
 }
@@ -148,17 +171,80 @@ export class BulkLeads {
     return ok(out);
   }
 
+  async changeStatus(input: BulkStatusInput): Promise<Result<BulkStageResult, RuleError>> {
+    const { actor, status } = input;
+    if (status !== null && !isCustomerStatus(status)) {
+      return err(new RuleError("lead.customer_status", "Müşteri durumu listede yok.", { customerStatus: status }));
+    }
+    const ids = leadIdsOf(input.leadIds, BULK_STAGE_MAX);
+    if (!ids.ok) return ids;
+
+    const out: BulkStageResult = { done: [], skipped: [] };
+    const leads: Lead[] = [];
+    for (const leadId of ids.value) {
+      const r = await this.guard(leadId, () => this.deps.uow.run((repos) => loadActionableLead(repos, leadId, actor)));
+      if (!r.ok) out.skipped.push({ leadId, code: r.error.code });
+      else if (r.value.customerStatus === status && !statusNeedsLost(status, r.value.currentStage)) {
+        out.skipped.push({ leadId, code: "bulk.same_status" });
+      } else leads.push(r.value);
+    }
+    // Neden isteyen lead'ler önce: neden ya da not eksikse istek hiçbir lead değişmeden reddedilir.
+    const needsLost = (l: Lead) => statusNeedsLost(status, l.currentStage);
+    const batchId = this.batch(`status:${status ?? ""}`, input.batchId);
+    const stageBatchId = this.batch(`status-stage:${status ?? ""}`, input.batchId);
+    for (const lead of [...leads.filter(needsLost), ...leads.filter((l) => !needsLost(l))]) {
+      const r = await this.guard(lead.id, () =>
+        this.commands.status.execute({
+          leadId: lead.id,
+          status,
+          actor,
+          applyStageRule: true,
+          lost: input.lost ?? null,
+          batchId,
+          stageBatchId,
+        }),
+      );
+      if (!r.ok) {
+        if (REQUEST_ERRORS.has(r.error.code)) return r;
+        out.skipped.push({ leadId: lead.id, code: r.error.code });
+        continue;
+      }
+      const changeId = r.value.stageChange?.changeId ?? null;
+      out.done.push({
+        leadId: lead.id,
+        changeId,
+        previousStatus: lead.customerStatus,
+        ...(changeId === null ? { status } : {}),
+      });
+    }
+    this.deps.logger.info("toplu müşteri durumu değişikliği", {
+      customerStatus: status,
+      done: out.done.length,
+      skipped: out.skipped.length,
+      actorUserId: actor.userId,
+    });
+    return ok(out);
+  }
+
   /** Toplu değişikliğin geri alınması: yalnız o değişiklik (`changeId`); arada yeniden değişen lead'e dokunulmaz. */
   async undo(input: BulkUndoInput): Promise<Result<BulkUndoResult, RuleError>> {
     const byId = new Map(input.items.map((x) => [x.leadId, x]));
     const ids = leadIdsOf([...byId.keys()], BULK_STAGE_MAX);
     if (!ids.ok) return ids;
     const batchId = this.batch("undo", input.batchId);
+    const statusBatchId = this.batch("undo-status", input.batchId);
     const out: BulkUndoResult = { done: [], skipped: [] };
     for (const leadId of ids.value) {
       const item = byId.get(leadId)!;
+      const { changeId } = item;
+      if (changeId === null) {
+        const r = await this.guard(leadId, () => this.undoStatus(item, input.actor, statusBatchId));
+        if (r.ok) out.done.push(leadId);
+        else out.skipped.push({ leadId, code: r.error.code });
+        continue;
+      }
       const r = await this.guard(leadId, () =>
-        this.commands.undo.execute({ leadId, actor: input.actor, changeId: item.changeId, batchId }),
+        this.commands.undo.execute({ leadId, actor: input.actor, changeId, batchId }),
       );
       if (!r.ok) {
         out.skipped.push({ leadId, code: r.error.code });
@@ -261,6 +347,27 @@ export class BulkLeads {
         .catch((error: unknown) => this.deps.logger.warn("toplu atama bildirimi yazılamadı", { error }));
     }
     return ok(result);
+  }
+
+  /** Aşaması değişmeyen lead'de yalnız durum geri yazılır; arada yeniden değişmişse dokunulmaz. */
+  private async undoStatus(
+    item: BulkUndoInput["items"][number],
+    actor: Actor,
+    batchId: string,
+  ): Promise<Result<unknown, RuleError>> {
+    const { leadId } = item;
+    const lead = await this.deps.uow.run((repos) => loadActionableLead(repos, leadId, actor));
+    if (!lead.ok) return lead;
+    if (item.previousStatus === undefined || lead.value.customerStatus !== (item.status ?? null)) {
+      return err(new RuleError("bulk.status_stale", "Müşteri durumu sonradan yeniden değişti.", { leadId }));
+    }
+    return this.commands.status.execute({
+      leadId,
+      status: item.previousStatus,
+      actor,
+      applyStageRule: false,
+      batchId,
+    });
   }
 
   private batch(kind: string, raw: unknown): string {

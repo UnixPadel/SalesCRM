@@ -501,6 +501,7 @@ function todayItemDto(x: ActivityWithLead): TodayItemDto {
       country: x.lead.country,
       currentStage: x.lead.currentStage,
       assignedUserId: x.lead.assignedUserId,
+      customerStatus: x.lead.customerStatus,
       lastOutcome: x.lastOutcome ?? null,
       lastType: x.lastType ?? null,
     },

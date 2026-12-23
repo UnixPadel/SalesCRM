@@ -2,7 +2,7 @@ import type { Request, Response, Router } from "express";
 import { RuleError, err, type Result } from "../../shared/kernel";
 import type { Actor, SalesPipeline } from "../application";
 import { isStageCode } from "../domain";
-import type { BulkAssignBody, BulkStageBody, BulkUndoBody } from "./dto";
+import type { BulkAssignBody, BulkStageBody, BulkStatusBody, BulkUndoBody } from "./dto";
 
 /**
  * Toplu işlem (2026-12-22): Bugün ve Lead Listesi'nde seçilen lead'ler. Zorunluluklar tekli uçlardakiyle aynıdır:
@@ -40,12 +40,32 @@ export function registerBulkRoutes(r: Router, deps: BulkRouteDeps): void {
     );
   });
 
+  r.post("/bulk/status", async (req, res) => {
+    const a = actor(req, res, true);
+    if (!a) return;
+    const b = (req.body ?? {}) as Partial<BulkStatusBody>;
+    send(
+      res,
+      await pipeline.bulk.changeStatus({
+        leadIds: b.leadIds,
+        // Alan hiç gelmediyse boşaltma sayılmaz: `undefined` listede yok diye reddedilir.
+        status: b.status,
+        lost: {
+          reasonCode: typeof b.lostReasonCode === "string" ? b.lostReasonCode : null,
+          note: typeof b.lostNote === "string" ? b.lostNote : null,
+        },
+        actor: a,
+        batchId: b.batchId,
+      }),
+    );
+  });
+
   r.post("/bulk/undo", async (req, res) => {
     const a = actor(req, res, true);
     if (!a) return;
     const b = (req.body ?? {}) as Partial<BulkUndoBody>;
     const items = (Array.isArray(b.items) ? b.items : []).filter(
-      (x) => typeof x?.leadId === "string" && typeof x.changeId === "string" && !!x.changeId,
+      (x) => typeof x?.leadId === "string" && (x.changeId === null || (typeof x.changeId === "string" && !!x.changeId)),
     );
     send(res, await pipeline.bulk.undo({ items, actor: a, batchId: b.batchId }));
   });

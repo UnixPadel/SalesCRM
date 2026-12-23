@@ -81,6 +81,7 @@ export const AUDIT_ROUTES: readonly Route[] = [
   { method: "POST", pattern: "/pipeline/leads/:id/assign", action: "lead.assigned", domain: true, target: lead },
   // Toplu işlem: use-case her lead için ayrı satır yazar.
   { method: "POST", pattern: "/pipeline/bulk/stage", action: "stage.changed", domain: true },
+  { method: "POST", pattern: "/pipeline/bulk/status", action: "lead.status_changed", domain: true },
   { method: "POST", pattern: "/pipeline/bulk/undo", action: "stage.undone", domain: true },
   { method: "POST", pattern: "/pipeline/bulk/assign", action: "lead.assigned", domain: true },
   { method: "POST", pattern: "/pipeline/leads/:id/activities", action: "activity.planned", domain: true, target: lead },
