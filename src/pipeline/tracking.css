@@ -735,9 +735,6 @@
 .ll tbody :is(td, th) {
   scroll-margin-block: calc(var(--ll-head-h) + var(--s-2)) var(--s-5);
 }
-body:has(> .bulk-bar) .ll tbody :is(td, th) {
-  scroll-margin-block-end: 96px;
-}
 .ll tbody :is(td, th):not(.sticky),
 .ll thead th:not(.sticky) button {
   scroll-margin-inline: calc(var(--ll-pin-w) + var(--s-3)) var(--s-4);
@@ -2923,6 +2920,9 @@ body:has(> .bulk-bar) .ll tbody :is(td, th) {
 }
 /* Çubuk (dar ekranda iki satır) son lead satırını ve bildirimleri örtmesin. */
 body:has(> .bulk-bar) .page {
+  /* Klavyeyle gelinen hücre de çubuğun üstünde durur. Pay kaydırıcıdadır: ilk seçimde binlerce hücrenin stili yeniden
+     hesaplanmasın. */
+  scroll-padding-block-end: 80px;
   padding-block-end: 136px;
 }
 body:has(> .bulk-bar) .toasts {

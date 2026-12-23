@@ -7,12 +7,12 @@ import type { ValueCount } from "./listFilter";
 /**
  * Excel otomatik süzgeci gibi başlık menüsü (iş emri §5.4, [U-I11]): sırala, sayılı değer listesi ("✔ Evet (91)"),
  * 8'den çok değerde arama, Uygula / Temizle. Modal olmayan `<dialog>`; Esc ve dış tıklama kapatır, odak düğmeye döner.
- * Odaklı başlıkta Alt+↓ açar.
+ * Odaklı başlıkta Alt+↓ açar. İçerik yalnız menü açıkken sayfadadır: 30 sütunun listesi satır kadar yer tutuyordu.
  */
 export function ColumnFilterPopover({
   col,
   label,
-  counts,
+  counts: readCounts,
   selected,
   text,
   sort,
@@ -21,7 +21,8 @@ export function ColumnFilterPopover({
 }: {
   col: ColumnDef;
   label: string;
-  counts: ValueCount[];
+  /** Değerler ve sayıları; yalnız menü açılınca hesaplanır. */
+  counts: () => ValueCount[];
   selected: ReadonlySet<string> | undefined;
   text: string | undefined;
   sort: "asc" | "desc" | null;
@@ -33,13 +34,16 @@ export function ColumnFilterPopover({
   const btn = useRef<HTMLButtonElement>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const [counts, setCounts] = useState<ValueCount[]>([]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [draftText, setDraftText] = useState("");
   const filtered = selected !== undefined || (text !== undefined && text !== "");
 
   const show = () => {
-    setPicked(new Set(selected ?? counts.map((c) => c.value)));
+    const now = col.kind === "values" ? readCounts() : [];
+    setCounts(now);
+    setPicked(new Set(selected ?? now.map((c) => c.value)));
     setDraftText(text ?? "");
     setQuery("");
     setOpen(true);
@@ -102,88 +106,92 @@ export function ColumnFilterPopover({
         {filtered && <span className="th-dot" aria-hidden="true" />}
       </button>
       <dialog ref={dlg} className="th-pop" aria-labelledby={titleId}>
-        <p className="sr-only" id={titleId}>
-          {label}
-        </p>
-        <div className="th-sort">
-          <button
-            type="button"
-            className={"menu-item" + (sort === "asc" ? " on" : "")}
-            onClick={() => (onSort("asc"), close())}
-          >
-            {t("list.sortAsc")}
-          </button>
-          <button
-            type="button"
-            className={"menu-item" + (sort === "desc" ? " on" : "")}
-            onClick={() => (onSort("desc"), close())}
-          >
-            {t("list.sortDesc")}
-          </button>
-        </div>
-        {col.kind === "text" ? (
-          <label className="field">
-            <span className="field-l">{t("list.contains")}</span>
-            <input
-              value={draftText}
-              onChange={(e) => setDraftText(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && apply()}
-            />
-          </label>
-        ) : (
+        {open && (
           <>
-            {counts.length > 8 && (
-              <input
-                className="th-search"
-                type="search"
-                aria-label={t("common.search")}
-                placeholder={t("common.search")}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            )}
-            <label className="th-opt th-all">
-              <input
-                type="checkbox"
-                checked={all}
-                onChange={(e) => setPicked(new Set(e.target.checked ? counts.map((c) => c.value) : []))}
-              />
-              {t("list.selectAll")}
-            </label>
-            <div className="th-list">
-              {visible.map((c) => (
-                <label key={c.value} className="th-opt">
+            <p className="sr-only" id={titleId}>
+              {label}
+            </p>
+            <div className="th-sort">
+              <button
+                type="button"
+                className={"menu-item" + (sort === "asc" ? " on" : "")}
+                onClick={() => (onSort("asc"), close())}
+              >
+                {t("list.sortAsc")}
+              </button>
+              <button
+                type="button"
+                className={"menu-item" + (sort === "desc" ? " on" : "")}
+                onClick={() => (onSort("desc"), close())}
+              >
+                {t("list.sortDesc")}
+              </button>
+            </div>
+            {col.kind === "text" ? (
+              <label className="field">
+                <span className="field-l">{t("list.contains")}</span>
+                <input
+                  value={draftText}
+                  onChange={(e) => setDraftText(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && apply()}
+                />
+              </label>
+            ) : (
+              <>
+                {counts.length > 8 && (
+                  <input
+                    className="th-search"
+                    type="search"
+                    aria-label={t("common.search")}
+                    placeholder={t("common.search")}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                )}
+                <label className="th-opt th-all">
                   <input
                     type="checkbox"
-                    checked={picked.has(c.value)}
-                    onChange={(e) => {
-                      const n = new Set(picked);
-                      if (e.target.checked) n.add(c.value);
-                      else n.delete(c.value);
-                      setPicked(n);
-                    }}
+                    checked={all}
+                    onChange={(e) => setPicked(new Set(e.target.checked ? counts.map((c) => c.value) : []))}
                   />
-                  <span>{c.label}</span>
-                  <span className="th-n">({c.count})</span>
+                  {t("list.selectAll")}
                 </label>
-              ))}
+                <div className="th-list">
+                  {visible.map((c) => (
+                    <label key={c.value} className="th-opt">
+                      <input
+                        type="checkbox"
+                        checked={picked.has(c.value)}
+                        onChange={(e) => {
+                          const n = new Set(picked);
+                          if (e.target.checked) n.add(c.value);
+                          else n.delete(c.value);
+                          setPicked(n);
+                        }}
+                      />
+                      <span>{c.label}</span>
+                      <span className="th-n">({c.count})</span>
+                    </label>
+                  ))}
+                </div>
+              </>
+            )}
+            <div className="th-acts">
+              <Button
+                size="sm"
+                onClick={() => {
+                  onApply(col.kind === "text" ? { text: null } : { values: null });
+                  close();
+                }}
+              >
+                {t("list.clear")}
+              </Button>
+              <Button size="sm" variant="pri" onClick={apply}>
+                {t("list.apply")}
+              </Button>
             </div>
           </>
         )}
-        <div className="th-acts">
-          <Button
-            size="sm"
-            onClick={() => {
-              onApply(col.kind === "text" ? { text: null } : { values: null });
-              close();
-            }}
-          >
-            {t("list.clear")}
-          </Button>
-          <Button size="sm" variant="pri" onClick={apply}>
-            {t("list.apply")}
-          </Button>
-        </div>
       </dialog>
     </span>
   );

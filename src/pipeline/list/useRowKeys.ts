@@ -24,9 +24,13 @@ export function revealFocus(e: FocusEvent<HTMLTableElement>): void {
 /**
  * Lead tablosunun gövdesi klavyede tek Tab durağıdır; içinde ok tuşlarıyla gezilir (`nextStop`). 100 satırda yaklaşık
  * 1700 düğme vardır, Tab ile tabloyu geçmek mümkün değildi. Son durulan yer hatırlanır. `tabindex` doğrudan DOM'a
- * yazılır: gezinmek React'i çalıştırmaz. Tablo gerçek `<table>` kalır, ekran okuyucunun tablo komutları değişmez.
+ * yazılır: gezinmek React'i çalıştırmaz. `rows` ya da `layout` değişince duraklar yeniden işaretlenir. Tablo gerçek
+ * `<table>` kalır, ekran okuyucunun tablo komutları değişmez.
  */
-export function useRowKeys(): {
+export function useRowKeys(
+  rows: unknown,
+  layout: unknown,
+): {
   ref: RefObject<HTMLTableSectionElement>;
   onFocus: (e: FocusEvent<HTMLTableSectionElement>) => void;
   onKeyDown: (e: KeyboardEvent<HTMLTableSectionElement>) => void;
@@ -40,7 +44,7 @@ export function useRowKeys(): {
     el.tabIndex = 0;
   };
 
-  // Her çizimden sonra: yeni gelen satırların öğeleri de sıradan çıkar, tek durak kalır.
+  // Satırlar ya da sütunlar değişince: yeni gelen satırların öğeleri de sıradan çıkar, tek durak kalır.
   useLayoutEffect(() => {
     const body = ref.current;
     if (!body) return;
@@ -48,7 +52,7 @@ export function useRowKeys(): {
     const kept = active.current && all.includes(active.current) ? active.current : all[0];
     for (const el of all) if (el !== kept && el.getAttribute("tabindex") !== "-1") el.tabIndex = -1;
     if (kept) activate(kept);
-  });
+  }, [rows, layout]);
 
   /** Olay `body`'ye çizilen bir menüden (ToneMenu) de gelebilir; yalnız tablodaki duraklar sayılır. */
   const stopOf = (body: HTMLElement, target: EventTarget): HTMLElement | null => {

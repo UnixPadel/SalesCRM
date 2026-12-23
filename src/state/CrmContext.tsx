@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, UNAUTHORIZED_EVENT } from "../data/api";
 import type { User } from "../domain/types";
 import { releasePush } from "../pipeline/push";
@@ -38,12 +38,17 @@ interface CrmCtx {
   isMarketing: boolean;
   theme: Theme;
   setTheme: (t: Theme) => void;
-  toasts: Toast[];
   toast: (msg: string, opts?: { bad?: boolean; action?: ToastAction }) => void;
+}
+
+/** Ekrandaki bildirimler ayrı bağlamdadır: bildirim çıkıp kapanınca `useCrm` kullanan her şey yeniden çizilmesin. */
+interface ToastCtx {
+  toasts: Toast[];
   dismissToast: (id: number) => void;
 }
 
 const Ctx = createContext<CrmCtx | null>(null);
+const ToastsCtx = createContext<ToastCtx | null>(null);
 
 const readPref = (k: string): string | null => {
   try {
@@ -123,21 +128,33 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     writePref(THEME_KEY, t);
   }, []);
 
-  const value: CrmCtx = {
-    user,
-    authChecked,
-    login,
-    logout,
-    isAdmin: user?.role === "admin",
-    isViewer: user?.role === "viewer" || user?.role === "marketing",
-    isMarketing: user?.role === "marketing",
-    theme,
-    setTheme,
-    toasts,
-    toast,
-    dismissToast,
-  };
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  const value = useMemo<CrmCtx>(
+    () => ({
+      user,
+      authChecked,
+      login,
+      logout,
+      isAdmin: user?.role === "admin",
+      isViewer: user?.role === "viewer" || user?.role === "marketing",
+      isMarketing: user?.role === "marketing",
+      theme,
+      setTheme,
+      toast,
+    }),
+    [user, authChecked, login, logout, theme, setTheme, toast],
+  );
+  const shown = useMemo<ToastCtx>(() => ({ toasts, dismissToast }), [toasts, dismissToast]);
+  return (
+    <Ctx.Provider value={value}>
+      <ToastsCtx.Provider value={shown}>{children}</ToastsCtx.Provider>
+    </Ctx.Provider>
+  );
+}
+
+export function useToasts() {
+  const c = useContext(ToastsCtx);
+  if (!c) throw new Error("useToasts must be used inside <CrmProvider>");
+  return c;
 }
 
 export function useCrm() {

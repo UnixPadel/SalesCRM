@@ -1,64 +1,33 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Button, Empty, Icon, IconButton, Skeleton, StatusTag, relDays } from "../../components/ui";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { Button, Empty, Icon, IconButton, Skeleton } from "../../components/ui";
 import { usePhone } from "../../components/useMediaQuery";
-import { countryName, countryOptions } from "../../domain/constants";
+import { countryName } from "../../domain/constants";
 import { dirOf, localeOf, refName, translate, useLang, type Lang } from "../../i18n";
-import type {
-  ActivityOutcomeDto,
-  ActivityTypeDto,
-  LeadDto,
-  LeadListDto,
-  StageCodeDto,
-  UpdateLeadBody,
-} from "../../modules/sales-pipeline/api/dto";
-import { navigate, setHashParams } from "../../router";
+import type { LeadDto, LeadListDto } from "../../modules/sales-pipeline/api/dto";
+import { setHashParams } from "../../router";
 import { useCrm } from "../../state/CrmContext";
 import { pipelineApi } from "../api";
-import { ACTIVITY_ICON, dueState, followUpLabel } from "../activityBits";
-import { OldFormFilter, SourceBadge, StageMark, StageTag } from "../bits";
-import { OLD_FORM_SOURCE } from "../boardFilter";
+import { OldFormFilter } from "../bits";
 import { SelectBox } from "../bulk/SelectBox";
 import { checkState } from "../bulk/selection";
 import { useBulk } from "../bulk/useBulk";
-import { stageLook, statusLook } from "../choiceLook";
 import { contactApi } from "../contact/contactApi";
-import { ContactLinks } from "../contact/ContactQuickBar";
-import { ANSWER_LIST, CustomerStatusTag } from "../contact/LeadSections";
-import {
-  dateText,
-  daysAgo,
-  openWarnings,
-  phoneText,
-  productLine,
-  productNamesOf,
-  sourceText,
-  warningText,
-} from "../contact/trackingView";
-import { ageTone, useErrorText, useNow, useReference, useTeamNames } from "../hooks";
+import { productNamesOf } from "../contact/trackingView";
+import { useErrorText, useNow, useReference, useTeamNames } from "../hooks";
 import { useAwayLabel } from "../vacation";
 import { CellEditors, type CellEditorsApi } from "./CellEditors";
 import { ColumnFilterPopover } from "./ColumnFilterPopover";
 import { ExcelImportDialog } from "./ExcelImportDialog";
-import { PickCell, type PickOption } from "./PickCell";
+import { LeadCard } from "./LeadCard";
+import { LeadRows, stickyOf, type GroupLayout, type RowActions, type RowEnv } from "./LeadRows";
 import { SheetSyncBadge } from "./SheetSyncBadge";
 import { ToolMenu } from "./ToolMenu";
-import { revealFocus, useRowKeys } from "./useRowKeys";
-import { SEGMENT_ICON, SEGMENT_TONE } from "../cleanup/cleanupView";
-import { ANSWER_COLUMNS, cellAction, cellPerms, forwardStages, frozenRows, type CellAction } from "./cellEdit";
+import { revealFocus } from "./useRowKeys";
+import { cellPerms, frozenRows } from "./cellEdit";
 import { downloadBlob } from "./csv";
 import { XLSX_MIME, buildWorkbook } from "./excelFile";
 import { EXCEL_COLUMNS, excelHeader, excelRow, excelTexts, isEditable } from "./excelSync";
-import {
-  COLUMNS,
-  GROUPS,
-  PINNED_COLUMNS,
-  columnRuns,
-  groupSummary,
-  otherReply,
-  type ColumnDef,
-  type Ctx,
-  type GroupId,
-} from "./listColumns";
+import { COLUMNS, GROUPS, PINNED_COLUMNS, columnRuns, type ColumnDef, type Ctx, type GroupId } from "./listColumns";
 import {
   activeFilterCount,
   applyFilters,
@@ -70,7 +39,8 @@ import {
   sortRows,
   valueCounts,
 } from "./listFilter";
-import { groupOwners } from "../ownerGroups";
+import { reuseRows } from "./reuseRows";
+import { useStableActions } from "./useStableActions";
 
 const COLLAPSE_KEY = "unixcrm.v2.listColumns";
 const FILTER_KEY = "unixcrm.v2.listFilter";
@@ -94,10 +64,6 @@ const write = (k: string, v: unknown) => {
   }
 };
 
-/** Seçili değer listede yoksa (eski kullanıcı, tanınmayan ülke) kutu boş görünmesin. */
-const withCurrent = (options: PickOption[], value: string, label: string): PickOption[] =>
-  value && !options.some((o) => o.value === value) ? [{ value, label }, ...options] : options;
-
 /** Düzenlemeden sonra görünüm değişene kadar korunan satır sırası (`frozenRows`). */
 interface FrozenView {
   key: string;
@@ -114,7 +80,7 @@ interface FrozenView {
 export function LeadListPage({ params }: { params: URLSearchParams }) {
   const { t, lang } = useLang();
   const { user, isAdmin, isViewer, toast } = useCrm();
-  const { ref, stageName } = useReference();
+  const { ref } = useReference();
   const { team, nameOf } = useTeamNames();
   const awayLabel = useAwayLabel();
   const errText = useErrorText();
@@ -141,7 +107,6 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
   const [importing, setImporting] = useState(false);
   const [frozen, setFrozen] = useState<FrozenView | null>(null);
   const editors = useRef<CellEditorsApi>(null);
-  const rowKeys = useRowKeys();
   const seq = useRef(0);
   const serverKey = serverParams(params).toString();
   const viewKey = params.toString();
@@ -166,11 +131,16 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
     }
   }, [params]);
 
+  // Değişmeyen lead'ler eski nesneleriyle kalır (`reuseRows`): yenileme yalnız değişen satırları çizdirir.
   const load = useCallback(() => {
     const n = ++seq.current;
     contactApi
       .leads(new URLSearchParams(serverKey))
-      .then((r) => n === seq.current && (setRows(r), setLoadedKey(serverKey), setError(null), setRetrying(false)))
+      .then(
+        (r) =>
+          n === seq.current &&
+          (setRows((cur) => reuseRows(cur, r)), setLoadedKey(serverKey), setError(null), setRetrying(false)),
+      )
       .catch((e) => n === seq.current && (setError(e), setRetrying(false)));
   }, [serverKey]);
   useEffect(load, [load]);
@@ -259,23 +229,44 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
     }
     setHashParams("list", p, true);
   };
-  // Arama kutusu: yazarken 250 ms bekler.
+  // Arama kutusu: yazarken 250 ms bekler. Baştaki ve sondaki boşluk aramayı değiştirmez.
   useEffect(() => {
     const id = setTimeout(() => {
-      if ((params.get("q") ?? "") !== search) set({ q: search || null });
+      const q = search.trim();
+      if ((params.get("q") ?? "").trim() !== q) set({ q: q || null });
     }, 250);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
-  const groups = GROUPS.filter((g) => !g.adminOnly || isAdmin);
+  const filters = useMemo(() => clientFilters(params, user?.id ?? null), [params, user?.id]);
+  // Süzgeci olan gizli sütunlar: şeridin ipucunda "(süzülü)" yazar. Metin olarak tutulur ki başka süzgeç değişince
+  // düzen (ve bütün satırlar) yeniden kurulmasın.
+  const filteredGaps = hiddenCols.filter((id) => filters.has(id)).join();
   // Kampanya sütunu yalnız izinli kişilere (sunucu da kampanya adlarını göndermez).
-  const visibleCols = (g: GroupId) =>
-    COLUMNS.filter((c) => c.group === g && !c.hidden && (c.id !== "campaign" || user?.seesCampaign === true));
+  const seesCampaign = user?.seesCampaign === true;
   // Kullanıcının gizlediği sütunlar çift çizgili dar şerit olarak yerinde kalır (yan yana olanlar tek şerit).
-  const runs = (g: GroupId) => columnRuns(visibleCols(g), hiddenCols);
-  const nHidden = groups.reduce(
-    (n, g) => n + runs(g.id).reduce((m, r) => m + (r.kind === "gap" ? r.cols.length : 0), 0),
+  const layout = useMemo(
+    () =>
+      GROUPS.filter((g) => !g.adminOnly || isAdmin).map((g): GroupLayout => {
+        const cols = COLUMNS.filter((c) => c.group === g.id && !c.hidden && (c.id !== "campaign" || seesCampaign));
+        return {
+          id: g.id,
+          label: g.label,
+          fixed: !!g.fixed,
+          collapsed: collapsed.includes(g.id),
+          runs: columnRuns(cols, hiddenCols).map((r) => {
+            if (r.kind === "col") return r;
+            const filtered = r.cols.some((c) => filteredGaps.split(",").includes(c.id));
+            const title = t("list.showCols", { names: r.cols.map((c) => t(c.label)).join(", ") });
+            return { ...r, title: title + (filtered ? ` (${t("list.filtered")})` : "") };
+          }),
+        };
+      }),
+    [isAdmin, seesCampaign, collapsed, hiddenCols, filteredGaps, t],
+  );
+  const nHidden = layout.reduce(
+    (n, g) => n + g.runs.reduce((m, r) => m + (r.kind === "gap" ? r.cols.length : 0), 0),
     0,
   );
   const changeHidden = (change: (cur: string[]) => string[]) =>
@@ -300,15 +291,15 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
       el.classList.toggle("hover", e.type === "mouseover");
     }
   };
-  const stickyOf = (c: ColumnDef) => {
-    const i = PINNED_COLUMNS.indexOf(c.id);
-    return i < 0 ? "" : ` sticky s${i}`;
-  };
-  const filters = clientFilters(params, user?.id ?? null);
-  const base = rows ? searchRows(rows, params.get("q")) : [];
+  const query = params.get("q");
+  const order = params.get("sort");
+  const base = useMemo(() => (rows ? searchRows(rows, query) : []), [rows, query]);
   // `live` süzgece uyan satırlar (dışa aktarım bunu kullanır); `shown` ekranda duran satırlar.
-  const live = rows ? sortRows(applyFilters(base, filters, ctx), params.get("sort"), ctx) : [];
-  const shown = rows && frozen?.key === viewKey ? frozenRows(frozen.ids, rows, frozen.extra) : live;
+  const live = useMemo(() => sortRows(applyFilters(base, filters, ctx), order, ctx), [base, filters, order, ctx]);
+  const shown = useMemo(
+    () => (rows && frozen?.key === viewKey ? frozenRows(frozen.ids, rows, frozen.extra) : live),
+    [rows, frozen, viewKey, live],
+  );
   view.current = {
     key: viewKey,
     shown,
@@ -317,14 +308,13 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
   const size = Number(params.get("size")) || 100;
   const pages = Math.max(1, Math.ceil(shown.length / size));
   const page = Math.min(pages, Math.max(1, Number(params.get("page")) || 1));
-  const pageRows = shown.slice((page - 1) * size, page * size);
+  const pageRows = useMemo(() => shown.slice((page - 1) * size, page * size), [shown, page, size]);
   const nFilters = activeFilterCount(params);
   const withTest = params.get("includeTest") === "1";
-  const sort = params.get("sort") || "-createdAt";
+  const sort = order || "-createdAt";
   const gapFiltered = (cols: readonly ColumnDef[]) => cols.some((c) => filters.has(c.id));
-  const gapLabel = (cols: readonly ColumnDef[]) =>
-    t("list.showCols", { names: cols.map((c) => t(c.label)).join(", ") }) +
-    (gapFiltered(cols) ? ` (${t("list.filtered")})` : "");
+  // Başlık menüsünün sayıları yalnız menü açılınca hesaplanır.
+  const countsOf = (c: ColumnDef) => valueCounts(applyFilters(base, filters, ctx, c.id), c, ctx);
 
   const toggleGroup = (g: GroupId) => {
     const next = collapsed.includes(g) ? collapsed.filter((x) => x !== g) : [...collapsed, g];
@@ -373,38 +363,36 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
       setExporting(false);
     }
   };
-  const who = {
-    userId: user?.id ?? null,
-    isAdmin,
-    isViewer,
-    repsEditProducts: !!ref?.permissions?.repsEditProducts,
-  };
+  const repsEditProducts = !!ref?.permissions?.repsEditProducts;
+  const userId = user?.id ?? null;
+  const who = useMemo(
+    () => ({ userId, isAdmin, isViewer, repsEditProducts }),
+    [userId, isAdmin, isViewer, repsEditProducts],
+  );
   // Toplu işlem (2026-12-22): kutucuk, üzerinde işlem yetkisi olan satırlarda. Süzgeç değişince seçim ekranla kesişir.
-  const selectable = (list: readonly LeadListDto[]) => list.filter((l) => cellPerms(l, who).canAct);
-  const pageIds = selectable(pageRows).map((l) => l.id);
+  const pageIds = useMemo(() => pageRows.filter((l) => cellPerms(l, who).canAct).map((l) => l.id), [pageRows, who]);
+  const bulkRows = useMemo(
+    () =>
+      shown
+        .filter((l) => cellPerms(l, who).canAct)
+        .map((l) => ({
+          id: l.id,
+          name: l.fullName,
+          stage: l.currentStage,
+          status: l.customerStatus,
+          ownerId: l.assignedUserId,
+          contacted: l.contact.count > 0,
+        })),
+    [shown, who],
+  );
   const bulk = useBulk({
-    rows: selectable(shown).map((l) => ({
-      id: l.id,
-      name: l.fullName,
-      stage: l.currentStage,
-      status: l.customerStatus,
-      ownerId: l.assignedUserId,
-      contacted: l.contact.count > 0,
-    })),
+    rows: bulkRows,
     page: pageIds,
     onChanged: () => {
       setFrozen(null);
       load();
     },
   });
-  const selectLead = (l: LeadListDto) =>
-    cellPerms(l, who).canAct && (
-      <SelectBox
-        state={bulk.selected.has(l.id) ? "all" : "none"}
-        label={t("bulk.selectLead", { name: l.fullName })}
-        onChange={(on) => bulk.toggle([l.id], on)}
-      />
-    );
   const selectPage = (text?: string) =>
     pageIds.length > 0 && (
       <SelectBox
@@ -424,8 +412,6 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
       toast(errText(e), { bad: true });
     }
   };
-  // Olumlu durum Üzerinde çalışılıyor'a taşır, İlgisiz Kaybedildi penceresiyle kaydedilir: akış CellEditors'ta.
-  const setStatus = (l: LeadListDto, v: string) => editors.current?.setStatus(l, v || null);
   const take = async (l: LeadListDto) => {
     try {
       afterEdit(l.id, await pipelineApi.assign(l.id, { toUserId: user!.id }));
@@ -436,10 +422,21 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
       if ((e as { code?: string }).code === "assign.already_taken") load();
     }
   };
-  const runAction = (a: Exclude<CellAction, { kind: "pick" }>, l: LeadListDto) =>
-    a.kind === "log"
-      ? editors.current?.log({ leadId: l.id, leadName: l.fullName, ...a.preset })
-      : editors.current?.form(a.form, l.id);
+  const act = useStableActions<RowActions>({
+    toggle: (id, on) => bulk.toggle([id], on),
+    save: saveLead,
+    take,
+    showCols,
+    log: (o) => editors.current?.log(o),
+    quick: async (...a) => editors.current?.quick(...a),
+    moveStage: (...a) => editors.current?.moveStage(...a),
+    setStatus: (...a) => editors.current?.setStatus(...a),
+    form: (...a) => editors.current?.form(...a),
+  });
+  const env = useMemo<RowEnv>(
+    () => ({ ctx, lang, who, refData: ref, awayLabel, team, layout, act }),
+    [ctx, lang, who, ref, awayLabel, team, layout, act],
+  );
 
   // Süzgecin simgesi, satırlardaki uyarının rengindedir: kırmızı ihmal, turuncu dikkat.
   const chip = (key: string, value: string, label: string, icon: string, tone?: "bad" | "warn") => {
@@ -453,469 +450,6 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
       >
         <Icon name={icon} size={14} /> {label}
       </button>
-    );
-  };
-
-  const cell = (c: ColumnDef, l: LeadListDto) => {
-    const ch = l.contact.channels;
-    const yes = (b: boolean, extra?: string) =>
-      b ? (
-        <span className="yes">
-          <Icon name="check" size={14} /> <span className="sr-only">{t("common.yes")}</span>
-          {extra && <span>{extra}</span>}
-        </span>
-      ) : (
-        // "Yok": Excel'deki gibi çarpı (ekip isteği, 2026-11-20), ✔ ile aynı çizgide; ekran okuyucu "Hayır" okur.
-        <span className="no">
-          <Icon name="x" size={14} />
-          <span className="sr-only">{t("common.no")}</span>
-        </span>
-      );
-    const short = (iso: string) =>
-      new Date(iso).toLocaleDateString(localeOf(lang), { day: "2-digit", month: "2-digit" });
-    // Kanal hücresi: gönderim işareti, altında dönüş alındıysa "✔ dönüş 12.03" (tahminiyse ≈).
-    const reachCell = (sent: ReactNode, replyAt: string | null, estimated: boolean) =>
-      replyAt ? (
-        <span className="ll-reach">
-          {sent}
-          <span className="ll-reply">
-            <Icon name="check" size={12} /> {t("list.reply")} {estimated ? "≈ " : ""}
-            {short(replyAt)}
-          </span>
-        </span>
-      ) : (
-        sent
-      );
-    const perms = cellPerms(l, who);
-    const action = cellAction(c.id, l, perms);
-    const column = t(c.label);
-    // Temas ve form hücreleri: hücrenin tamamı tıklanır. Eylem yoksa içerik düz metin kalır.
-    const editable = (content: ReactNode, state = c.csv(l, ctx) || "—") => {
-      if (!action || action.kind === "pick") return content;
-      const isLog = action.kind === "log";
-      return (
-        <button
-          type="button"
-          className="ll-cell"
-          title={t(isLog ? "list.cell.logTip" : "list.cell.editTip", { column })}
-          aria-label={
-            isLog
-              ? t("list.reach.log", { channel: column, state, name: l.fullName })
-              : t("list.cell.edit", { column, state, name: l.fullName })
-          }
-          onClick={() => runAction(action, l)}
-        >
-          {content}
-        </button>
-      );
-    };
-    // Tek değerli hücreler: yerinde seçim.
-    const pick = (
-      content: ReactNode,
-      value: string,
-      state: string,
-      options: () => PickOption[],
-      onPick: (v: string) => unknown,
-      menu = false,
-    ) =>
-      action?.kind === "pick" ? (
-        <PickCell
-          column={column}
-          leadName={l.fullName}
-          state={state}
-          value={value}
-          options={options}
-          menu={menu}
-          onPick={onPick}
-        >
-          {content}
-        </PickCell>
-      ) : (
-        content
-      );
-    switch (c.id) {
-      case "createdAt": {
-        const tone = ageTone(l, now);
-        return (
-          <span className="ll-sel-cell">
-            {selectLead(l)}
-            <span className="ll-date">
-              {dateText(l.createdAt, false, t, lang)}
-              {tone && (
-                <>
-                  <span className="ll-dot"> · </span>
-                  <span className={"age age-" + tone}>{daysAgo(l.createdAt, now, lang)}</span>
-                </>
-              )}
-            </span>
-          </span>
-        );
-      }
-      case "name":
-        return (
-          <span className="ll-name">
-            <span className="ll-name-top">
-              <StageMark code={l.currentStage} />
-              <a
-                href={`#/lead/${encodeURIComponent(l.id)}`}
-                title={l.fullName}
-                onClick={(e) => (e.preventDefault(), navigate("lead", undefined, l.id))}
-              >
-                {l.fullName}
-              </a>
-              {l.hot && (
-                <span className="hot" title={t("hot.label")}>
-                  <Icon name="flame" size={14} />
-                  <span className="sr-only">{t("hot.short")}</span>
-                </span>
-              )}
-            </span>
-            <span className="ll-name-foot">
-              {perms.canAct && (
-                <button
-                  type="button"
-                  className="ll-log"
-                  aria-label={t("contact.logFor", { name: l.fullName })}
-                  onClick={() => editors.current?.log({ leadId: l.id, leadName: l.fullName })}
-                >
-                  <Icon name="edit" size={14} /> {t("contact.log")}
-                </button>
-              )}
-              {l.source === OLD_FORM_SOURCE && <SourceBadge source={l.source} />}
-            </span>
-          </span>
-        );
-      case "phone": {
-        // Boş hücrede yönetici numarayı ekler. Doluysa numara (seçilip kopyalanabilir), arama ve WhatsApp bağlantıları;
-        // yönetici yanındaki kalemle düzeltir.
-        if (!l.phoneE164) return editable("—");
-        return (
-          <span className="ll-phone">
-            <span className="ll-with-pen">
-              <span className="num">{phoneText(l.phoneE164)}</span>
-              {action?.kind === "form" && (
-                <button
-                  type="button"
-                  className="ll-pen"
-                  title={t("lead.editContact")}
-                  aria-label={`${t("lead.editContact")}: ${l.fullName}`}
-                  onClick={() => runAction(action, l)}
-                >
-                  <Icon name="edit" size={14} />
-                </button>
-              )}
-            </span>
-            <ContactLinks
-              compact
-              phone={l.phoneE164}
-              email={null}
-              canLog={perms.canAct}
-              onQuick={(type, outcome) => editors.current?.quick(l.id, type, outcome)}
-              onDetails={(type, outcome, focus) =>
-                editors.current?.log({ leadId: l.id, leadName: l.fullName, type, outcome, ...(focus ? { focus } : {}) })
-              }
-            />
-          </span>
-        );
-      }
-      case "excelNo":
-        return String(l.extraAnswers?.["excel_no"] ?? "");
-      case "country": {
-        const text = l.country ? `${countryName(l.country)} (${l.country})` : "—";
-        return pick(
-          text,
-          l.country ?? "",
-          text,
-          () =>
-            withCurrent(
-              [
-                { value: "", label: "—" },
-                ...countryOptions(lang).map(([code, name]) => ({ value: code, label: `${name} (${code})` })),
-              ],
-              l.country ?? "",
-              text,
-            ),
-          (v) => saveLead(l, () => pipelineApi.update(l.id, { country: v || null }), t("lead.saved")),
-        );
-      }
-      case "owner": {
-        const xo = typeof l.extraAnswers?.["excel_owner"] === "string" ? String(l.extraAnswers["excel_owner"]) : "";
-        const owner = nameOf(l.assignedUserId);
-        return pick(
-          l.assignedUserId ? (
-            awayLabel(l.assignedUserId, owner)
-          ) : (
-            // Excel sorumlusu satır içinde yazılmaz (sütunu uzatıyordu, 2026-11-19); ipucunda ve kendi sütununda.
-            <span className="ll-pool" title={xo ? t("list.excelOwnerHint", { name: xo }) : undefined}>
-              {t("common.pool")}
-              {!isViewer && !isAdmin && (
-                <Button size="sm" onClick={() => take(l)}>
-                  {t("lead.take")}
-                </Button>
-              )}
-            </span>
-          ),
-          l.assignedUserId ?? "",
-          owner,
-          () =>
-            withCurrent(
-              [
-                { value: "", label: t("common.pool") },
-                ...groupOwners(team).reps.map((m) => ({
-                  value: m.id,
-                  label: awayLabel(m.id, m.name),
-                  group: t("team.group.reps"),
-                })),
-                ...groupOwners(team).managers.map((m) => ({
-                  value: m.id,
-                  label: awayLabel(m.id, m.name),
-                  group: t("team.group.managers"),
-                })),
-              ],
-              l.assignedUserId ?? "",
-              owner,
-            ),
-          (v) => saveLead(l, () => pipelineApi.assign(l.id, { toUserId: v || null }), t("lead.assigned")),
-        );
-      }
-      case "excelOwner":
-        return String(l.extraAnswers?.["excel_owner"] ?? "");
-      case "source":
-        return sourceText(l, t, t(`source.${l.source}`));
-      case "email":
-        // Boş hücrede yönetici bilgiyi ekler; doluysa bağlantılar ve hızlı kayıt çubuğu çalışır.
-        if (action) return editable("—");
-        return (
-          <ContactLinks
-            compact
-            phone={null}
-            email={l.email}
-            canLog={perms.canAct}
-            onQuick={(type, outcome) => editors.current?.quick(l.id, type, outcome)}
-            onDetails={(type, outcome, focus) =>
-              editors.current?.log({ leadId: l.id, leadName: l.fullName, type, outcome, ...(focus ? { focus } : {}) })
-            }
-          />
-        );
-      case "mail":
-      case "wa": {
-        const k = c.id === "mail" ? "email" : "whatsapp";
-        if (!ch[k] && l.contact.state === "legacy") {
-          const legacy = t("summary.legacyShort");
-          return editable(<span className="muted">{legacy}</span>, legacy);
-        }
-        const n = ch[k]?.count ?? 0;
-        const r = ch[k]?.firstReplyAt ?? null;
-        return editable(
-          reachCell(yes(n > 0, n > 1 ? `${n}` : undefined), r, !!ch[k]?.firstReplyEstimated),
-          (n > 1 ? `${t("common.yes")} (${n})` : t(n ? "common.yes" : "common.no")) +
-            (r ? ` · ${t("list.reply")} ${short(r)}` : ""),
-        );
-      }
-      case "other": {
-        const parts = (["call", "meeting", "site_visit", "proposal_sent", "other"] as const)
-          .filter((x) => ch[x])
-          .map((x) => `${t(`activity.type.${x}`)} ${ch[x]!.count}`);
-        // Geçmişi bilinmeyen eski kayıtta "yok" denemez: Mail ve WhatsApp gibi "Kayıt yok (eski)".
-        if (!parts.length && l.contact.state === "legacy") {
-          const legacy = t("summary.legacyShort");
-          return editable(<span className="muted">{legacy}</span>, legacy);
-        }
-        const r = otherReply(l);
-        // "Diğer kanal" en sık telefondur; Toplantı ve Diğer diyalogda yanında durur.
-        return editable(
-          reachCell(yes(parts.length > 0, parts.join(" · ")), r, false),
-          (parts.length ? parts.join(" · ") : t("common.no")) + (r ? ` · ${t("list.reply")} ${short(r)}` : ""),
-        );
-      }
-      case "status":
-        return pick(
-          <CustomerStatusTag status={l.customerStatus} />,
-          l.customerStatus ?? "",
-          l.customerStatus ? t(`customerStatus.${l.customerStatus}`) : t("customerStatus.none"),
-          () => [
-            { value: "", label: t("customerStatus.none"), look: statusLook(null) },
-            ...(ref?.customerStatuses ?? []).map((s) => ({
-              value: s.code,
-              label: t(`customerStatus.${s.code}`),
-              look: statusLook(s.code),
-            })),
-          ],
-          (v) => setStatus(l, v),
-          true,
-        );
-      case "stage":
-        return pick(
-          <StageTag code={l.currentStage} />,
-          l.currentStage,
-          stageName(l.currentStage),
-          () =>
-            [l.currentStage, ...forwardStages(ref?.stages ?? [], l.currentStage)].map((s) => ({
-              value: s,
-              label: stageName(s),
-              look: stageLook(s),
-            })),
-          (v) => editors.current?.moveStage(l, v as StageCodeDto),
-          true,
-        );
-      case "proposal":
-        return editable(l.proposal.given ? yes(true, l.proposal.at ? short(l.proposal.at) : undefined) : yes(false));
-      case "products": {
-        // İlk iki ürün yazılır, fazlası "+3" etiketiyle; tamamı ipucunda.
-        const all = productLine(l.products, ctx.productName);
-        const more = l.products.length - 2;
-        return editable(
-          l.products.length ? (
-            <span className="ll-products-cell" title={all}>
-              <span className="ll-products">{productLine(l.products.slice(0, 2), ctx.productName)}</span>
-              {more > 0 && <span className="ll-more">+{more}</span>}
-            </span>
-          ) : (
-            "—"
-          ),
-          all || "—",
-        );
-      }
-      case "last":
-        return editable(
-          l.contact.lastAt ? (
-            `${l.contact.lastAtEstimated ? "≈ " : ""}${short(l.contact.lastAt)} · ${daysAgo(l.contact.lastAt, now, lang)}`
-          ) : l.contact.state === "legacy" ? (
-            <span className="muted">{t("summary.legacyShort")}</span>
-          ) : (
-            <StatusTag tone="bad" icon="warn">
-              {t("list.never")}
-            </StatusTag>
-          ),
-        );
-      case "first":
-        return editable(
-          l.contact.firstAt ? `${l.contact.firstAtEstimated ? "≈ " : ""}${short(l.contact.firstAt)}` : "—",
-        );
-      case "count":
-        return editable(<span className="num">{l.contact.count}</span>);
-      case "next": {
-        if (l.currentStage === "WON") return "—";
-        const when = (iso: string) =>
-          new Date(iso).toLocaleString(localeOf(lang), {
-            day: "2-digit",
-            month: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit",
-          });
-        if (l.nextActivity) {
-          // Renk panodaki kartla aynı: gecikmiş kırmızı, bugün yeşil, ileri tarih sakin. Gecikme yalnız renkle
-          // anlatılmaz: simgesi uyarıya döner, ekran okuyucu "Gecikmiş" okur.
-          const due = dueState(l.nextActivity.dueAt, now);
-          const text = `${t(`activity.type.${l.nextActivity.type}`)} · ${when(l.nextActivity.dueAt)}`;
-          return editable(
-            <span className={"ll-due is-" + due}>
-              <Icon name={due === "overdue" ? "warn" : ACTIVITY_ICON[l.nextActivity.type]} size={13} />
-              {text}
-            </span>,
-            due === "overdue" ? `${t("activity.overdue")}, ${text}` : text,
-          );
-        }
-        // Zincirdeki sonraki hatırlatma (2026-12-07): tıklayınca not zorunlu tarih değişikliği.
-        if (l.followUp) {
-          const label = followUpLabel(l.followUp, t);
-          return editable(
-            <span className="ll-chain" title={t("followUp.hint")}>
-              <Icon name="bell" size={13} />
-              <span>
-                {label} · {when(l.followUp.at)}
-              </span>
-            </span>,
-            `${label} · ${when(l.followUp.at)}`,
-          );
-        }
-        if (l.currentStage === "LOST") return "—";
-        return editable(
-          <StatusTag tone="bad" icon="clock">
-            {t("activity.rotting")}
-          </StatusTag>,
-          t("activity.rotting"),
-        );
-      }
-      case "cleanup": {
-        if (!l.cleanup) return "—";
-        const seg = l.cleanup.segment;
-        const hint =
-          seg === "new"
-            ? t("cleanup.ageDays", { n: l.cleanup.ageDays })
-            : seg === "unreached"
-              ? t("cleanup.channels", { n: l.cleanup.channelsTried })
-              : t("cleanup.sinceContact", { n: l.cleanup.ageDays });
-        return (
-          <StatusTag tone={SEGMENT_TONE[seg]} icon={SEGMENT_ICON[seg]} title={hint}>
-            {t(`cleanup.seg.${seg}`)}
-            {l.cleanup.closeSuggested ? ` · ${t("cleanup.closeSuggested")}` : ""}
-          </StatusTag>
-        );
-      }
-      case "note": {
-        const text = l.notes.length > 40 ? l.notes.slice(0, 40) + "…" : l.notes;
-        return editable(
-          l.notes ? (
-            <span className="ll-note" title={l.notes} tabIndex={action ? undefined : 0}>
-              {text}
-            </span>
-          ) : (
-            ""
-          ),
-          text || "—",
-        );
-      }
-      case "warn": {
-        const ws = openWarnings(l.warnings);
-        return editable(
-          ws.length ? (
-            <span
-              className="inline-warn"
-              title={ws.map((w) => warningText(w, t, stageName)).join("\n")}
-              tabIndex={action ? undefined : 0}
-            >
-              <Icon name="warn" size={14} /> {ws.length}
-            </span>
-          ) : (
-            "—"
-          ),
-        );
-      }
-      default: {
-        const v = c.values?.(l, ctx)[0];
-        const text = v && v !== "none" ? (c.valueLabel ? c.valueLabel(v, ctx) : v) : "—";
-        const field = ANSWER_COLUMNS[c.id as keyof typeof ANSWER_COLUMNS];
-        const answer = field && ANSWER_LIST.find((a) => a.key === field);
-        if (!answer) return text;
-        return pick(
-          text,
-          l[field] ?? "",
-          text,
-          () => [
-            { value: "", label: "—" },
-            ...(ref?.[answer.ref] ?? [])
-              .map((x) => (typeof x === "string" ? x : x.code))
-              .map((code) => ({ value: code, label: t(`${answer.prefix}.${code}`) })),
-          ],
-          (next) =>
-            saveLead(l, () => pipelineApi.update(l.id, { [field]: next || null } as UpdateLeadBody), t("lead.saved")),
-        );
-      }
-    }
-  };
-
-  // Ad hücresi satırın başlığıdır: ekran okuyucu öteki hücrelerde kimin satırında olduğunu söyler.
-  const bodyCell = (c: ColumnDef, g: GroupId, l: LeadListDto) => {
-    const className = `g-${g} c-${c.id}` + stickyOf(c);
-    return c.id === "name" ? (
-      <th key={c.id} scope="row" className={className}>
-        {cell(c, l)}
-      </th>
-    ) : (
-      <td key={c.id} className={className}>
-        {cell(c, l)}
-      </td>
     );
   };
 
@@ -980,12 +514,11 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
                 )
               }
             >
-              {groups
+              {layout
                 .filter((g) => !g.fixed)
                 .map((g) => (
                   <label key={g.id} className="menu-item">
-                    <input type="checkbox" checked={!collapsed.includes(g.id)} onChange={() => toggleGroup(g.id)} />{" "}
-                    {t(g.label)}
+                    <input type="checkbox" checked={!g.collapsed} onChange={() => toggleGroup(g.id)} /> {t(g.label)}
                   </label>
                 ))}
               {nHidden > 0 && (
@@ -1146,26 +679,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
               {selectPage(t("bulk.selectPage"))}
               <ul className="ll-cards" aria-label={t("list.caption", { n: shown.length })}>
                 {pageRows.map((l) => (
-                  <LeadCard
-                    key={l.id}
-                    l={l}
-                    now={now}
-                    ctx={ctx}
-                    owner={l.assignedUserId ? nameOf(l.assignedUserId) : t("common.pool")}
-                    canAct={cellPerms(l, who).canAct}
-                    select={selectLead(l)}
-                    onLog={() => editors.current?.log({ leadId: l.id, leadName: l.fullName })}
-                    onQuick={(type, outcome) => editors.current?.quick(l.id, type, outcome)}
-                    onDetails={(type, outcome, focus) =>
-                      editors.current?.log({
-                        leadId: l.id,
-                        leadName: l.fullName,
-                        type,
-                        outcome,
-                        ...(focus ? { focus } : {}),
-                      })
-                    }
-                  />
+                  <LeadCard key={l.id} l={l} picked={bulk.selected.has(l.id)} env={env} />
                 ))}
               </ul>
             </>
@@ -1181,41 +695,31 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
                 onFocus={revealFocus}
               >
                 <caption className="sr-only">{t("list.caption", { n: shown.length })}</caption>
-                {groups.map((g) => (
-                  <colgroup
-                    key={g.id}
-                    span={collapsed.includes(g.id) ? 1 : runs(g.id).length}
-                    className={`cg-${g.id}`}
-                  />
+                {layout.map((g) => (
+                  <colgroup key={g.id} span={g.collapsed ? 1 : g.runs.length} className={`cg-${g.id}`} />
                 ))}
                 <thead>
                   <tr className="ll-groups">
-                    {groups.map((g) => (
-                      <th
-                        key={g.id}
-                        scope="colgroup"
-                        colSpan={collapsed.includes(g.id) ? 1 : runs(g.id).length}
-                        className={`g-${g.id}`}
-                      >
+                    {layout.map((g) => (
+                      <th key={g.id} scope="colgroup" colSpan={g.collapsed ? 1 : g.runs.length} className={`g-${g.id}`}>
                         {g.fixed ? (
                           <span>{t(g.label)}</span>
                         ) : (
                           <button
                             type="button"
                             className="g-btn"
-                            aria-expanded={!collapsed.includes(g.id)}
+                            aria-expanded={!g.collapsed}
                             onClick={() => toggleGroup(g.id)}
                           >
-                            <Icon name="chevron" size={12} className={collapsed.includes(g.id) ? "rot" : ""} />{" "}
-                            {t(g.label)}
+                            <Icon name="chevron" size={12} className={g.collapsed ? "rot" : ""} /> {t(g.label)}
                           </button>
                         )}
                       </th>
                     ))}
                   </tr>
                   <tr className="ll-cols">
-                    {groups.map((g) =>
-                      collapsed.includes(g.id) ? (
+                    {layout.map((g) =>
+                      g.collapsed ? (
                         <th key={g.id} scope="col" className={`g-${g.id}`}>
                           <span className="ll-sel-cell">
                             {g.id === "lead" && selectPage()}
@@ -1223,9 +727,9 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
                           </span>
                         </th>
                       ) : (
-                        runs(g.id).map((r) => {
+                        g.runs.map((r) => {
                           if (r.kind === "gap") {
-                            const label = gapLabel(r.cols);
+                            const label = r.title;
                             return (
                               <th
                                 key={`gap-${r.cols[0]!.id}`}
@@ -1256,7 +760,6 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
                           const c = r.col;
                           const dir = sort === c.id ? "asc" : sort === `-${c.id}` ? "desc" : null;
                           const f = filters.get(c.id);
-                          const others = applyFilters(base, filters, ctx, c.id);
                           return (
                             <th
                               key={c.id}
@@ -1270,7 +773,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
                                 <ColumnFilterPopover
                                   col={c}
                                   label={t(c.label)}
-                                  counts={c.kind === "values" ? valueCounts(others, c, ctx) : []}
+                                  counts={() => countsOf(c)}
                                   selected={f?.values}
                                   text={f?.text}
                                   sort={dir}
@@ -1305,42 +808,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
                     )}
                   </tr>
                 </thead>
-                <tbody {...rowKeys}>
-                  {pageRows.map((l) => (
-                    <tr key={l.id} className={bulk.selected.has(l.id) ? "is-picked" : undefined}>
-                      {groups.map((g) =>
-                        collapsed.includes(g.id) ? (
-                          <td key={g.id} className={`g-${g.id}`}>
-                            {g.id === "lead" ? (
-                              <span className="ll-sel-cell">
-                                {selectLead(l)}
-                                <span>{groupSummary(g.id, l, ctx) || l.fullName}</span>
-                              </span>
-                            ) : (
-                              groupSummary(g.id, l, ctx)
-                            )}
-                          </td>
-                        ) : (
-                          <Fragment key={g.id}>
-                            {runs(g.id).map((r) =>
-                              r.kind === "gap" ? (
-                                <td
-                                  key={`gap-${r.cols[0]!.id}`}
-                                  className={`g-${g.id} ll-gap`}
-                                  data-gap={r.cols[0]!.id}
-                                  title={gapLabel(r.cols)}
-                                  onClick={() => showCols(r.cols.map((c) => c.id))}
-                                />
-                              ) : (
-                                bodyCell(r.col, g.id, l)
-                              ),
-                            )}
-                          </Fragment>
-                        ),
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
+                <LeadRows rows={pageRows} selected={bulk.selected} env={env} />
               </table>
             </div>
           )}
@@ -1366,115 +834,5 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
         />
       )}
     </section>
-  );
-}
-
-/**
- * Telefon kartı: listenin ilk bakışta gereken kısmı (ad, aşama, sorumlu, yaş, sonraki adım, ürünler) ve tek
- * dokunuşla arama / WhatsApp / iletişim kaydı. Kartın tamamı lead sayfasını açar; ayrıntılı düzenleme orada.
- */
-function LeadCard({
-  l,
-  now,
-  ctx,
-  owner,
-  canAct,
-  select,
-  onLog,
-  onQuick,
-  onDetails,
-}: {
-  l: LeadListDto;
-  now: number;
-  ctx: Ctx;
-  owner: string;
-  canAct: boolean;
-  /** Toplu işlem kutucuğu; yetki yoksa boş. */
-  select: ReactNode;
-  onLog: () => void;
-  onQuick: (type: ActivityTypeDto, outcome: ActivityOutcomeDto) => Promise<void> | void;
-  onDetails: (type: ActivityTypeDto, outcome: ActivityOutcomeDto, focus?: "file") => void;
-}) {
-  const { t, lang } = useLang();
-  const tone = ageTone(l, now);
-  const products = productLine(l.products, ctx.productName, 2);
-  const due = l.nextActivity && dueState(l.nextActivity.dueAt, now);
-  return (
-    <li className="ll-card">
-      <div className="ll-card-top">
-        {select}
-        <a
-          className="ll-card-name"
-          href={`#/lead/${encodeURIComponent(l.id)}`}
-          onClick={(e) => (e.preventDefault(), navigate("lead", undefined, l.id))}
-        >
-          {l.fullName}
-          {l.hot && (
-            <span className="hot" title={t("hot.label")}>
-              {" "}
-              <Icon name="flame" size={14} />
-              <span className="sr-only">{t("hot.short")}</span>
-            </span>
-          )}
-        </a>
-        {l.source === OLD_FORM_SOURCE && <SourceBadge source={l.source} />}
-        <StageTag code={l.currentStage} />
-      </div>
-      <div className="ll-card-meta ll-card-who">
-        {l.company && <span dir="auto">{l.company}</span>}
-        {l.country && <span>{countryName(l.country, lang)}</span>}
-        <span>{owner}</span>
-      </div>
-      <div className="ll-card-meta">
-        <span className="ll-date">
-          {dateText(l.createdAt, false, t, lang)}
-          {tone && (
-            <>
-              <span className="ll-dot"> · </span>
-              <span className={"age age-" + tone}>{daysAgo(l.createdAt, now, lang)}</span>
-            </>
-          )}
-        </span>
-        {l.contact.state === "never" ? (
-          <span className="age age-bad">{t("summary.never")}</span>
-        ) : l.nextActivity ? (
-          <span className={"ll-due is-" + due}>
-            <Icon name={ACTIVITY_ICON[l.nextActivity.type]} size={13} />
-            {due === "overdue" && <span className="sr-only">{t("activity.overdue")}, </span>}
-            {t("board.nextAt", { d: relDays(l.nextActivity.dueAt) })}
-          </span>
-        ) : l.followUp ? (
-          <span className="ll-chain" title={followUpLabel(l.followUp, t)}>
-            <Icon name="bell" size={13} />
-            {t("board.nextAt", { d: relDays(l.followUp.at) })}
-          </span>
-        ) : null}
-      </div>
-      {products && <div className="ll-card-sub">{products}</div>}
-      {(l.phoneE164 || canAct) && (
-        <div className="ll-card-acts">
-          {l.phoneE164 && (
-            <ContactLinks
-              compact
-              phone={l.phoneE164}
-              email={null}
-              canLog={canAct}
-              onQuick={onQuick}
-              onDetails={onDetails}
-            />
-          )}
-          {canAct && (
-            <button
-              type="button"
-              className="ll-log"
-              onClick={onLog}
-              aria-label={t("contact.logFor", { name: l.fullName })}
-            >
-              <Icon name="edit" size={14} /> {t("contact.log")}
-            </button>
-          )}
-        </div>
-      )}
-    </li>
   );
 }

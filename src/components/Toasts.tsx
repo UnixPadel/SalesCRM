@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLang } from "../i18n";
-import { useCrm } from "../state/CrmContext";
+import { useToasts } from "../state/CrmContext";
 import { Icon } from "./ui";
 
 /**
@@ -14,7 +14,7 @@ function topHost(): HTMLElement {
 }
 
 export function Toasts() {
-  const { toasts, dismissToast } = useCrm();
+  const { toasts, dismissToast } = useToasts();
   const { t: tr } = useLang();
   const [host, setHost] = useState<HTMLElement>(() => document.body);
 

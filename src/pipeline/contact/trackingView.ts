@@ -3,7 +3,8 @@
  * Lead sayfası, liste, pano kartı ve CSV aynı fonksiyonları kullanır. Saf: `t` çevirmeni dışarıdan gelir.
  */
 import { translate } from "../../i18n/dict";
-import { isLang, localeOf } from "../../i18n/lang";
+import { FULL_DATE, formatDate } from "../../i18n/formatDate";
+import { isLang } from "../../i18n/lang";
 import type { DataWarningDto, LeadListDto, LeadProductDto } from "../../modules/sales-pipeline/api/dto";
 
 export type T = (key: string, vars?: Record<string, string | number>) => string;
@@ -35,11 +36,7 @@ export function courtLine(lead: Pick<LeadListDto, "courtCount" | "courtCountBand
 
 /** "05.11.2026 · 3 g önce" / "≈ 22.10.2026 (tahmini)". */
 export function dateText(iso: string, estimated: boolean, t: T, lang = "tr"): string {
-  const d = new Date(iso).toLocaleDateString(localeOf(lang), {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  const d = formatDate(iso, lang, FULL_DATE);
   return estimated ? `≈ ${d} ${t("summary.estimated")}` : d;
 }
 

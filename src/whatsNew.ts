@@ -33,6 +33,36 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-23-7",
+    date: "2026-12-23",
+    items: {
+      tr: [
+        {
+          title: "Lead Listesi daha hızlı",
+          text: "Sayfa başına 500 lead gösterirken seçim yapmak, aramaya yazmak ve hücre düzenlemek artık çok daha az bekletir.",
+        },
+      ],
+      en: [
+        {
+          title: "The Lead List is faster",
+          text: "With 500 leads per page, selecting leads, typing in the search box and editing cells now respond much sooner.",
+        },
+      ],
+      ar: [
+        {
+          title: "«قائمة العملاء» أصبحت أسرع",
+          text: "عند عرض 500 عميل في الصفحة، أصبح التحديد والكتابة في البحث وتعديل الخلايا أسرع استجابةً بكثير.",
+        },
+      ],
+      ru: [
+        {
+          title: "«Список лидов» работает быстрее",
+          text: "Когда на странице 500 лидов, выбор, ввод в поиске и правка ячеек теперь срабатывают намного быстрее.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-23-6",
     date: "2026-12-23",
     items: {
