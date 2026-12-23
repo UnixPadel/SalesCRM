@@ -68,8 +68,15 @@ export function ToneMenu({
       const at = e.target as Node;
       if (!menu.current?.contains(at) && !anchor.current?.contains(at)) closeRef.current();
     };
+    const at = () => anchor.current?.getBoundingClientRect();
+    const opened = at();
+    // Menü açılmadan önceki kaymanın olayı geç gelebilir (ok tuşuyla hücreye gelip hemen Enter'a basınca): düğme
+    // yerindeyse menü kapanmaz.
     const scrolled = (e: Event) => {
-      if (!menu.current?.contains(e.target as Node)) closeRef.current();
+      if (menu.current?.contains(e.target as Node)) return;
+      const now = at();
+      if (!opened || !now || Math.abs(now.top - opened.top) > 1 || Math.abs(now.left - opened.left) > 1)
+        closeRef.current();
     };
     const resized = () => closeRef.current();
     document.addEventListener("pointerdown", outside);

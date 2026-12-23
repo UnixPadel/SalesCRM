@@ -37,6 +37,7 @@ export function PickCell({
   state,
   value,
   options,
+  menu = false,
   onPick,
   children,
 }: {
@@ -47,6 +48,8 @@ export function PickCell({
   value: string;
   /** Yalnız açılınca hesaplanır (ülke listesi uzun). */
   options: () => PickOption[];
+  /** Seçenekler renkli menüde açılır; ekran okuyucu bunu menü açılmadan duyurur. */
+  menu?: boolean;
   onPick: (value: string) => unknown;
   children: ReactNode;
 }) {
@@ -101,10 +104,9 @@ export function PickCell({
         ref={button}
         type="button"
         className="ll-cell"
-        tabIndex={open ? -1 : undefined}
         title={t("list.cell.editTip", { column })}
         aria-label={t("list.cell.edit", { column, state, name: leadName })}
-        aria-haspopup={tones ? "menu" : "listbox"}
+        aria-haspopup={menu ? "menu" : "listbox"}
         aria-expanded={open}
         aria-busy={busy || undefined}
         onClick={() => !busy && setOpen((o) => !o)}

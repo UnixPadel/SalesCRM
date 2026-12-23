@@ -42,6 +42,7 @@ import { ExcelImportDialog } from "./ExcelImportDialog";
 import { PickCell, type PickOption } from "./PickCell";
 import { SheetSyncBadge } from "./SheetSyncBadge";
 import { ToolMenu } from "./ToolMenu";
+import { revealFocus, useRowKeys } from "./useRowKeys";
 import { SEGMENT_ICON, SEGMENT_TONE } from "../cleanup/cleanupView";
 import { ANSWER_COLUMNS, cellAction, cellPerms, forwardStages, frozenRows, type CellAction } from "./cellEdit";
 import { downloadBlob } from "./csv";
@@ -122,6 +123,9 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
   const phone = usePhone();
   const [rows, setRows] = useState<LeadListDto[] | null>(null);
   const [error, setError] = useState<unknown>(null);
+  // Ekrandaki satırların okunduğu sunucu süzgeci: yenileme başarısızsa yalnız aynı süzgecin satırları ekranda kalır.
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
   const [collapsed, setCollapsed] = useState<GroupId[]>(() =>
     // Varsayılan görünüm sade (2026-11-20): kim, ne zaman, hangi aşama, son temas, sıradaki iş açık; ulaşım
     // kanalları, teklif, form cevapları ve kontrol tek özet hücresine katlı. "Sütunlar" menüsünden açılır, seçim
@@ -137,6 +141,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
   const [importing, setImporting] = useState(false);
   const [frozen, setFrozen] = useState<FrozenView | null>(null);
   const editors = useRef<CellEditorsApi>(null);
+  const rowKeys = useRowKeys();
   const seq = useRef(0);
   const serverKey = serverParams(params).toString();
   const viewKey = params.toString();
@@ -165,10 +170,29 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
     const n = ++seq.current;
     contactApi
       .leads(new URLSearchParams(serverKey))
-      .then((r) => n === seq.current && (setRows(r), setError(null)))
-      .catch((e) => n === seq.current && setError(e));
+      .then((r) => n === seq.current && (setRows(r), setLoadedKey(serverKey), setError(null), setRetrying(false)))
+      .catch((e) => n === seq.current && (setError(e), setRetrying(false)));
   }, [serverKey]);
   useEffect(load, [load]);
+  // Yenileme başarısız: eldeki satırlar silinmez, üstte uyarı durur. Hiç satır yoksa (ya da satırlar başka süzgecinse)
+  // listenin yerinde hata yazar.
+  const stale = !!error && rows !== null && loadedKey === serverKey;
+  const failed = !!error && !stale;
+  const retry = useCallback(() => {
+    setRetrying(true);
+    load();
+  }, [load]);
+  // Uyarı listenin üstündedir; aşağıda çalışan kişi de bildirimle görür.
+  useEffect(() => {
+    if (stale) toast(t("list.stale"), { bad: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
+  // Bağlantı geri gelince liste kendiliğinden yenilenir.
+  useEffect(() => {
+    if (!error) return;
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [error, retry]);
   // Süzgeç, sıralama, arama ya da sayfa değişince satırlar yeniden kurala uyar.
   useEffect(() => setFrozen((f) => (f && f.key !== viewKey ? null : f)), [viewKey]);
 
@@ -492,9 +516,18 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
       state: string,
       options: () => PickOption[],
       onPick: (v: string) => unknown,
+      menu = false,
     ) =>
       action?.kind === "pick" ? (
-        <PickCell column={column} leadName={l.fullName} state={state} value={value} options={options} onPick={onPick}>
+        <PickCell
+          column={column}
+          leadName={l.fullName}
+          state={state}
+          value={value}
+          options={options}
+          menu={menu}
+          onPick={onPick}
+        >
           {content}
         </PickCell>
       ) : (
@@ -709,6 +742,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
             })),
           ],
           (v) => setStatus(l, v),
+          true,
         );
       case "stage":
         return pick(
@@ -722,6 +756,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
               look: stageLook(s),
             })),
           (v) => editors.current?.moveStage(l, v as StageCodeDto),
+          true,
         );
       case "proposal":
         return editable(l.proposal.given ? yes(true, l.proposal.at ? short(l.proposal.at) : undefined) : yes(false));
@@ -870,9 +905,32 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
     }
   };
 
+  // Ad hücresi satırın başlığıdır: ekran okuyucu öteki hücrelerde kimin satırında olduğunu söyler.
+  const bodyCell = (c: ColumnDef, g: GroupId, l: LeadListDto) => {
+    const className = `g-${g} c-${c.id}` + stickyOf(c);
+    return c.id === "name" ? (
+      <th key={c.id} scope="row" className={className}>
+        {cell(c, l)}
+      </th>
+    ) : (
+      <td key={c.id} className={className}>
+        {cell(c, l)}
+      </td>
+    );
+  };
+
   const fromReport = params.get("from");
+  // Süzünce, arayınca ya da sayfa değişince sonuç ekran okuyucuya da söylenir; metin değişmezse yeniden okunmaz.
+  const announce = failed
+    ? t(retrying ? "common.loading" : "list.loadError")
+    : rows
+      ? t("list.count", { n: shown.length }) + (pages > 1 ? ` · ${t("list.page", { p: page, n: pages })}` : "")
+      : "";
   return (
     <section className="pl-page ll-page" aria-labelledby="ll-h">
+      <p className="sr-only" role="status">
+        {announce}
+      </p>
       <div className="ll-toolbar">
         {/* Üst satır: liste ve araçlar. Alt satır: yalnız listeyi daraltan süzgeçler ve sayfalama. */}
         <div className="ll-bar">
@@ -998,7 +1056,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
               </button>
             </span>
           )}
-          {!error && (pages > 1 || shown.length > 100) && (
+          {!failed && (pages > 1 || shown.length > 100) && (
             <div className="ll-pager">
               {pages > 1 && (
                 <span className="ll-pages">
@@ -1051,9 +1109,19 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
       )}
       {rows && rows.length >= 2000 && <p className="muted">{t("list.capped")}</p>}
 
-      {error ? (
-        <Empty title={t("list.loadError")}>
-          <Button icon="refresh" onClick={load}>
+      {stale && (
+        <div className="ll-from ll-stale" role="note">
+          <Icon name="warn" size={16} />
+          <span>{t("list.stale")}</span>
+          <Button size="sm" icon="refresh" loading={retrying} onClick={retry}>
+            {t("common.retry")}
+          </Button>
+        </div>
+      )}
+
+      {failed ? (
+        <Empty title={t("list.loadError")} level={2}>
+          <Button icon="refresh" loading={retrying} onClick={retry}>
             {t("common.retry")}
           </Button>
         </Empty>
@@ -1063,8 +1131,10 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
             <Skeleton key={i} h={44} />
           ))}
         </div>
+      ) : shown.length === 0 && nFilters === 0 && !params.get("q") ? (
+        <Empty title={t("list.none")} level={2} />
       ) : shown.length === 0 ? (
-        <Empty title={t("list.empty")}>
+        <Empty title={t("list.empty")} level={2}>
           <Button onClick={() => (setSearch(""), setHashParams("list", clearFilters(params), true))}>
             {t("board.filter.clear")}
           </Button>
@@ -1100,8 +1170,16 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
               </ul>
             </>
           ) : (
-            <div className="ll-wrap" tabIndex={0} role="region" aria-label={t("list.title")}>
-              <table className={"ll" + (isViewer ? "" : " can-select")} onMouseOver={gapHover} onMouseOut={gapHover}>
+            <div className="ll-wrap" tabIndex={0} role="region" aria-label={t("list.title")} aria-describedby="ll-keys">
+              <p id="ll-keys" className="ll-keys">
+                {t("list.keys")}
+              </p>
+              <table
+                className={"ll" + (isViewer ? "" : " can-select")}
+                onMouseOver={gapHover}
+                onMouseOut={gapHover}
+                onFocus={revealFocus}
+              >
                 <caption className="sr-only">{t("list.caption", { n: shown.length })}</caption>
                 {groups.map((g) => (
                   <colgroup
@@ -1227,7 +1305,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
                     )}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody {...rowKeys}>
                   {pageRows.map((l) => (
                     <tr key={l.id} className={bulk.selected.has(l.id) ? "is-picked" : undefined}>
                       {groups.map((g) =>
@@ -1254,9 +1332,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
                                   onClick={() => showCols(r.cols.map((c) => c.id))}
                                 />
                               ) : (
-                                <td key={r.col.id} className={`g-${g.id} c-${r.col.id}` + stickyOf(r.col)}>
-                                  {cell(r.col, l)}
-                                </td>
+                                bodyCell(r.col, g.id, l)
                               ),
                             )}
                           </Fragment>

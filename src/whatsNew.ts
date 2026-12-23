@@ -33,6 +33,52 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-23-6",
+    date: "2026-12-23",
+    items: {
+      tr: [
+        {
+          title: "Lead Listesi'nde ok tuşlarıyla gezin",
+          text: "Klavyede Tab ile tabloya gelin, ok tuşlarıyla hücreler arasında gezin, Enter ile hücreyi açın.",
+        },
+        {
+          title: "Bağlantı sorununda liste kaybolmaz",
+          text: "Liste yenilenemezse lead'ler ekranda kalır ve bir uyarı çıkar; «Tekrar dene» düğmesine basın.",
+        },
+      ],
+      en: [
+        {
+          title: "Arrow keys in the Lead List",
+          text: "Press Tab to reach the table, move between cells with the arrow keys and press Enter to open a cell.",
+        },
+        {
+          title: "The list survives connection problems",
+          text: "If the list can't refresh, your leads stay on screen with a warning; press “Retry”.",
+        },
+      ],
+      ar: [
+        {
+          title: "مفاتيح الأسهم في «قائمة العملاء»",
+          text: "اضغط Tab للوصول إلى الجدول، وتنقّل بين الخلايا بمفاتيح الأسهم، ثم اضغط Enter لفتح الخلية.",
+        },
+        {
+          title: "القائمة لا تختفي عند مشكلة الاتصال",
+          text: "إذا تعذّر تحديث القائمة يبقى العملاء على الشاشة ويظهر تنبيه؛ اضغط «إعادة المحاولة».",
+        },
+      ],
+      ru: [
+        {
+          title: "Стрелки в разделе «Список лидов»",
+          text: "Клавишей Tab перейдите к таблице, перемещайтесь по ячейкам стрелками и нажмите Enter, чтобы открыть ячейку.",
+        },
+        {
+          title: "Список не пропадает при сбое связи",
+          text: "Если список не обновился, лиды остаются на экране и появляется предупреждение; нажмите «Повторить».",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-23-5",
     date: "2026-12-23",
     items: {

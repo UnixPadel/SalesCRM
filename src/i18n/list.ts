@@ -164,6 +164,15 @@ export const LIST_DICT = {
   "list.capped": ["İlk 2000 lead gösteriliyor.", "Showing the first 2000 leads."],
   "list.loadError": ["Lead listesi yüklenemedi.", "The lead list could not be loaded."],
   "list.empty": ["Bu filtrelerle eşleşen lead yok.", "No leads match these filters."],
+  "list.stale": [
+    "Liste yenilenemedi; ekrandaki bilgiler eski olabilir.",
+    "The list could not be refreshed; what you see may be out of date.",
+  ],
+  "list.none": ["Henüz lead yok.", "No leads yet."],
+  "list.keys": [
+    "Tabloda ok tuşlarıyla gezin, Enter ile hücreyi açın.",
+    "Move around the table with the arrow keys and press Enter to open a cell.",
+  ],
   "list.pageSize": ["Sayfa başına", "Per page"],
   "list.page": ["Sayfa {p} / {n}", "Page {p} / {n}"],
   "list.prevPage": ["Önceki sayfa", "Previous page"],
