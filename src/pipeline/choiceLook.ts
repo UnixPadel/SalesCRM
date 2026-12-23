@@ -1,6 +1,5 @@
 import type { Tone } from "../components/ui";
 import type { StageCodeDto } from "../modules/sales-pipeline/api/dto";
-import { STAGE_TONE } from "./bits";
 
 /** Aşama ve müşteri durumu seçeneklerinin görünüşü: dolgu rengi (`.fill-*`, tracking.css) ve simge. */
 export interface ChoiceLook {
@@ -8,6 +7,14 @@ export interface ChoiceLook {
   fill: string;
 }
 
+export const STAGE_TONE: Record<StageCodeDto, string> = {
+  NEW: "slate",
+  CONTACTED: "slate",
+  QUALIFIED: "green",
+  PROPOSAL: "blue",
+  WON: "amber",
+  LOST: "red",
+};
 const STAGE_ICON: Record<StageCodeDto, string> = {
   NEW: "inbox",
   CONTACTED: "phone",

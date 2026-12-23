@@ -33,6 +33,68 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-23-4",
+    date: "2026-12-23",
+    items: {
+      tr: [
+        {
+          title: "Panosu adın yanında görünür",
+          text: "Lead Listesi'nde adın yanındaki renkli numara, lead'in Pano'daki sütunudur; sağa kaydırmadan hangi panoda olduğunu görürsünüz.",
+        },
+        {
+          title: "Geciken iş kırmızı yazılır",
+          text: "«Sonraki adım» sütununda geciken iş kırmızı, bugünkü iş yeşil görünür; önce kırmızıları arayın.",
+        },
+        {
+          title: "Müşterinin dönüşü yeşil etikette",
+          text: "Mail, WhatsApp ve diğer kanallarda müşterinin döndüğü tarih artık yeşil etiketle öne çıkar.",
+        },
+      ],
+      en: [
+        {
+          title: "Board column next to the name",
+          text: "In the Lead List, the coloured number next to a name is the lead's Board column, so you see it without scrolling.",
+        },
+        {
+          title: "Overdue tasks are shown in red",
+          text: "In the “Next step” column, overdue tasks are red and today's tasks are green; call the red ones first.",
+        },
+        {
+          title: "Customer replies in a green tag",
+          text: "For email, WhatsApp and other channels, the date the customer replied now stands out in a green tag.",
+        },
+      ],
+      ar: [
+        {
+          title: "عمود اللوحة بجانب الاسم",
+          text: "في «قائمة العملاء» يدل الرقم الملوّن بجانب الاسم على عمود العميل المحتمل في اللوحة، فتراه دون تمرير الجدول.",
+        },
+        {
+          title: "المهام المتأخرة باللون الأحمر",
+          text: "في عمود «الخطوة التالية» تظهر المهام المتأخرة بالأحمر ومهام اليوم بالأخضر؛ ابدأ بالاتصال بأصحاب المهام الحمراء.",
+        },
+        {
+          title: "رد العميل في علامة خضراء",
+          text: "في البريد وواتساب وبقية القنوات يظهر تاريخ رد العميل الآن في علامة خضراء بارزة.",
+        },
+      ],
+      ru: [
+        {
+          title: "Колонка доски рядом с именем",
+          text: "В разделе «Список лидов» цветной номер рядом с именем показывает колонку лида на доске; прокручивать таблицу не нужно.",
+        },
+        {
+          title: "Просроченные задачи выделены красным",
+          text: "В столбце «Следующий шаг» просроченные задачи красные, а сегодняшние зелёные; начинайте звонить с красных.",
+        },
+        {
+          title: "Ответ клиента в зелёной метке",
+          text: "Для почты, WhatsApp и других каналов дата ответа клиента теперь выделена зелёной меткой.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-23-3",
     date: "2026-12-23",
     items: {

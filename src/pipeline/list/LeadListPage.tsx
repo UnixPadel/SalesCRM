@@ -14,8 +14,8 @@ import type {
 import { navigate, setHashParams } from "../../router";
 import { useCrm } from "../../state/CrmContext";
 import { pipelineApi } from "../api";
-import { followUpLabel } from "../activityBits";
-import { OldFormFilter, SourceBadge, StageTag } from "../bits";
+import { ACTIVITY_ICON, dueState, followUpLabel } from "../activityBits";
+import { OldFormFilter, SourceBadge, StageMark, StageTag } from "../bits";
 import { OLD_FORM_SOURCE } from "../boardFilter";
 import { SelectBox } from "../bulk/SelectBox";
 import { checkState } from "../bulk/selection";
@@ -417,10 +417,16 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
       ? editors.current?.log({ leadId: l.id, leadName: l.fullName, ...a.preset })
       : editors.current?.form(a.form, l.id);
 
-  const chip = (key: string, value: string, label: string, icon: string) => {
+  // Süzgecin simgesi, satırlardaki uyarının rengindedir: kırmızı ihmal, turuncu dikkat.
+  const chip = (key: string, value: string, label: string, icon: string, tone?: "bad" | "warn") => {
     const on = params.get(key) === value;
     return (
-      <button type="button" className="chip hit" aria-pressed={on} onClick={() => set({ [key]: on ? null : value })}>
+      <button
+        type="button"
+        className={"chip hit" + (tone ? ` chip-${tone}` : "")}
+        aria-pressed={on}
+        onClick={() => set({ [key]: on ? null : value })}
+      >
         <Icon name={icon} size={14} /> {label}
       </button>
     );
@@ -511,6 +517,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
         return (
           <span className="ll-name">
             <span className="ll-name-top">
+              <StageMark code={l.currentStage} />
               <a
                 href={`#/lead/${encodeURIComponent(l.id)}`}
                 title={l.fullName}
@@ -757,7 +764,13 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
             minute: "2-digit",
           });
         if (l.nextActivity)
-          return editable(`${t(`activity.type.${l.nextActivity.type}`)} · ${when(l.nextActivity.dueAt)}`);
+          // Renk panodaki kartla aynı: gecikmiş kırmızı, bugün yeşil, ileri tarih sakin.
+          return editable(
+            <span className={"ll-due is-" + dueState(l.nextActivity.dueAt, now)}>
+              <Icon name={ACTIVITY_ICON[l.nextActivity.type]} size={13} />
+              {t(`activity.type.${l.nextActivity.type}`)} · {when(l.nextActivity.dueAt)}
+            </span>,
+          );
         // Zincirdeki sonraki hatırlatma (2026-12-07): tıklayınca not zorunlu tarih değişikliği.
         if (l.followUp) {
           const label = followUpLabel(l.followUp, t);
@@ -950,10 +963,10 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
         <div className="ll-filters">
           <div className="chips" role="group" aria-label={t("list.quick")}>
             {chip("owner", "pool", t("common.pool"), "users")}
-            {chip("contact", "never", t("list.quick.never"), "phone")}
-            {chip("hot", "1", t("hot.short"), "flame")}
-            {chip("rotting", "1", t("activity.rotting"), "clock")}
-            {isAdmin && chip("warning", "1", t("list.quick.warning"), "warn")}
+            {chip("contact", "never", t("list.quick.never"), "phone", "bad")}
+            {chip("hot", "1", t("hot.short"), "flame", "warn")}
+            {chip("rotting", "1", t("activity.rotting"), "clock", "bad")}
+            {isAdmin && chip("warning", "1", t("list.quick.warning"), "warn", "warn")}
           </div>
           <OldFormFilter source={params.get("source") ?? ""} onChange={(source) => set({ source })} />
           {/* Menüdeki seçim kapalıyken de görünsün; basınca kalkar. */}
@@ -1332,7 +1345,10 @@ function LeadCard({
         {l.contact.state === "never" ? (
           <span className="age age-bad">{t("summary.never")}</span>
         ) : l.nextActivity ? (
-          <span>{t("board.nextAt", { d: relDays(l.nextActivity.dueAt) })}</span>
+          <span className={"ll-due is-" + dueState(l.nextActivity.dueAt, now)}>
+            <Icon name={ACTIVITY_ICON[l.nextActivity.type]} size={13} />
+            {t("board.nextAt", { d: relDays(l.nextActivity.dueAt) })}
+          </span>
         ) : l.followUp ? (
           <span className="ll-chain" title={followUpLabel(l.followUp, t)}>
             <Icon name="bell" size={13} />

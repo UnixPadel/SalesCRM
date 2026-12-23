@@ -4,6 +4,7 @@ import { countryName, flagOf } from "../domain/constants";
 import { useLang } from "../i18n";
 import type { LeadDto, StageCodeDto } from "../modules/sales-pipeline/api/dto";
 import { LIVE_SOURCES, OLD_FORM_SOURCE } from "./boardFilter";
+import { STAGE_TONE, stageLook } from "./choiceLook";
 import { sourceText } from "./contact/trackingView";
 import { ageTone, useReference, useSince } from "./hooks";
 
@@ -77,18 +78,32 @@ export function Country({ code }: { code: string | null }) {
   );
 }
 
-export const STAGE_TONE: Record<StageCodeDto, string> = {
-  NEW: "slate",
-  CONTACTED: "slate",
-  QUALIFIED: "green",
-  PROPOSAL: "blue",
-  WON: "amber",
-  LOST: "red",
-};
-
 export function StageTag({ code }: { code: StageCodeDto }) {
   const { stageName } = useReference();
-  return <span className={"stage-tag tone-" + STAGE_TONE[code]}>{stageName(code)}</span>;
+  const look = stageLook(code);
+  return (
+    <span className={"stage-tag tone-" + look.fill}>
+      <Icon name={look.icon} size={13} /> {stageName(code)}
+    </span>
+  );
+}
+
+/**
+ * Lead'in panodaki sütunu, pano başlığındaki numaralı daireyle (1–6, sütun renginde); adı ipucunda ve ekran okuyucuda.
+ * Lead listesinin sabit ad sütununda: geniş tablo sağa kaydırılsa da görünür.
+ */
+export function StageMark({ code }: { code: StageCodeDto }) {
+  const { t } = useLang();
+  const { ref, stageName } = useReference();
+  const no = (ref?.stages.findIndex((s) => s.code === code) ?? -1) + 1;
+  if (!no) return null;
+  const text = t("stage.menu", { stage: stageName(code) });
+  return (
+    <span className={"stage-mark fill-" + STAGE_TONE[code]} title={text}>
+      <span aria-hidden="true">{no}</span>
+      <span className="sr-only">{text}</span>
+    </span>
+  );
 }
 
 export function Age({ lead, now }: { lead: LeadDto; now: number }) {

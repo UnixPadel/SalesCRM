@@ -653,7 +653,9 @@
   font-size: var(--t-xs);
   text-transform: uppercase;
   letter-spacing: 0.02em;
-  color: var(--text-2);
+  /* Sütun grupları marka tonunda bir bant: geniş tabloda sağa kaydırınca hangi bölümde olunduğu görünür. */
+  background: var(--brand-weak);
+  color: var(--brand-ink);
 }
 .ll thead tr.ll-cols th {
   inset-block-start: var(--hit);
@@ -837,14 +839,19 @@
 .ll-reach {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 2px;
 }
 .ll-reply {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: var(--t-sm);
-  color: var(--text-2);
+  padding-inline: 4px 6px;
+  border-radius: var(--r-1);
+  background: var(--ok-weak);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--ok-ink);
   white-space: nowrap;
 }
 .ll-products-cell {
@@ -897,6 +904,9 @@
   }
 }
 @media (hover: hover) {
+  .ll tbody tr:hover > td {
+    background: var(--surface-2);
+  }
   .ll td:has(> .ll-cell:hover) {
     background: var(--brand-weak);
   }
@@ -1057,6 +1067,26 @@
 }
 .ll-show-all {
   border-block-start: 1px solid var(--border);
+}
+/* Planlı iş: panodaki kartla (.kb-next) aynı renkler. */
+.ll-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ll-due.is-today {
+  color: var(--ok-ink);
+}
+.ll-due.is-overdue {
+  color: var(--bad-ink);
+  font-weight: 700;
+}
+/* Hızlı süzgeçlerin simgesi; basılıyken simge düğmenin yazı rengine döner. */
+.ll-filters .chip-bad:not([aria-pressed="true"]) .ic {
+  color: var(--bad);
+}
+.ll-filters .chip-warn:not([aria-pressed="true"]) .ic {
+  color: var(--warn);
 }
 /* Zincirdeki sonraki hatırlatma (2026-12-07): planlı işten soluk, takipsizden sakin. */
 .ll-chain {
