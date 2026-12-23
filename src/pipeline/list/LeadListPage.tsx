@@ -441,9 +441,9 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
           {extra && <span>{extra}</span>}
         </span>
       ) : (
-        // "Yok": Excel'deki gibi ✘ (ekip isteği, 2026-11-20); ekran okuyucu "Hayır" okur.
+        // "Yok": Excel'deki gibi çarpı (ekip isteği, 2026-11-20), ✔ ile aynı çizgide; ekran okuyucu "Hayır" okur.
         <span className="no">
-          <span aria-hidden="true">✘</span>
+          <Icon name="x" size={14} />
           <span className="sr-only">{t("common.no")}</span>
         </span>
       );
@@ -508,7 +508,12 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
             {selectLead(l)}
             <span className="ll-date">
               {dateText(l.createdAt, false, t, lang)}
-              {tone && <span className={"age age-" + tone}> · {daysAgo(l.createdAt, now, lang)}</span>}
+              {tone && (
+                <>
+                  <span className="ll-dot"> · </span>
+                  <span className={"age age-" + tone}>{daysAgo(l.createdAt, now, lang)}</span>
+                </>
+              )}
             </span>
           </span>
         );
@@ -763,14 +768,19 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
             hour: "2-digit",
             minute: "2-digit",
           });
-        if (l.nextActivity)
-          // Renk panodaki kartla aynı: gecikmiş kırmızı, bugün yeşil, ileri tarih sakin.
+        if (l.nextActivity) {
+          // Renk panodaki kartla aynı: gecikmiş kırmızı, bugün yeşil, ileri tarih sakin. Gecikme yalnız renkle
+          // anlatılmaz: simgesi uyarıya döner, ekran okuyucu "Gecikmiş" okur.
+          const due = dueState(l.nextActivity.dueAt, now);
+          const text = `${t(`activity.type.${l.nextActivity.type}`)} · ${when(l.nextActivity.dueAt)}`;
           return editable(
-            <span className={"ll-due is-" + dueState(l.nextActivity.dueAt, now)}>
-              <Icon name={ACTIVITY_ICON[l.nextActivity.type]} size={13} />
-              {t(`activity.type.${l.nextActivity.type}`)} · {when(l.nextActivity.dueAt)}
+            <span className={"ll-due is-" + due}>
+              <Icon name={due === "overdue" ? "warn" : ACTIVITY_ICON[l.nextActivity.type]} size={13} />
+              {text}
             </span>,
+            due === "overdue" ? `${t("activity.overdue")}, ${text}` : text,
           );
+        }
         // Zincirdeki sonraki hatırlatma (2026-12-07): tıklayınca not zorunlu tarih değişikliği.
         if (l.followUp) {
           const label = followUpLabel(l.followUp, t);
@@ -867,7 +877,8 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
         {/* Üst satır: liste ve araçlar. Alt satır: yalnız listeyi daraltan süzgeçler ve sayfalama. */}
         <div className="ll-bar">
           <h1 id="ll-h">
-            {t("list.title")} <span className="count">{t("list.count", { n: shown.length })}</span>
+            {t("list.title")}
+            {rows && <span className="muted"> · {t("list.count", { n: shown.length })}</span>}
           </h1>
           <input
             className="ll-search"
@@ -1109,7 +1120,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
                         className={`g-${g.id}`}
                       >
                         {g.fixed ? (
-                          t(g.label)
+                          <span>{t(g.label)}</span>
                         ) : (
                           <button
                             type="button"
@@ -1311,6 +1322,7 @@ function LeadCard({
   const { t, lang } = useLang();
   const tone = ageTone(l, now);
   const products = productLine(l.products, ctx.productName, 2);
+  const due = l.nextActivity && dueState(l.nextActivity.dueAt, now);
   return (
     <li className="ll-card">
       <div className="ll-card-top">
@@ -1332,21 +1344,27 @@ function LeadCard({
         {l.source === OLD_FORM_SOURCE && <SourceBadge source={l.source} />}
         <StageTag code={l.currentStage} />
       </div>
-      <div className="ll-card-meta">
-        {l.company && <span>{l.company}</span>}
+      <div className="ll-card-meta ll-card-who">
+        {l.company && <span dir="auto">{l.company}</span>}
         {l.country && <span>{countryName(l.country, lang)}</span>}
         <span>{owner}</span>
       </div>
       <div className="ll-card-meta">
         <span className="ll-date">
           {dateText(l.createdAt, false, t, lang)}
-          {tone && <span className={"age age-" + tone}> · {daysAgo(l.createdAt, now, lang)}</span>}
+          {tone && (
+            <>
+              <span className="ll-dot"> · </span>
+              <span className={"age age-" + tone}>{daysAgo(l.createdAt, now, lang)}</span>
+            </>
+          )}
         </span>
         {l.contact.state === "never" ? (
           <span className="age age-bad">{t("summary.never")}</span>
         ) : l.nextActivity ? (
-          <span className={"ll-due is-" + dueState(l.nextActivity.dueAt, now)}>
+          <span className={"ll-due is-" + due}>
             <Icon name={ACTIVITY_ICON[l.nextActivity.type]} size={13} />
+            {due === "overdue" && <span className="sr-only">{t("activity.overdue")}, </span>}
             {t("board.nextAt", { d: relDays(l.nextActivity.dueAt) })}
           </span>
         ) : l.followUp ? (

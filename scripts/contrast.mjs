@@ -54,6 +54,7 @@ const PAIRS = [
   ["bad-ink", "surface-2", 4.5],
   ["bad-ink", "brand-weak", 4.5],
   ["warn", "surface-1", 3],
+  ["text-3", "brand-weak", 3],
   ["warn-ink", "warn-weak", 4.5],
   ["info-ink", "info-weak", 4.5],
   ["col-slate-ink", "col-slate-weak", 4.5],

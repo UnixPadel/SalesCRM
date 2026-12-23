@@ -33,6 +33,52 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-23-5",
+    date: "2026-12-23",
+    items: {
+      tr: [
+        {
+          title: "Bölüm adı kaydırınca da görünür",
+          text: "Lead Listesi'nde tabloyu sağa kaydırınca hangi bölümde olduğunuz mavi bantta yazılı kalır.",
+        },
+        {
+          title: "Telefonda uzun firma adı kısalır",
+          text: "Telefondaki lead kartında uzun firma adı tek satıra sığacak kadar kısalır; tam adı lead sayfasındadır.",
+        },
+      ],
+      en: [
+        {
+          title: "Section name stays in view",
+          text: "When you scroll the Lead List sideways, the blue band keeps showing which section you are in.",
+        },
+        {
+          title: "Long company names shortened on phones",
+          text: "On the phone lead card a long company name is shortened to fit one line; the full name is on the lead page.",
+        },
+      ],
+      ar: [
+        {
+          title: "اسم القسم يبقى ظاهرًا",
+          text: "عند تمرير الجدول أفقيًا في «قائمة العملاء» يبقى اسم القسم الذي أنت فيه ظاهرًا في الشريط الأزرق.",
+        },
+        {
+          title: "اختصار أسماء الشركات الطويلة في الهاتف",
+          text: "في بطاقة العميل على الهاتف يُختصر اسم الشركة الطويل ليتسع في سطر واحد؛ الاسم الكامل في صفحة العميل.",
+        },
+      ],
+      ru: [
+        {
+          title: "Название раздела остаётся на виду",
+          text: "При прокрутке таблицы вбок в разделе «Список лидов» синяя полоса показывает, в каком разделе таблицы вы находитесь.",
+        },
+        {
+          title: "Длинные названия компаний сокращаются",
+          text: "В карточке лида на телефоне длинное название компании сокращается до одной строки; полностью оно указано на странице лида.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-23-4",
     date: "2026-12-23",
     items: {

@@ -395,6 +395,22 @@
     margin-inline-end: var(--s-2);
     color: var(--text-3);
   }
+  /* Firma, ülke, sorumlu tek satırda; sığmazsa önce firma adı kısalır, ayırıcı nokta satır başına düşmez. */
+  .ll-card-who {
+    flex-wrap: nowrap;
+  }
+  .ll-card-who > * {
+    flex: none;
+    max-inline-size: 45%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ll-card-who > :first-child {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    max-inline-size: none;
+  }
   .ll-card-sub {
     font-size: var(--t-sm);
     color: var(--text-2);

@@ -657,6 +657,16 @@
   background: var(--brand-weak);
   color: var(--brand-ink);
 }
+/* Bölüm adı, bölümün sütunları ekranda olduğu sürece görünür: yapışık ad sütununun bittiği yerde durur. İlk bölüm o
+   sütunları da kapsadığı için kenarda durur. */
+.ll-groups th > * {
+  display: inline-flex;
+  position: sticky;
+  inset-inline-start: calc(var(--ll-date-w) + var(--ll-name-w) + var(--s-2));
+}
+.ll-groups th.g-lead > * {
+  inset-inline-start: var(--s-2);
+}
 .ll thead tr.ll-cols th {
   inset-block-start: var(--hit);
 }
@@ -680,6 +690,13 @@
 }
 .ll-date .age {
   white-space: nowrap;
+}
+/* Tabloda yaş, tarihin altında kendi satırındadır; ayırıcı nokta yalnız tek satırlık telefon kartında. */
+.ll .ll-date .age {
+  display: block;
+}
+.ll .ll-dot {
+  display: none;
 }
 .ll .sticky.s1 {
   inset-inline-start: var(--ll-date-w);
@@ -776,6 +793,8 @@
 }
 .ll-cell {
   display: inline-flex;
+  /* Yalnız simge taşıyan hücre (✓, ×) taban çizgisine değil ortaya hizalanır. */
+  vertical-align: middle;
   align-items: center;
   gap: var(--s-2);
   border: 0;
@@ -787,13 +806,15 @@
   cursor: pointer;
 }
 .ll-cell::before {
-  content: "\270E";
+  content: "";
   order: 1;
+  flex: none;
   inline-size: 14px;
-  font-weight: 700;
-  line-height: 1;
-  text-align: center;
-  color: var(--brand-ink);
+  block-size: 14px;
+  /* ui.tsx'teki "edit" simgesinin aynısı; satır başına öğe eklememek için maske. */
+  background: var(--brand-ink);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16zM14 6l4 4'/%3E%3C/svg%3E")
+    center / contain no-repeat;
   opacity: 0;
   transition: opacity var(--dur) var(--ease-out);
 }
@@ -937,8 +958,8 @@
   font-weight: 700;
 }
 .ll .no {
+  display: inline-flex;
   color: var(--text-3);
-  opacity: 0.7;
 }
 /* Tabloda WhatsApp / Ara / E-posta yalnız ikon: satırda tek yazılı eylem "İletişim kaydet" kalır. Ad ekran
    okuyucuya ve fareyle gelince (title) okunur; telefon kartları yazılı kalır. */
@@ -1111,8 +1132,10 @@
   gap: var(--s-1);
   min-block-size: var(--hit-sm);
   border: 0;
+  padding: 0;
   background: none;
   font: inherit;
+  letter-spacing: inherit;
   text-transform: inherit;
   color: inherit;
   cursor: pointer;
@@ -2799,6 +2822,15 @@
 }
 .ll tbody tr.is-picked > td {
   background: var(--brand-weak);
+}
+/* Seçili satırın zemini düğmenin zeminiyle aynı: düğme ayrışsın diye beyaza döner. */
+.ll tr.is-picked .ll-log:not(:hover, :active) {
+  background: var(--surface-1);
+}
+@media (hover: hover) {
+  .ll tbody tr.is-picked > td:has(> .ll-cell:hover) {
+    background: color-mix(in srgb, var(--brand) 8%, var(--brand-weak));
+  }
 }
 .bulk-bar {
   position: fixed;
