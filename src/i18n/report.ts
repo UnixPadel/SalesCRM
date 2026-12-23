@@ -1,6 +1,6 @@
 /** Özet rapor metinleri (Faz 7g, iş emri §5.5; Excel ÖZET RAPOR başlıkları); `dict.ts` sözlüğe yayar. */
 export const REPORT_DICT = {
-  "reports.tab.stage": ["Aşama raporu", "Stage report"],
+  "reports.tab.stage": ["Pano raporu", "Board report"],
   "reports.tab.summary": ["Özet rapor", "Summary report"],
   "reports.tab.response": ["İlk yanıt süresi", "First response time"],
   "reports.export": ["CSV indir", "Download CSV"],
@@ -206,8 +206,8 @@ export const REPORT_DICT = {
   "reports.summary.buyers": ["Alıcı müşteri", "Buyers"],
   "reports.summary.ofTotal": ["toplam içinde {pct}", "{pct} of total"],
   "reports.summary.legacyNote": [
-    "{n} lead'in iletişim kaydı yok ama eski kayıt ya da aşaması ilerlemiş (Kayıt yok (eski)); 'Hiç ulaşılmamış' sayısına katılmadı.",
-    "{n, plural, one {# lead has} other {# leads have}} no contact record but {n, plural, one {is} other {are}} legacy or already past the first stage (No record (legacy)); not counted as 'Never reached'.",
+    "{n} lead'in iletişim kaydı yok ama eski kayıt ya da panosu ilerlemiş (Kayıt yok (eski)); 'Hiç ulaşılmamış' sayısına katılmadı.",
+    "{n, plural, one {# lead has} other {# leads have}} no contact record but {n, plural, one {is} other {are}} legacy or already past the first board column (No record (legacy)); not counted as 'Never reached'.",
   ],
   "reports.summary.col.lead": ["Lead", "Leads"],
   "reports.summary.col.mail": ["Mail atıldı", "Emailed"],

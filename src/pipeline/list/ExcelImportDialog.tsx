@@ -8,6 +8,7 @@ import { contactApi } from "../contact/contactApi";
 import { useErrorText } from "../hooks";
 import { readWorkbook } from "./excelFile";
 import {
+  currentHeader,
   excelHeader,
   layoutMismatch,
   planImport,
@@ -95,9 +96,10 @@ export function ExcelImportDialog({
     await Promise.all(LANGS.map((l) => loadLang(l.code).catch(() => undefined)));
     if (n !== seq.current) return;
     const langs = [lang, ...LANGS.map((l) => l.code).filter((l) => l !== lang)];
-    const fileLang = langs.find((l) => !layoutMismatch(excelHeader(ctxFor(l).t), sheet.header));
+    const mismatch = (expected: string[]) => layoutMismatch(expected, currentHeader(expected, sheet.header));
+    const fileLang = langs.find((l) => !mismatch(excelHeader(ctxFor(l).t)));
     if (!fileLang) {
-      const m = layoutMismatch(excelHeader(t), sheet.header)!;
+      const m = mismatch(excelHeader(t))!;
       const blank = (s: string) => s || t("xl.blank");
       return fail({
         text: t("xl.err.layout"),

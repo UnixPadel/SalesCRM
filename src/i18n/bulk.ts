@@ -11,11 +11,11 @@ export const BULK_DICT = {
   ],
   "bulk.count": ["{n} lead seçildi", "{n, plural, one {# lead} other {# leads}} selected"],
   "bulk.lost": ["Kaybedildi'ye al", "Move to Lost"],
-  "bulk.stage": ["Aşama değiştir", "Change stage"],
+  "bulk.stage": ["Pano değiştir", "Move on board"],
   "bulk.status": ["Müşteri durumu ver", "Set customer status"],
   "bulk.assign": ["Sorumlu değiştir", "Change owner"],
   "bulk.clear": ["Seçimi temizle", "Clear selection"],
-  "bulk.target": ["Yeni aşama", "New stage"],
+  "bulk.target": ["Yeni pano", "New column"],
   "bulk.assignTo": ["Yeni sorumlu", "New owner"],
   "bulk.will": ["{n} lead değişecek", "{n, plural, one {# lead} other {# leads}} will change"],
   "bulk.nothing": [
@@ -27,11 +27,11 @@ export const BULK_DICT = {
     "{n, plural, one {# closed lead} other {# closed leads}} will be skipped",
   ],
   "bulk.willSkipAhead": [
-    "Zaten bu aşamada ya da daha ileride olan {n} lead atlanacak",
-    "{n, plural, one {# lead} other {# leads}} already in this stage or further will be skipped",
+    "Zaten bu panoda ya da daha ileride olan {n} lead atlanacak",
+    "{n, plural, one {# lead} other {# leads}} already in this column or further will be skipped",
   ],
   "bulk.willMove": [
-    "{n} lead «{stage}» aşamasına geçecek",
+    "{n} lead «{stage}» panosuna geçecek",
     "{n, plural, one {# lead} other {# leads}} will move to “{stage}”",
   ],
   "bulk.willSkipSameStatus": [
@@ -61,7 +61,7 @@ export const BULK_DICT = {
   "bulk.running": ["İşleniyor: {done} / {total}", "Processing: {done} / {total}"],
   "bulk.result": ["Toplu işlem sonucu", "Bulk action result"],
   "bulk.done.stage": [
-    "{n} lead'in aşaması değişti: {stage}",
+    "{n} lead'in panosu değişti: {stage}",
     "{n, plural, one {# lead} other {# leads}} moved to {stage}",
   ],
   "bulk.done.status": [
@@ -95,8 +95,8 @@ export const BULK_DICT = {
   // Atlanma nedenleri: toplu işlemde kısa biçim; burada olmayan nedenlerde tekli işlemin `err.*` metni yazılır.
   "bulk.why.stage.contact_required": ["Önce iletişimi kaydedin", "Log a contact first"],
   "bulk.why.stage.terminal": ["Zaten kapanmış", "Already closed"],
-  "bulk.why.stage.backward": ["Daha ileri bir aşamada", "Already in a later stage"],
-  "bulk.why.stage.same": ["Zaten bu aşamada", "Already in this stage"],
+  "bulk.why.stage.backward": ["Daha ileri bir panoda", "Already in a later column"],
+  "bulk.why.stage.same": ["Zaten bu panoda", "Already in this column"],
   "bulk.why.lead.forbidden": ["Başka bir satışçının lead'i", "Belongs to another rep"],
   "bulk.why.bulk.same_owner": ["Sorumlusu zaten aynı", "Already with this owner"],
   "bulk.why.bulk.same_status": ["Müşteri durumu zaten bu", "Already has this customer status"],
@@ -104,8 +104,8 @@ export const BULK_DICT = {
     "Müşteri durumu sonradan yeniden değişti",
     "The customer status changed again afterwards",
   ],
-  "bulk.why.undo.stale": ["Aşaması sonradan yeniden değişti", "The stage changed again afterwards"],
-  "err.bulk.target": ["Bu aşamaya toplu taşıma yapılmaz.", "Leads cannot be moved to this stage in bulk."],
+  "bulk.why.undo.stale": ["Panosu sonradan yeniden değişti", "Moved again on the board afterwards"],
+  "err.bulk.target": ["Bu panoya toplu taşıma yapılmaz.", "Leads cannot be moved to this column in bulk."],
   "err.bulk.empty": ["En az bir lead seçin.", "Select at least one lead."],
   "err.bulk.too_many": ["Tek seferde bu kadar çok lead değiştirilemez.", "That is too many leads to change at once."],
   "err.bulk.same_owner": ["Lead'in sorumlusu zaten bu kişi.", "This person already owns the lead."],

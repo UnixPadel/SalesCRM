@@ -3,6 +3,7 @@ import type { LeadListDto } from "../../modules/sales-pipeline/api/dto";
 import { buildWorkbook, readWorkbook } from "./excelFile";
 import {
   EXCEL_COLUMNS,
+  currentHeader,
   excelHeader,
   excelRow,
   excelTexts,
@@ -112,6 +113,16 @@ describe("Excel düzeni", () => {
       "profile",
       "band",
     ]);
+  });
+
+  it("adı değişen sütun: eski dosyadaki «Aşama» başlığı kabul edilir, başka sütunda edilmez", () => {
+    const old = (colId: string, name: string) => header.map((h, i) => (i === at(colId) ? name : h));
+    for (const name of ["Aşama", "Stage", "المرحلة", "Этап"]) {
+      expect(layoutMismatch(header, currentHeader(header, old("stage", name)))).toBeNull();
+    }
+    expect(layoutMismatch(header, currentHeader(header, old("stage", "Durak")))?.at?.n).toBe(at("stage") + 1);
+    expect(layoutMismatch(header, currentHeader(header, old("name", "Aşama")))?.at?.n).toBe(at("name") + 1);
+    expect(layoutMismatch(header, currentHeader(header, [...header, "Aşama"]))).not.toBeNull();
   });
 
   it("başlıklar kelimesi kelimesine, aynı sırada ve aynı sayıda olmalı", () => {

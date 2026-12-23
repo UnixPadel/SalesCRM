@@ -8,7 +8,7 @@ import { useReference } from "../hooks";
 import { ToneMenu, type ToneOption } from "../ToneMenu";
 import { BULK_TARGETS } from "./selection";
 
-/** Çubukta seçilen işlem; aşama ve müşteri durumu menüden seçilmiş gelir. */
+/** Çubukta seçilen işlem; pano ve müşteri durumu menüden seçilmiş gelir. Kaybedildi neden sorduğu için ayrı türdür. */
 export type BulkOp =
   | { kind: "lost" }
   | { kind: "stage"; target: StageCodeDto }
@@ -80,14 +80,11 @@ export function BulkBar({
         )}
       </div>
       <div className="bulk-acts">
-        <Button variant="danger" icon="ban" onClick={() => onOp({ kind: "lost" })}>
-          {t("bulk.lost")}
-        </Button>
         <MenuButton
           icon="move"
           label={t("bulk.stage")}
           options={BULK_TARGETS.map((c) => ({ value: c, label: stageName(c), look: stageLook(c) }))}
-          onPick={(v) => onOp({ kind: "stage", target: v as StageCodeDto })}
+          onPick={(v) => onOp(v === "LOST" ? { kind: "lost" } : { kind: "stage", target: v as StageCodeDto })}
         />
         <MenuButton
           icon="tag"

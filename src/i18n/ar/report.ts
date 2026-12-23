@@ -3,7 +3,7 @@ import type { REPORT_DICT } from "../report";
 import { LEADS } from "./plurals";
 
 export const AR_REPORT: Record<keyof typeof REPORT_DICT, string> = {
-  "reports.tab.stage": "تقرير المراحل",
+  "reports.tab.stage": "تقرير اللوحة",
   "reports.tab.summary": "التقرير الملخّص",
   "reports.tab.response": "زمن الاستجابة الأولى",
   "reports.export": "تنزيل CSV",
@@ -116,7 +116,7 @@ export const AR_REPORT: Record<keyof typeof REPORT_DICT, string> = {
   "reports.lostCheck.legacyNote": "لا يشمل العملاء المحتملين المستوردين من Excel والأنظمة القديمة.",
   "lostCheck.rule.no_contact": "لا يوجد أي تواصل",
   "lostCheck.rule.price_without_proposal": "«السعر مرتفع» دون تقديم عرض",
-  "lostCheck.rule.unqualified_after_qualified": "«غير مؤهل» بعد مرحلة «قيد العمل»",
+  "lostCheck.rule.unqualified_after_qualified": "«غير مؤهل» بعد عمود «قيد العمل»",
   "lostCheck.rule.no_response_but_replied": "«لا يرد» رغم وجود رد",
   "reports.summary.na": "غير متاح",
   "reports.summary.loadError": "تعذّر تحميل التقرير.",
@@ -149,7 +149,7 @@ export const AR_REPORT: Record<keyof typeof REPORT_DICT, string> = {
   "reports.summary.buyers": "عملاء مشترون",
   "reports.summary.ofTotal": "{pct} من الإجمالي",
   "reports.summary.legacyNote":
-    "عملاء محتملون بلا سجل تواصل لكنهم سجلات قديمة أو تقدّمت مرحلتهم (لا سجل (قديم)) ولم يُحتسبوا ضمن «لم يتم التواصل»: {n}",
+    "عملاء محتملون بلا سجل تواصل لكنهم سجلات قديمة أو تقدّموا على اللوحة (لا سجل (قديم)) ولم يُحتسبوا ضمن «لم يتم التواصل»: {n}",
   "reports.summary.col.lead": "العملاء المحتملون",
   "reports.summary.col.mail": "أُرسل بريد",
   "reports.summary.col.wa": "واتساب",

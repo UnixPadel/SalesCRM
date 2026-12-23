@@ -26,8 +26,8 @@ export interface BulkLead {
 
 /** Aşama ve geri al isteğindeki en çok lead (sunucudaki BULK_STAGE_MAX); büyük seçim parçalar hâlinde gider. */
 export const BULK_CHUNK = 50;
-/** "Aşama değiştir" menüsündeki aşamalar: Kaybedildi'nin kendi düğmesi var, Kazanıldı'nın tutarı lead başınadır. */
-export const BULK_TARGETS: readonly StageCodeDto[] = ["CONTACTED", "QUALIFIED", "PROPOSAL"];
+/** "Pano değiştir" menüsündeki sütunlar, pano sırasıyla. Kazanıldı yok: tutarı lead başınadır. */
+export const BULK_TARGETS: readonly StageCodeDto[] = ["CONTACTED", "QUALIFIED", "PROPOSAL", "LOST"];
 
 /** Aynı lead birden çok satırdaysa (Bugün: iki iş) bir kez sayılır. */
 export function uniqueLeads(rows: readonly BulkLead[]): BulkLead[] {

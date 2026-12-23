@@ -3,7 +3,7 @@ import type { REPORT_DICT } from "../report";
 import { DAYS, LEADS } from "./plurals";
 
 export const RU_REPORT: Record<keyof typeof REPORT_DICT, string> = {
-  "reports.tab.stage": "Отчёт по этапам",
+  "reports.tab.stage": "Отчёт по доске",
   "reports.tab.summary": "Сводный отчёт",
   "reports.tab.response": "Время первого ответа",
   "reports.export": "Скачать CSV",
@@ -123,7 +123,7 @@ export const RU_REPORT: Record<keyof typeof REPORT_DICT, string> = {
   "reports.lostCheck.legacyNote": "Лиды, импортированные из Excel и старых систем, не учитываются.",
   "lostCheck.rule.no_contact": "Не было ни одного контакта",
   "lostCheck.rule.price_without_proposal": "«Высокая цена» без отправленного предложения",
-  "lostCheck.rule.unqualified_after_qualified": "«Нецелевой» после этапа «В работе»",
+  "lostCheck.rule.unqualified_after_qualified": "«Нецелевой» после колонки «В работе»",
   "lostCheck.rule.no_response_but_replied": "«Не отвечает», хотя ответ был",
   "reports.summary.na": "н/д",
   "reports.summary.loadError": "Не удалось загрузить отчёт.",
@@ -157,7 +157,7 @@ export const RU_REPORT: Record<keyof typeof REPORT_DICT, string> = {
   "reports.summary.buyers": "Покупатели",
   "reports.summary.ofTotal": "{pct} от общего числа",
   "reports.summary.legacyNote":
-    "{n, plural, one {У # лида нет записей о контакте, но это старая запись или этап уже продвинулся («Нет записи (старый лид)»); в «Без контакта» он не учтён} few {У # лидов нет записей о контакте, но это старые записи или этап уже продвинулся («Нет записи (старый лид)»); в «Без контакта» они не учтены} many {У # лидов нет записей о контакте, но это старые записи или этап уже продвинулся («Нет записи (старый лид)»); в «Без контакта» они не учтены} other {У # лида нет записей о контакте, но это старые записи или этап уже продвинулся («Нет записи (старый лид)»); в «Без контакта» они не учтены}}.",
+    "{n, plural, one {У # лида нет записей о контакте, но это старая запись или лид уже продвинулся по доске («Нет записи (старый лид)»); в «Без контакта» он не учтён} few {У # лидов нет записей о контакте, но это старые записи или лид уже продвинулся по доске («Нет записи (старый лид)»); в «Без контакта» они не учтены} many {У # лидов нет записей о контакте, но это старые записи или лид уже продвинулся по доске («Нет записи (старый лид)»); в «Без контакта» они не учтены} other {У # лида нет записей о контакте, но это старые записи или лид уже продвинулся по доске («Нет записи (старый лид)»); в «Без контакта» они не учтены}}.",
   "reports.summary.col.lead": "Лиды",
   "reports.summary.col.mail": "Письмо отправлено",
   "reports.summary.col.wa": "WhatsApp",

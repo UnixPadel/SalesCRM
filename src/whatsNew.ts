@@ -33,6 +33,52 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-23-3",
+    date: "2026-12-23",
+    items: {
+      tr: [
+        {
+          title: "«Aşama» yerine artık «Pano»",
+          text: "Lead'in panodaki yeri her ekranda «Pano» adıyla görünür, müşteri durumuyla karışmaz; lead'lerinizde hiçbir şey değişmedi.",
+        },
+        {
+          title: "Kaybedildi, «Pano değiştir» menüsünde",
+          text: "Lead'leri seçip alttaki «Pano değiştir» düğmesine basın; «Kaybedildi» artık diğer seçeneklerle aynı menüdedir.",
+        },
+      ],
+      en: [
+        {
+          title: "“Board” instead of “Stage”",
+          text: "A lead's place on the board is now called “Board” on every screen, so it isn't confused with customer status; your leads are unchanged.",
+        },
+        {
+          title: "Lost is under “Move on board”",
+          text: "Select leads and press “Move on board” at the bottom; “Lost” is now in the same menu as the other options.",
+        },
+      ],
+      ar: [
+        {
+          title: "«اللوحة» بدلًا من «المرحلة»",
+          text: "مكان العميل المحتمل على اللوحة يظهر الآن باسم «اللوحة» في كل الشاشات حتى لا يختلط بحالة العميل؛ لم يتغير شيء في عملائك.",
+        },
+        {
+          title: "«تمت الخسارة» ضمن «نقل على اللوحة»",
+          text: "حدّد العملاء المحتملين واضغط «نقل على اللوحة» في الأسفل؛ أصبح «تمت الخسارة» في القائمة نفسها مع بقية الخيارات.",
+        },
+      ],
+      ru: [
+        {
+          title: "«Доска» вместо «Этап»",
+          text: "Место лида на доске теперь везде называется «Доска», чтобы не путать его со статусом клиента; сами лиды не изменились.",
+        },
+        {
+          title: "«Проиграно» в меню «Переместить на доске»",
+          text: "Выберите лиды и нажмите внизу «Переместить на доске»; «Проиграно» теперь в одном меню с остальными вариантами.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-23-2",
     date: "2026-12-23",
     items: {
@@ -43,7 +89,7 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         },
         {
           title: "Renkli ve simgeli seçenekler",
-          text: "Aşama ve müşteri durumu seçenekleri Lead Listesi'nde ve toplu seçimde artık kendi rengi ve simgesiyle görünür.",
+          text: "Pano ve müşteri durumu seçenekleri Lead Listesi'nde ve toplu seçimde artık kendi rengi ve simgesiyle görünür.",
         },
       ],
       en: [
@@ -53,7 +99,7 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         },
         {
           title: "Options with colours and icons",
-          text: "Stage and customer status options in the Lead List and in bulk selection now show their own colour and icon.",
+          text: "Board and customer status options in the Lead List and in bulk selection now show their own colour and icon.",
         },
       ],
       ar: [
@@ -63,7 +109,7 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         },
         {
           title: "خيارات بألوان ورموز",
-          text: "خيارات المرحلة وحالة العميل في «قائمة العملاء المحتملين» وفي التحديد الجماعي تظهر الآن بلونها ورمزها.",
+          text: "خيارات اللوحة وحالة العميل في «قائمة العملاء المحتملين» وفي التحديد الجماعي تظهر الآن بلونها ورمزها.",
         },
       ],
       ru: [
@@ -73,7 +119,7 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         },
         {
           title: "Варианты с цветом и значком",
-          text: "Этапы и статусы клиента в разделе «Список лидов» и при массовом выборе теперь показаны своим цветом и значком.",
+          text: "Колонки доски и статусы клиента в разделе «Список лидов» и при массовом выборе теперь показаны своим цветом и значком.",
         },
       ],
     },
@@ -181,8 +227,8 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
           text: "Bugün ve Lead Listesi'nde kutucukları işaretleyin ya da «Tümünü seç» deyin; işlem düğmeleri ekranın altında açılır.",
         },
         {
-          title: "Toplu Kaybedildi ve aşama değişikliği",
-          text: "«Kaybedildi'ye al» ya da «Aşama değiştir» ile seçilen lead'lerin hepsini tek seferde taşıyın; neden bir kez sorulur.",
+          title: "Toplu Kaybedildi ve pano değişikliği",
+          text: "«Pano değiştir» ile seçilen lead'lerin hepsini tek seferde taşıyın; neden bir kez sorulur.",
         },
         {
           title: "Yanlış olursa geri alın",
@@ -204,7 +250,7 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         },
         {
           title: "Move many leads together",
-          text: 'Use "Move to Lost" or "Change stage" to move all selected leads at once; the reason is asked only once.',
+          text: 'Use "Move on board" to move all selected leads at once; the reason is asked only once.',
         },
         {
           title: "Undo if something is wrong",
@@ -226,7 +272,7 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         },
         {
           title: "نقل عدة عملاء دفعة واحدة",
-          text: "انقل كل العملاء المحددين إلى «تمت الخسارة» أو إلى مرحلة أخرى عبر «تغيير المرحلة»؛ يُطلب السبب مرة واحدة فقط.",
+          text: "انقل كل العملاء المحددين دفعة واحدة عبر «نقل على اللوحة»؛ يُطلب السبب مرة واحدة فقط.",
         },
         {
           title: "تراجع إذا حدث خطأ",
@@ -248,7 +294,7 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         },
         {
           title: "Массовый перенос лидов",
-          text: "Перенесите все выбранные лиды сразу в «Проиграно» или кнопкой «Изменить этап»; причина спрашивается один раз.",
+          text: "Перенесите все выбранные лиды сразу кнопкой «Переместить на доске»; причина спрашивается один раз.",
         },
         {
           title: "Ошиблись — отмените",

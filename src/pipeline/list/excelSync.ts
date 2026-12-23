@@ -73,6 +73,19 @@ export interface LayoutMismatch {
   at: { n: number; expected: string; actual: string } | null;
 }
 
+/**
+ * Adı değişen sütunların dışa aktarılmış dosyalarda kalan eski başlıkları (dört dil): 2026-12-23'te "Aşama" sütunu
+ * "Pano" oldu; daha önce indirilen dosyalar da içe aktarılabilir.
+ */
+const OLD_LABELS: Readonly<Record<string, readonly string[]>> = { stage: ["Aşama", "Stage", "المرحلة", "Этап"] };
+
+/** Dosyanın başlık satırı; eski addaki sütun, yerinde duruyorsa bugünkü adıyla döner. */
+export const currentHeader = (expected: readonly string[], actual: readonly string[]): string[] =>
+  actual.map((h, i) => {
+    const old = OLD_LABELS[EXCEL_COLUMNS[i]?.id ?? ""];
+    return old?.includes(clean(h)) ? expected[i]! : h;
+  });
+
 /** Başlık satırı beklenenle kelimesi kelimesine, aynı sırada ve aynı sayıda mı? Aynıysa null. */
 export function layoutMismatch(expected: readonly string[], actual: readonly string[]): LayoutMismatch | null {
   const n = Math.max(expected.length, actual.length);
