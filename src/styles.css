@@ -1892,9 +1892,13 @@ select.bare {
   border-radius: var(--r-2);
   background: var(--surface-1);
 }
-.empty h3 {
+.empty :is(h2, h3) {
   font-size: var(--t-lg);
   margin-block-end: var(--s-1);
+}
+/* Sayfa düzeyindeki boş kutuda başlığın altında çoğunlukla düğme durur. */
+.empty h2 {
+  margin-block-end: var(--s-3);
 }
 .empty p {
   color: var(--text-2);

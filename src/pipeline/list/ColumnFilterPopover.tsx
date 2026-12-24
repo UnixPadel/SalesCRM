@@ -1,8 +1,17 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, Icon } from "../../components/ui";
 import { useLang } from "../../i18n";
+import { FilterValue } from "./FilterValue";
 import type { ColumnDef } from "./listColumns";
 import type { ValueCount } from "./listFilter";
+
+/** Sıralama düğmelerinin yazısı: [artan, azalan]. */
+const SORT_LABELS = {
+  text: ["list.sortAsc", "list.sortDesc"],
+  date: ["list.sortOldest", "list.sortNewest"],
+  number: ["list.sortLow", "list.sortHigh"],
+  order: ["list.sortListed", "list.sortReversed"],
+} as const;
 
 const EDGE = 8;
 const MIN_HEIGHT = 240;
@@ -23,8 +32,8 @@ function keepInView(d: HTMLDialogElement) {
 }
 
 /**
- * Excel otomatik süzgeci gibi başlık menüsü (iş emri §5.4, [U-I11]): sırala, sayılı değer listesi ("✔ Evet (91)"),
- * 8'den çok değerde arama, Uygula / Temizle. Modal olmayan `<dialog>`; Esc ve dış tıklama kapatır, odak düğmeye döner.
+ * Excel otomatik süzgeci gibi başlık menüsü (iş emri §5.4, [U-I11]): sırala, tablodaki simgesiyle sayılı değer
+ * listesi ("Evet (91)"), 8'den çok değerde arama, Uygula / Temizle. Modal olmayan `<dialog>`; Esc ve dış tıklama kapatır, odak düğmeye döner.
  * Odaklı başlıkta Alt+↓ açar. İçerik yalnız menü açıkken sayfadadır: 30 sütunun listesi satır kadar yer tutuyordu.
  */
 export function ColumnFilterPopover({
@@ -83,7 +92,7 @@ export function ColumnFilterPopover({
   useEffect(() => {
     if (!open) return;
     const away = (e: MouseEvent) => {
-      if (!dlg.current?.contains(e.target as Node) && e.target !== btn.current) close();
+      if (!dlg.current?.contains(e.target as Node) && !btn.current?.contains(e.target as Node)) close();
     };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && (e.preventDefault(), close());
     const resized = () => dlg.current && keepInView(dlg.current);
@@ -101,9 +110,12 @@ export function ColumnFilterPopover({
     (c) => !query || c.label.toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr")),
   );
   const all = counts.length > 0 && counts.every((c) => picked.has(c.value));
+  // Hiçbir değer seçili değilken süzgeç bütün listeyi gösterirdi; Uygula beklemeye geçer.
+  const nothing = col.kind === "values" && picked.size === 0;
+  const [ascLabel, descLabel] = SORT_LABELS[col.sortAs ?? "text"];
   const apply = () => {
     if (col.kind === "text") onApply({ text: draftText.trim() || null });
-    else onApply({ values: all || picked.size === 0 ? null : [...picked] });
+    else onApply({ values: all ? null : [...picked] });
     close();
   };
 
@@ -137,16 +149,20 @@ export function ColumnFilterPopover({
               <button
                 type="button"
                 className={"menu-item" + (sort === "asc" ? " on" : "")}
+                aria-pressed={sort === "asc"}
                 onClick={() => (onSort("asc"), close())}
               >
-                {t("list.sortAsc")}
+                {t(ascLabel)}
+                {sort === "asc" && <Icon name="check" size={16} />}
               </button>
               <button
                 type="button"
                 className={"menu-item" + (sort === "desc" ? " on" : "")}
+                aria-pressed={sort === "desc"}
                 onClick={() => (onSort("desc"), close())}
               >
-                {t("list.sortDesc")}
+                {t(descLabel)}
+                {sort === "desc" && <Icon name="check" size={16} />}
               </button>
             </div>
             {col.kind === "text" ? (
@@ -174,6 +190,9 @@ export function ColumnFilterPopover({
                   <input
                     type="checkbox"
                     checked={all}
+                    ref={(el) => {
+                      if (el) el.indeterminate = !all && picked.size > 0;
+                    }}
                     onChange={(e) => setPicked(new Set(e.target.checked ? counts.map((c) => c.value) : []))}
                   />
                   {t("list.selectAll")}
@@ -191,10 +210,13 @@ export function ColumnFilterPopover({
                           setPicked(n);
                         }}
                       />
-                      <span>{c.label}</span>
+                      <span className="th-v">
+                        <FilterValue col={col.id} value={c.value} label={c.label} />
+                      </span>
                       <span className="th-n">({c.count})</span>
                     </label>
                   ))}
+                  {!visible.length && <p className="th-none">{t("list.filterNoMatch")}</p>}
                 </div>
               </>
             )}
@@ -208,7 +230,7 @@ export function ColumnFilterPopover({
               >
                 {t("list.clear")}
               </Button>
-              <Button size="sm" variant="pri" onClick={apply}>
+              <Button size="sm" variant="pri" onClick={apply} disabled={nothing}>
                 {t("list.apply")}
               </Button>
             </div>

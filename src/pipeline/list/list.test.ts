@@ -134,6 +134,26 @@ describe("listFilter", () => {
     expect(applyFilters(ROWS, filters, ctx, "mail").map((l) => l.id)).toEqual(["l1", "l2", "l3"]);
   });
 
+  it("süzgeç menüsünün etiketleri düz yazıdır; ✔/✘ yalnız dışa aktarmada kalır", () => {
+    const mail = columnById.get("mail")!;
+    expect(
+      valueCounts(ROWS, mail, ctx)
+        .map((c) => c.label)
+        .join(""),
+    ).not.toMatch(/[✔✘]/);
+    expect(ROWS.map((l) => mail.csv(l, ctx)[0])).toContain("✔");
+  });
+
+  it("müşteri durumu menüdeki sırayla dizilir, durumu girilmemiş lead sona kalır", () => {
+    const rows = [
+      lead(1),
+      lead(2, { customerStatus: "buyer_ready" }),
+      lead(3, { customerStatus: "interested" }),
+      lead(4, { customerStatus: "collecting_prices" }),
+    ];
+    expect(sortRows(rows, "status", ctx).map((l) => l.id)).toEqual(["l3", "l4", "l2", "l1"]);
+  });
+
   it("eski form düğmeleri sunucuda süzer (2.000 sınırı kesmesin) ve yüklenen kümeyle aynı sonucu verir", () => {
     const rows = [lead(1, { source: "campaign_sheet" }), lead(2), lead(3, { source: "meta_form" })];
     const open = (source: string) => {

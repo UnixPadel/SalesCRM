@@ -98,7 +98,7 @@ export interface ValueCount {
   count: number;
 }
 
-/** Başlık menüsünün sayılı değer listesi ("✔ Evet (91)"). */
+/** Başlık menüsünün sayılı değer listesi ("Evet (91)"). */
 export function valueCounts(rows: readonly LeadListDto[], col: ColumnDef, c: Ctx): ValueCount[] {
   const by = new Map<string, number>();
   for (const l of rows) for (const v of col.values?.(l, c) ?? []) by.set(v, (by.get(v) ?? 0) + 1);

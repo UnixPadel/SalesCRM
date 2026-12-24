@@ -33,6 +33,68 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-24",
+    date: "2026-12-24",
+    items: {
+      tr: [
+        {
+          title: "Süzgeç menüsünde renkli simgeler",
+          text: "Lead Listesi'nin sütun menülerinde müşteri durumu, pano ve temizlik grubu artık tablodaki renk ve simgesiyle görünür.",
+        },
+        {
+          title: "Sıralama seçenekleri anlaşılır oldu",
+          text: "Sütun menüsünde tarihler «Önce en yeni», sayılar «Azdan çoğa» diye sıralanır; seçili sıralamanın yanında işaret durur.",
+        },
+        {
+          title: "Süzgeç menüsü kolay kapanır",
+          text: "Açık sütun menüsünün okuna yeniden basınca menü kapanır; hiçbir değer seçili değilse «Uygula» basılamaz.",
+        },
+      ],
+      en: [
+        {
+          title: "Coloured icons in filter menus",
+          text: "In the Lead List column menus, customer status, board and cleanup group now show the table's colours and icons.",
+        },
+        {
+          title: "Clearer sorting choices",
+          text: "Column menus now sort dates by “Newest first” and numbers by “Low to high”; a tick marks the current choice.",
+        },
+        {
+          title: "Filter menus close easily",
+          text: "Press the arrow of an open column menu again to close it; “Apply” stays off while no value is selected.",
+        },
+      ],
+      ar: [
+        {
+          title: "أيقونات ملوّنة في قوائم التصفية",
+          text: "في قوائم أعمدة «قائمة العملاء» تظهر حالة العميل واللوحة ومجموعة التنظيف بألوان الجدول وأيقوناته.",
+        },
+        {
+          title: "خيارات ترتيب أوضح",
+          text: "تُرتَّب التواريخ في قائمة العمود بخيار «الأحدث أولًا» والأرقام بخيار «من الأقل إلى الأكثر»؛ وتظهر علامة بجانب الترتيب الحالي.",
+        },
+        {
+          title: "إغلاق قائمة التصفية أسهل",
+          text: "اضغط سهم قائمة العمود المفتوحة مرة أخرى لإغلاقها؛ ولا يعمل زر «تطبيق» ما لم تُحدَّد أي قيمة.",
+        },
+      ],
+      ru: [
+        {
+          title: "Цветные значки в меню фильтра",
+          text: "В меню столбцов раздела «Список лидов» статус клиента, доска и группа чистки показаны цветами и значками таблицы.",
+        },
+        {
+          title: "Понятные варианты сортировки",
+          text: "В меню столбца даты сортируются кнопкой «Сначала новые», числа кнопкой «По возрастанию»; текущий выбор отмечен галочкой.",
+        },
+        {
+          title: "Меню фильтра легко закрыть",
+          text: "Нажмите стрелку открытого меню столбца ещё раз, чтобы закрыть его; без выбранных значений кнопка «Применить» недоступна.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-23-8",
     date: "2026-12-23",
     items: {

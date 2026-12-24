@@ -49,13 +49,15 @@ export interface ColumnDef {
   hidden?: boolean;
   /** Satırın değer anahtarları (değer listesi süzgeci). */
   values?: (l: LeadListDto, c: Ctx) => string[];
-  /** Değer anahtarının etiketi. */
+  /** Değer anahtarının etiketi; simgesi ve rengi `FilterValue`dadır. */
   valueLabel?: (v: string, c: Ctx) => string;
   /** Değer listesinin sabit sırası (yoksa etikete göre). */
   order?: string[];
   /** Metin süzgeci için aranacak metin. */
   text?: (l: LeadListDto, c: Ctx) => string;
   sort: (l: LeadListDto, c: Ctx) => string | number;
+  /** Sıralama düğmelerinin yazısı: tarih "önce en eski", sayı "azdan çoğa", `order` sırası "aşağıdaki sırayla"; yoksa "A→Z". */
+  sortAs?: "date" | "number" | "order";
   /** Dışa aktarım hücresi (Excel'in sembolleriyle); içe aktarım değişikliği bu metne göre arar. */
   csv: (l: LeadListDto, c: Ctx) => string;
   /** Dışa aktarımda yer almaz (aynı bilgi başka sütunda zaten var). */
@@ -69,17 +71,12 @@ const OVERDUE = "overdue";
 const CHAIN = "chain";
 const LEGACY = "legacy";
 const NONE = "none";
+const STATUS_ORDER = ["interested", "not_interested", "project_phase", "collecting_prices", "buyer_ready", NONE];
 const yn = (b: boolean) => (b ? YES : NO);
 const tick = (b: boolean) => (b ? "✔" : "✘");
 const evet = (b: boolean, c: Ctx) => (b ? c.t("common.yes") : c.t("common.no"));
 const ynLabel = (v: string, c: Ctx) =>
-  v === YES
-    ? `✔ ${c.t("common.yes")}`
-    : v === NO
-      ? `✘ ${c.t("common.no")}`
-      : v === LEGACY
-        ? c.t("summary.legacyShort")
-        : v;
+  v === YES ? c.t("common.yes") : v === NO ? c.t("common.no") : v === LEGACY ? c.t("summary.legacyShort") : v;
 const month = (iso: string, c: Ctx) => c.day(iso).slice(0, 7);
 const monthLabel = (v: string, c: Ctx) =>
   v === "never"
@@ -107,7 +104,7 @@ const reachValues = (sent: boolean, replied: boolean, l: LeadListDto): string[] 
   l.contact.state === "legacy" && !sent ? LEGACY : yn(sent),
   ...(replied ? [REPLIED] : []),
 ];
-const reachLabel = (v: string, c: Ctx) => (v === REPLIED ? `✔ ${c.t("list.replyReceived")}` : ynLabel(v, c));
+const reachLabel = (v: string, c: Ctx) => (v === REPLIED ? c.t("list.replyReceived") : ynLabel(v, c));
 /** Excel hücresi: ✔/✘, dönüş varsa tarihiyle ("✔ · dönüş 12.03.2026"). */
 const reachCsv = (sent: boolean, replyAt: string | null, c: Ctx) =>
   tick(sent) + (replyAt ? ` · ${c.t("list.reply")} ${ddmm(replyAt, c)}` : "");
@@ -124,6 +121,7 @@ export const COLUMNS: ColumnDef[] = [
     kind: "values",
     values: (l, c) => [month(l.createdAt, c)],
     valueLabel: monthLabel,
+    sortAs: "date",
     sort: (l) => l.createdAt,
     csv: (l, c) => ddmm(l.createdAt, c),
   },
@@ -159,6 +157,7 @@ export const COLUMNS: ColumnDef[] = [
     kind: "text",
     hidden: true,
     text: (l) => excelNo(l),
+    sortAs: "number",
     sort: (l) => Number(excelNo(l)) || 0,
     csv: (l) => excelNo(l),
   },
@@ -229,6 +228,7 @@ export const COLUMNS: ColumnDef[] = [
     values: (l) => reachValues(channelSent(l, "email"), !!l.contact.channels.email?.firstReplyAt, l),
     valueLabel: reachLabel,
     order: [YES, REPLIED, NO, LEGACY],
+    sortAs: "number",
     sort: (l) => (l.contact.channels.email?.count ?? 0) + (l.contact.channels.email?.firstReplyAt ? 0.5 : 0),
     csv: (l, c) => reachCsv(channelSent(l, "email"), l.contact.channels.email?.firstReplyAt ?? null, c),
   },
@@ -241,6 +241,7 @@ export const COLUMNS: ColumnDef[] = [
     values: (l) => reachValues(channelSent(l, "whatsapp"), !!l.contact.channels.whatsapp?.firstReplyAt, l),
     valueLabel: reachLabel,
     order: [YES, REPLIED, NO, LEGACY],
+    sortAs: "number",
     sort: (l) => (l.contact.channels.whatsapp?.count ?? 0) + (l.contact.channels.whatsapp?.firstReplyAt ? 0.5 : 0),
     csv: (l, c) => reachCsv(channelSent(l, "whatsapp"), l.contact.channels.whatsapp?.firstReplyAt ?? null, c),
   },
@@ -253,6 +254,7 @@ export const COLUMNS: ColumnDef[] = [
     values: (l) => reachValues(otherCount(l) > 0, !!otherReply(l), l),
     valueLabel: reachLabel,
     order: [YES, REPLIED, NO, LEGACY],
+    sortAs: "number",
     sort: (l) => otherCount(l) + (otherReply(l) ? 0.5 : 0),
     csv: (l, c) => reachCsv(otherCount(l) > 0, otherReply(l), c),
   },
@@ -264,8 +266,9 @@ export const COLUMNS: ColumnDef[] = [
     kind: "values",
     values: (l) => [l.customerStatus ?? NONE],
     valueLabel: (v, c) => c.t(`customerStatus.${v}`),
-    order: ["interested", "not_interested", "project_phase", "collecting_prices", "buyer_ready", NONE],
-    sort: (l) => l.customerStatus ?? "~",
+    order: STATUS_ORDER,
+    sortAs: "order",
+    sort: (l) => STATUS_ORDER.indexOf(l.customerStatus ?? NONE),
     csv: (l, c) => (l.customerStatus ? c.t(`customerStatus.${l.customerStatus}`) : ""),
   },
   {
@@ -277,6 +280,7 @@ export const COLUMNS: ColumnDef[] = [
     values: (l) => [l.currentStage],
     valueLabel: (v, c) => c.stageName(v),
     order: ["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "WON", "LOST"],
+    sortAs: "order",
     sort: (l) => ["NEW", "CONTACTED", "QUALIFIED", "PROPOSAL", "WON", "LOST"].indexOf(l.currentStage),
     csv: (l, c) => c.stageName(l.currentStage),
   },
@@ -289,6 +293,7 @@ export const COLUMNS: ColumnDef[] = [
     values: (l) => [yn(l.proposal.given)],
     valueLabel: ynLabel,
     order: [YES, NO],
+    sortAs: "date",
     sort: (l) => l.proposal.at ?? (l.proposal.given ? "0" : ""),
     csv: (l, c) => evet(l.proposal.given, c),
   },
@@ -301,6 +306,7 @@ export const COLUMNS: ColumnDef[] = [
     kind: "values",
     values: (l) => (l.products.length ? l.products.map((p) => String(p.productId)) : [NONE]),
     valueLabel: (v, c) => (v === NONE ? c.t("product.none") : c.productName(Number(v))),
+    sortAs: "number",
     sort: (l) => l.products.reduce((n, p) => n + p.qty, 0),
     csv: (l, c) => l.products.map((p) => `${p.qty} ${c.productName(p.productId)}`).join("; "),
   },
@@ -312,6 +318,7 @@ export const COLUMNS: ColumnDef[] = [
     kind: "values",
     values: (l, c) => [l.contact.lastAt ? month(l.contact.lastAt, c) : l.contact.state === "legacy" ? LEGACY : "never"],
     valueLabel: monthLabel,
+    sortAs: "date",
     sort: (l) => l.contact.lastAt ?? "",
     csv: (l, c) => (l.contact.lastAt ? ddmm(l.contact.lastAt, c) : ""),
   },
@@ -323,6 +330,7 @@ export const COLUMNS: ColumnDef[] = [
     kind: "values",
     values: (l, c) => [l.contact.firstAt ? month(l.contact.firstAt, c) : "never"],
     valueLabel: monthLabel,
+    sortAs: "date",
     sort: (l) => l.contact.firstAt ?? "",
     csv: (l, c) => (l.contact.firstAt ? ddmm(l.contact.firstAt, c) : ""),
   },
@@ -335,6 +343,7 @@ export const COLUMNS: ColumnDef[] = [
     values: (l) => [l.contact.count === 0 ? "0" : l.contact.count >= 3 ? "3+" : "1+"],
     valueLabel: (v) => v,
     order: ["0", "1+", "3+"],
+    sortAs: "number",
     sort: (l) => l.contact.count,
     csv: (l) => String(l.contact.count),
   },
@@ -361,6 +370,7 @@ export const COLUMNS: ColumnDef[] = [
             ? c.t("list.chain")
             : c.t("activity.rotting"),
     order: [YES, OVERDUE, CHAIN, NO],
+    sortAs: "date",
     sort: (l) => l.nextActivity?.dueAt ?? l.followUp?.at ?? "~",
     csv: (l, c) =>
       l.nextActivity
@@ -378,6 +388,7 @@ export const COLUMNS: ColumnDef[] = [
     values: (l) => [l.cleanup?.segment ?? NONE],
     valueLabel: (v, c) => (v === NONE ? c.t("cleanup.closed") : c.t(`cleanup.seg.${v}`)),
     order: [...SEGMENT_ORDER, NONE],
+    sortAs: "order",
     sort: (l) => (l.cleanup ? SEGMENT_ORDER.indexOf(l.cleanup.segment) : SEGMENT_ORDER.length),
     csv: (l, c) => (l.cleanup ? c.t(`cleanup.seg.${l.cleanup.segment}`) : ""),
     // Hesaplanan grup; Excel satış takip dosyasının sütunu değil (dışa/içe aktarım değişmez).
@@ -413,6 +424,7 @@ export const COLUMNS: ColumnDef[] = [
     values: (l) => [l.installTimeline ?? NONE],
     valueLabel: (v, c) => c.t(`answer.timeline.${v}`),
     order: ["m0_3", "m3_6", "m6_12", "researching", NONE],
+    sortAs: "order",
     sort: (l) => ["m0_3", "m3_6", "m6_12", "researching"].indexOf(l.installTimeline ?? "") + 1 || 9,
     csv: (l, c) => (l.installTimeline ? c.t(`answer.timeline.${l.installTimeline}`) : ""),
   },
@@ -436,6 +448,7 @@ export const COLUMNS: ColumnDef[] = [
     values: (l) => [l.courtCountBand ?? NONE],
     valueLabel: (v, c) => (v === NONE ? "—" : c.t(`answer.band.${v}`)),
     order: ["1", "2_3", "4_6", "7_plus", NONE],
+    sortAs: "order",
     sort: (l) => ["1", "2_3", "4_6", "7_plus"].indexOf(l.courtCountBand ?? "") + 1 || 9,
     csv: (l, c) => (l.courtCountBand ? c.t(`answer.band.${l.courtCountBand}`) : ""),
   },
@@ -474,6 +487,7 @@ export const COLUMNS: ColumnDef[] = [
     values: (l) => [yn(l.warnings.some((w) => w.severity === "warn" && !w.checked))],
     valueLabel: ynLabel,
     order: [YES, NO],
+    sortAs: "number",
     sort: (l) => l.warnings.filter((w) => w.severity === "warn" && !w.checked).length,
     csv: (l) => String(l.warnings.filter((w) => w.severity === "warn" && !w.checked).length || ""),
   },

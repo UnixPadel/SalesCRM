@@ -1250,7 +1250,7 @@
   margin: 0;
   inline-size: 280px;
   /* Ekrana sığmayan yeri `ColumnFilterPopover` ölçer: menü içeri kayar ve kısalır. */
-  max-block-size: min(420px, var(--pop-room, 420px));
+  max-block-size: min(512px, var(--pop-room, 512px));
   overflow: auto;
   display: flex;
   flex-direction: column;
@@ -1277,12 +1277,17 @@
 .th-sort .menu-item.on {
   font-weight: 700;
 }
+.th-sort .menu-item > .ic {
+  margin-inline-start: auto;
+}
 .th-search {
   min-block-size: var(--hit-md);
 }
 .th-list {
   overflow: auto;
-  max-block-size: 220px;
+  min-block-size: 100px;
+  max-block-size: 290px; /* yedi buçuk satır: devamı olduğu görünür */
+  padding-inline-end: var(--s-1);
   display: flex;
   flex-direction: column;
 }
@@ -1291,6 +1296,26 @@
   align-items: center;
   gap: var(--s-2);
   min-block-size: var(--hit-md);
+}
+.th-opt input {
+  flex: none;
+}
+.th-v {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.th-val {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.th-val > span {
+  display: inline-flex;
+}
+.th-none {
+  margin: 0;
+  padding-block: var(--s-3);
+  color: var(--text-2);
 }
 .th-opt .th-n {
   margin-inline-start: auto;
@@ -1694,6 +1719,10 @@
 /* Sekme değişince kaydırma çubuğu yüzünden sayfa yana oynamasın. */
 .page:has(> .reports-page) {
   scrollbar-gutter: stable;
+}
+/* Boş sonuç kutusu, yerine geçtiği tabloyla aynı kenarda durur. */
+.ll-page > .empty {
+  margin-inline: 0;
 }
 /* Lead listesi içerik kadar uzar; kaydırmayı ana alan yapar (.ll-wrap'in notu). */
 .ll-page {
