@@ -33,6 +33,36 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-28-2",
+    date: "2026-12-28",
+    items: {
+      tr: [
+        {
+          title: "İngilizce ekranda harf düzeltmesi",
+          text: "Program İngilizceyken başlık ve düğmelerde «Sign İn» gibi noktalı İ artık çıkmaz, «Sign In» yazar.",
+        },
+      ],
+      en: [
+        {
+          title: "Letter fix in English",
+          text: "Headings and buttons in English no longer show a Turkish dotted İ, so “Sign İn” now reads “Sign In”.",
+        },
+      ],
+      ar: [
+        {
+          title: "تصحيح حرف في الواجهة الإنجليزية",
+          text: "لم تعد العناوين والأزرار في الواجهة الإنجليزية تعرض الحرف التركي İ؛ فتظهر «Sign In» بدل «Sign İn».",
+        },
+      ],
+      ru: [
+        {
+          title: "Исправлена буква в английском интерфейсе",
+          text: "В заголовках и кнопках на английском больше нет турецкой İ: вместо «Sign İn» теперь «Sign In».",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-28",
     date: "2026-12-28",
     items: {

@@ -2,7 +2,7 @@ import { setCountryLang } from "../domain/constants";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { langReady, loadLang, translate, type TKey } from "./dict";
 import { dirOf, isLang, setActiveLang, type Lang } from "./lang";
-import { watchTurkishTitleCase } from "./turkishTitleCase";
+import { watchTitleCase } from "./titleCase";
 
 /** Arayüz dili: sağlayıcı ve `useLang`. Sözlük ve çeviri `./dict` içinde (React'siz; testler oradan okur). */
 export { DICT, refName, translate, type TKey } from "./dict";
@@ -57,8 +57,8 @@ export function LangProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang;
     document.documentElement.dir = dirOf(lang);
   }, [lang]);
-  // Başlık büyütmesi Türkçede "i"yi "I" yapmasın (bkz. turkishTitleCase.ts).
-  useEffect(() => (lang === "tr" ? watchTurkishTitleCase() : undefined), [lang]);
+  // Başlık büyütmesinde kelime başı "i" arayüz dilini izlesin: Türkçede "İ", İngilizcede "I" (bkz. titleCase.ts).
+  useEffect(() => watchTitleCase(lang), [lang]);
   const t = useCallback<LangCtx["t"]>((key, vars) => translate(lang, key, vars), [lang]);
   const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
