@@ -111,12 +111,17 @@ export const CONTACT_DICT = {
   ],
   "contact.help.reply_received": [
     "Müşteri cevap verdi ve ilgileniyor; lead Üzerinde çalışılıyor'a geçer.",
-    "The customer replied and is interested; the lead moves to Working on it.",
+    "The customer replied and is interested; the lead moves to Working on It.",
   ],
   "contact.help.reply_not_interested": [
     "Müşteri cevap verdi ama ilgilenmiyor; lead Kaybedildi olur, neden ve kısa not yazın.",
     "The customer replied but is not interested; the lead becomes Lost, so give a reason and a short note.",
   ],
+  "contact.help.reply_waiting_proposal": [
+    "Müşteri teklif istedi, teklif henüz gitmedi; lead Üzerinde çalışılıyor'da kalır ve listede hatırlatılır.",
+    "The customer asked for a proposal you have not sent yet; the lead stays in Working on It with a reminder in the list.",
+  ],
+  "contact.reply.waitingProposal": ["Teklif bekliyor", "Waiting for proposal"],
   "contact.reply.interested": ["Dönüş alındı · İlgili", "Reply received · Interested"],
   "contact.reply.notInterested": ["Dönüş alındı · İlgisiz", "Reply received · Not interested"],
   "contact.help.follow_up": [
@@ -141,11 +146,12 @@ export const CONTACT_DICT = {
   "customerStatus.project_phase": ["Proje aşamasında", "In project phase"],
   "customerStatus.collecting_prices": ["Fiyat toplama aşaması", "Collecting prices"],
   "customerStatus.buyer_ready": ["Alıcı – proje hazır", "Buyer – project ready"],
+  "customerStatus.waiting_proposal": ["Teklif bekliyor", "Waiting for proposal"],
   "customerStatus.none": ["Durum girilmedi", "No status"],
   "customerStatus.label": ["Müşteri durumu", "Customer status"],
   "customerStatus.help": [
-    "İlgili, Proje aşamasında, Fiyat toplama ve Alıcı hazır, lead'i Üzerinde çalışılıyor panosuna taşır. İlgisiz, not yazılınca Kaybedildi yapar. Lead panoda geri gitmez.",
-    "Interested, In project phase, Collecting prices and Buyer ready move the lead to Working on it. Not interested, with a note, makes it Lost. The lead never moves back on the board.",
+    "İlgili, Proje aşamasında, Fiyat toplama, Alıcı hazır ve Teklif bekliyor, lead'i Üzerinde çalışılıyor panosuna taşır. İlgisiz, not yazılınca Kaybedildi yapar. Lead panoda geri gitmez.",
+    "Interested, In project phase, Collecting prices, Buyer ready and Waiting for proposal move the lead to Working on It. Not interested, with a note, makes it Lost. The lead never moves back on the board.",
   ],
   "customerStatus.saveMove": ["Durumu kaydet ve taşı", "Save status and move"],
   "customerStatus.stageMoved": ["Müşteri durumu kaydedildi · pano: {stage}", "Customer status saved · board: {stage}"],
@@ -247,13 +253,6 @@ export const CONTACT_DICT = {
     "Ör. Fiyat listesi istedi; ölçüleri hafta içinde gönderecek.",
     "E.g. Asked for the price list; will send measurements this week.",
   ],
-  "contact.nextSummary": ["Sonraki takip: {what}", "Next follow-up: {what}"],
-  "contact.planNext": ["Sonraki takip planla", "Schedule a follow-up"],
-  "contact.noNext": [
-    "Sonraki adım yok — lead 'Takipsiz' görünecek.",
-    "No next step — the lead will show as 'No next step'.",
-  ],
-  "contact.noNextRequired": ["Sonraki adım yok; açık lead için gerekli.", "No next step; an open lead needs one."],
   "contact.closedNoNext": ["Kapanan lead'de takip planlanmaz.", "No follow-up for a closed lead."],
   "contact.stageFixed": ["Kaydedince pano '{stage}' olur.", "Saving moves the lead to '{stage}'."],
   "contact.replyAsk": ["Dönüş alındı mı?", "Did the customer reply?"],

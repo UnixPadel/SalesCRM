@@ -21,6 +21,7 @@ const RULES: ContactRules = {
     project_phase: "QUALIFIED",
     collecting_prices: "QUALIFIED",
     buyer_ready: "QUALIFIED",
+    waiting_proposal: "QUALIFIED",
     not_interested: "LOST",
   },
   statusLostReasons: { not_interested: "not_interested" },
@@ -81,6 +82,23 @@ describe("Dönüş alındı · İlgili / İlgisiz", () => {
     expect(replyChoice(s, f)).toBe("interested");
     expect(effectiveTarget(s, f, RULES)).toBe("QUALIFIED");
     expect(buildBody(s, f, RULES)).toMatchObject({ outcome: "reply_received", customerStatus: "interested" });
+  });
+
+  it("Teklif bekliyor: durum yazılır, lead Üzerinde çalışılıyor'a geçer, orada olan yerinde kalır", () => {
+    const f = form("buyer_ready");
+    const s = pickReply(initialState(f, RULES, { type: "call" }), "waiting_proposal", f, RULES);
+    expect(replyChoice(s, f)).toBe("waiting_proposal");
+    expect(effectiveTarget(s, f, RULES)).toBe("QUALIFIED");
+    expect(buildBody(s, f, RULES)).toMatchObject({ outcome: "reply_received", customerStatus: "waiting_proposal" });
+    // İlgili'ye dönünce "Teklif bekliyor" kalmaz, lead'in kendi olumlu durumu gelir.
+    expect(pickReply(s, "interested", f, RULES).status).toBe("buyer_ready");
+    const working = form("waiting_proposal");
+    working.lead.currentStage = "QUALIFIED";
+    working.stageOptions = ["PROPOSAL", "WON", "LOST"];
+    working.defaults = { call: { ...outcomes, reply_received: row(null) } };
+    const again = pickReply(initialState(working, RULES, { type: "call" }), "waiting_proposal", working, RULES);
+    expect(effectiveTarget(again, working, RULES)).toBeNull();
+    expect(pickReply(again, "interested", working, RULES).status).toBe("interested");
   });
 
   it("İlgisiz: durum İlgisiz olur, lead Kaybedildi olur; neden önseçili, not zorunlu", () => {

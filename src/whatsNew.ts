@@ -33,6 +33,68 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-28",
+    date: "2026-12-28",
+    items: {
+      tr: [
+        {
+          title: "Yeni seçenek: Teklif bekliyor",
+          text: "Müşteri teklif istediyse İletişim kaydet'te «Teklif bekliyor» seçin; lead Üzerinde çalışılıyor'da kalır.",
+        },
+        {
+          title: "Lead Listesi'nde teklif hatırlatıcısı",
+          text: "Teklif bekleyen müşterinin adının altında «Teklif bekliyor» yazar; teklif gönderilince kaybolur.",
+        },
+        {
+          title: "Sonraki takip artık zorunlu",
+          text: "Açık lead için iletişim kaydederken sonraki takibin türünü ve tarihini girmeden kaydedilmez.",
+        },
+      ],
+      en: [
+        {
+          title: "New option: Waiting for proposal",
+          text: "If the customer asked for a proposal, choose “Waiting for proposal” in Log contact; the lead stays in Working on It.",
+        },
+        {
+          title: "Proposal reminder in Lead List",
+          text: "“Waiting for proposal” shows under the customer's name until the proposal is sent.",
+        },
+        {
+          title: "Follow-up is now required",
+          text: "When logging contact on an open lead, pick the next follow-up type and date before saving.",
+        },
+      ],
+      ar: [
+        {
+          title: "خيار جديد: بانتظار عرض السعر",
+          text: "إذا طلب العميل عرض سعر فاختر «بانتظار عرض السعر» في «تسجيل تواصل»؛ ويبقى العميل المحتمل في «قيد العمل».",
+        },
+        {
+          title: "تذكير بعرض السعر في القائمة",
+          text: "تظهر عبارة «بانتظار عرض السعر» تحت اسم العميل في «قائمة العملاء» إلى أن يُرسَل العرض.",
+        },
+        {
+          title: "المتابعة التالية أصبحت إلزامية",
+          text: "عند تسجيل تواصل لعميل محتمل مفتوح اختر نوع المتابعة التالية و«التاريخ والوقت» قبل الحفظ.",
+        },
+      ],
+      ru: [
+        {
+          title: "Новый вариант: «Ждёт предложения»",
+          text: "Если клиент попросил предложение, выберите «Ждёт предложения» в окне «Записать контакт»; лид остаётся в «В работе».",
+        },
+        {
+          title: "Напоминание в списке лидов",
+          text: "Под именем клиента в разделе «Список лидов» видно «Ждёт предложения», пока предложение не отправлено.",
+        },
+        {
+          title: "Повторный контакт теперь обязателен",
+          text: "При записи контакта по открытому лиду выберите тип повторного контакта и «Дата и время» до сохранения.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-24",
     date: "2026-12-24",
     items: {
@@ -779,7 +841,7 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
       en: [
         {
           title: "Reply received: Interested or not",
-          text: "When logging contact, Reply received · Interested moves the lead to Working on it and Reply received · Not interested to Lost.",
+          text: "When logging contact, Reply received · Interested moves the lead to Working on It and Reply received · Not interested to Lost.",
         },
         {
           title: "Last contact tag on cards",
@@ -1910,19 +1972,19 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
       en: [
         {
           title: "New stage names on the board",
-          text: "The columns are now New lead, Contacted, Working on it, Hot lead, Won and Lost.",
+          text: "The columns are now New lead, Contacted, Working on It, Hot lead, Won and Lost.",
         },
         {
           title: "First contact moves to Contacted",
           text: "Any contact you log on a New lead moves it to Contacted, even if the customer has not replied.",
         },
         {
-          title: "Interested means Working on it",
-          text: "Setting the customer status to Interested, In project phase, Collecting prices or Buyer ready moves the lead to Working on it.",
+          title: "Interested means Working on It",
+          text: "Setting the customer status to Interested, In project phase, Collecting prices or Buyer ready moves the lead to Working on It.",
         },
         {
           title: "Hot lead means proposal sent",
-          text: "A lead moves to Hot lead when a proposal is sent; Buyer ready leads stay on top of Working on it.",
+          text: "A lead moves to Hot lead when a proposal is sent; Buyer ready leads stay on top of Working on It.",
         },
         {
           title: "Older leads fold away",
@@ -1934,7 +1996,7 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         },
         {
           title: "Optional fields are marked",
-          text: "In the Working on it window and the file box, fields you can skip are marked Not required.",
+          text: "In the Working on It window and the file box, fields you can skip are marked Not required.",
         },
       ],
       ar: [

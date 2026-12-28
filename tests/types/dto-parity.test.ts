@@ -118,6 +118,7 @@ describe("DTO ↔ domain eşliği", () => {
         project_phase: true,
         collecting_prices: true,
         buyer_ready: true,
+        waiting_proposal: true,
       }),
     ).toEqual([...CUSTOMER_STATUSES].sort());
     expect(

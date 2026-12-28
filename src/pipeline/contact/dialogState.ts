@@ -21,7 +21,6 @@ export interface DialogState {
   note: string;
   /** null = şimdi. Değer `datetime-local` biçimi (yerel). */
   occurredAt: string | null;
-  planNext: boolean;
   nextType: ActivityTypeDto;
   /** ISO; boş = sunucu varsayılanı. */
   nextDueAt: string;
@@ -102,7 +101,6 @@ export function initialState(
       replied: false,
       note: "",
       occurredAt: null,
-      planNext: true,
       nextType: type,
       nextDueAt: "",
       status: undefined,
@@ -128,7 +126,6 @@ export function retarget(s: DialogState, form: ContactFormDto, rules: ContactRul
   return {
     ...s,
     replied,
-    planNext: d.next !== null,
     nextType: d.next?.type ?? s.type,
     nextDueAt: d.next?.dueAt ?? "",
   };
@@ -250,16 +247,11 @@ export function nextBlocked(s: DialogState, form: ContactFormDto, rules: Contact
 }
 
 /**
- * Sonraki adım kuralı (lead temizliği, 2026-12-15): sunucu açtıysa (`requireNextStep`), lead açık kalıyor ve bu
- * kayıttan sonra başka açık iş kalmıyorsa sonraki takip planlanmalı. Teklif ve kapanış hedeflerinde (`nextBlocked`)
- * aranmaz. Müşteri henüz dönüş vermediyse sonraki adımı dönüş zinciri hatırlatır (`form.lead.replyChain`), iş
- * istenmez; bu kayıt dönüş sayılıyorsa zincir durur ve iş istenir. Yönetici (`admin`) muaftır (2026-12-11 kuralı).
+ * Sonraki takip zorunludur (2026-12-16): lead açık kalıyorsa tür ve tarih girilmeden kaydedilmez; "Sonraki takip planla"
+ * seçeneği yoktur. Teklif ve kapanış hedeflerinde (`nextBlocked`) takip sorulmaz. Yönetici de muaf değildir.
  */
-export function needsNext(s: DialogState, form: ContactFormDto, rules: ContactRules, admin = false): boolean {
-  if (admin || !rules.requireNextStep || s.planNext || nextBlocked(s, form, rules) !== null) return false;
-  const repliesNow = (showsReplied(s.outcome, rules) && s.replied) || rules.replyOutcomes.includes(s.outcome);
-  if (form.lead.replyChain && !repliesNow) return false;
-  return form.openActivities.every((a) => a.id === s.activityId);
+export function needsNext(s: DialogState, form: ContactFormDto, rules: ContactRules): boolean {
+  return nextBlocked(s, form, rules) === null && !s.nextDueAt;
 }
 
 /** "Sonraya bırak" kısayolu: bugünden `days` gün sonra, yerel saat 10:00 (ISO). */
@@ -331,7 +323,7 @@ export function saveBlockers(
   if (target === "PROPOSAL" && s.amount.trim() && !amountOk(s.amount)) out.push("contact.badAmount");
   if (target === "LOST" && !s.lostReason) out.push("contact.needReason");
   if (!admin && target === "LOST" && !s.lostNote.trim()) out.push("contact.needLostNote");
-  if (needsNext(s, form, rules, admin)) out.push("contact.needNext");
+  if (needsNext(s, form, rules)) out.push("contact.needNext");
   if (s.occurredAt && new Date(s.occurredAt).getTime() > nowMs + rules.futureToleranceMinutes * 60_000) {
     out.push("contact.futureTime");
   }
@@ -348,8 +340,7 @@ export function buildBody(s: DialogState, form: ContactFormDto, rules: ContactRu
     outcome: s.outcome,
     customerReplied: showsReplied(s.outcome, rules) && s.replied,
     note: s.note.trim(),
-    next:
-      !blocked && s.planNext && s.nextDueAt ? { type: s.nextType, dueAt: new Date(s.nextDueAt).toISOString() } : null,
+    next: !blocked && s.nextDueAt ? { type: s.nextType, dueAt: new Date(s.nextDueAt).toISOString() } : null,
   };
   if (s.occurredAt) body.occurredAt = new Date(s.occurredAt).toISOString();
   if (s.status !== undefined && showsStatus(form, s, rules)) body.customerStatus = s.status;

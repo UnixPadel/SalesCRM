@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button, Icon, Modal, Skeleton, fmtDate } from "../../components/ui";
-import { localeOf, useLang } from "../../i18n";
+import { useLang } from "../../i18n";
 import type { ActivityOutcomeDto, ActivityTypeDto } from "../../modules/sales-pipeline/api/dto";
 import type { ContactFormDto, LogContactResultDto } from "../../modules/sales-pipeline/api/dto.contact";
 import { useCrm } from "../../state/CrmContext";
@@ -29,7 +29,17 @@ import {
 } from "./dialogState";
 import { pickOutcome, pickReply, replyChoice, type ReplyChoice } from "./replyChoice";
 
-const REPLY_CHOICES: readonly ReplyChoice[] = ["interested", "not_interested"];
+const REPLY_CHOICES: readonly ReplyChoice[] = ["interested", "waiting_proposal", "not_interested"];
+const REPLY_LABEL: Record<ReplyChoice, string> = {
+  interested: "contact.reply.interested",
+  waiting_proposal: "contact.reply.waitingProposal",
+  not_interested: "contact.reply.notInterested",
+};
+const REPLY_HELP: Record<ReplyChoice, string> = {
+  interested: "contact.help.reply_received",
+  waiting_proposal: "contact.help.reply_waiting_proposal",
+  not_interested: "contact.help.reply_not_interested",
+};
 const HIDDEN_OUTCOMES: readonly ActivityOutcomeDto[] = ["follow_up", "negative"];
 
 export interface LogContactOpen {
@@ -60,7 +70,7 @@ export function LogContactDialog({
   /** `completed`: kayıt planlı bir işi tamamladı ("Tamamla…" ile açıldı ve plan seçili kaldı). */
   onSaved: (r: LogContactResultDto, completed: boolean) => void;
 }) {
-  const { t, lang } = useLang();
+  const { t } = useLang();
   const { toast, isAdmin } = useCrm();
   const { ref, stageName, reasonName } = useReference();
   const errText = useErrorText();
@@ -70,7 +80,6 @@ export function LogContactDialog({
   const [loadError, setLoadError] = useState<unknown>(null);
   const [s, setS] = useState<DialogState | null>(null);
   const [channelOpen, setChannelOpen] = useState(!open.type || !!open.pickChannel);
-  const [moreOpen, setMoreOpen] = useState(false);
   const [workOpen, setWorkOpen] = useState(false);
   // Plan dışarıdan verildiyse ya da elle seçildiyse kanal değişimi onu değiştirmez.
   const [planLocked, setPlanLocked] = useState(open.activityId !== undefined);
@@ -149,17 +158,6 @@ export function LogContactDialog({
     const statusVisible = showsStatus(form, s, rules);
     const reply = replyChoice(s, form);
     const typeLabel = (x: ActivityTypeDto) => t(`activity.type.${x}`);
-    const nextText =
-      blocked === "closed"
-        ? t("contact.closedNoNext")
-        : s.planNext && s.nextDueAt
-          ? t("contact.nextSummary", {
-              what: `${typeLabel(s.nextType)}, ${new Date(s.nextDueAt).toLocaleString(localeOf(lang), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`,
-            })
-          : blockers.includes("contact.needNext")
-            ? t("contact.noNextRequired")
-            : t("contact.noNext");
-
     return (
       <div className="cd" ref={bodyRef}>
         {/* 1. Tamamlanacak iş */}
@@ -248,7 +246,7 @@ export function LogContactDialog({
           <legend className="field-l">{t("contact.outcome")}</legend>
           <div className="seg-row">
             {order.flatMap((o) =>
-              // "Dönüş alındı" iki seçenektir (2026-12-16): İlgili → Üzerinde çalışılıyor, İlgisiz → Kaybedildi.
+              // "Dönüş alındı" üç seçenektir: İlgili ve Teklif bekliyor → Üzerinde çalışılıyor, İlgisiz → Kaybedildi.
               o === "reply_received"
                 ? REPLY_CHOICES.map((c) => (
                     <label key={`${o}-${c}`} className={"seg-chip" + (reply === c ? " on" : "")}>
@@ -259,7 +257,7 @@ export function LogContactDialog({
                         checked={reply === c}
                         onChange={() => setS(pickReply(s, c, form, rules))}
                       />
-                      <span>{t(c === "interested" ? "contact.reply.interested" : "contact.reply.notInterested")}</span>
+                      <span>{t(REPLY_LABEL[c])}</span>
                     </label>
                   ))
                 : [
@@ -277,7 +275,7 @@ export function LogContactDialog({
             )}
           </div>
           <p className="field-h" id={helpId}>
-            {t(reply === "not_interested" ? "contact.help.reply_not_interested" : `contact.help.${s.outcome}`)}
+            {t(reply ? REPLY_HELP[reply] : `contact.help.${s.outcome}`)}
           </p>
           {showsReplied(s.outcome, rules) && (
             <label className="cd-check">
@@ -405,64 +403,45 @@ export function LogContactDialog({
           buttonRef={fileBtn}
         />
 
-        {/* 5. Zaman ve takip özeti */}
-        <div className="cd-line">
-          <Icon name="clock" size={16} />
-          <span>{nextText}</span>
-          {!blocked && (
-            <button type="button" className="link-btn" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
-              {t("contact.change")}
-            </button>
-          )}
-        </div>
-        {/* Görüşme zamanı sorulmaz, kayıt anı yazılır (2026-12-16); burada yalnız sonraki takip planlanır. */}
-        {(moreOpen || blockers.includes("contact.needNext")) && (
+        {/* 5. Sonraki takip: zorunlu, onay kutusu yok (2026-12-16); görüşme zamanı sorulmaz, kayıt anı yazılır. */}
+        {blocked ? (
+          <div className="cd-line">
+            <Icon name="clock" size={16} />
+            <span>{t("contact.closedNoNext")}</span>
+          </div>
+        ) : (
           <div className="cd-more">
-            {!blocked && (
-              <>
-                <label className="cd-check">
-                  <input
-                    type="checkbox"
-                    checked={s.planNext}
-                    aria-invalid={blockers.includes("contact.needNext") || undefined}
-                    onChange={(e) => up({ planNext: e.target.checked })}
-                  />
-                  {t("contact.planNext")}
-                </label>
-                {s.planNext && (
-                  <div className="cd-next">
-                    <label className="field">
-                      <span className="field-l">{t("activity.type")}</span>
-                      <select value={s.nextType} onChange={(e) => up({ nextType: e.target.value as ActivityTypeDto })}>
-                        {ref.contactChannels.map((c) => (
-                          <option key={c} value={c}>
-                            {typeLabel(c)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="field">
-                      <span className="field-l">{t("activity.due")}</span>
-                      <input
-                        type="datetime-local"
-                        value={s.nextDueAt ? toLocalInput(s.nextDueAt) : ""}
-                        onChange={(e) =>
-                          up({ nextDueAt: e.target.value ? new Date(e.target.value).toISOString() : "" })
-                        }
-                      />
-                    </label>
-                    <div className="cd-park" role="group" aria-label={t("contact.park")}>
-                      <span className="field-l">{t("contact.park")}</span>
-                      {[30, 60].map((d) => (
-                        <Button key={d} size="sm" onClick={() => up({ nextDueAt: parkedDue(d) })}>
-                          {t("contact.parkDays", { n: d })}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
+            <div className="cd-next">
+              <label className="field">
+                <span className="field-l">{t("activity.type")}</span>
+                <select value={s.nextType} onChange={(e) => up({ nextType: e.target.value as ActivityTypeDto })}>
+                  {ref.contactChannels.map((c) => (
+                    <option key={c} value={c}>
+                      {typeLabel(c)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={"field" + (blockers.includes("contact.needNext") ? " has-error" : "")}>
+                <span className="field-l">{t("activity.due")} *</span>
+                <input
+                  type="datetime-local"
+                  required
+                  aria-required="true"
+                  aria-invalid={blockers.includes("contact.needNext") || undefined}
+                  value={s.nextDueAt ? toLocalInput(s.nextDueAt) : ""}
+                  onChange={(e) => up({ nextDueAt: e.target.value ? new Date(e.target.value).toISOString() : "" })}
+                />
+              </label>
+              <div className="cd-park" role="group" aria-label={t("contact.park")}>
+                <span className="field-l">{t("contact.park")}</span>
+                {[30, 60].map((d) => (
+                  <Button key={d} size="sm" onClick={() => up({ nextDueAt: parkedDue(d) })}>
+                    {t("contact.parkDays", { n: d })}
+                  </Button>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 

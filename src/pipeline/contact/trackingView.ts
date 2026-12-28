@@ -12,6 +12,10 @@ export type T = (key: string, vars?: Record<string, string | number>) => string;
 /** Ürün listesi: numara → ad. Listede yoksa (silinmiş/bilinmeyen) "#numara". */
 export type ProductNames = (id: number) => string;
 
+/** Müşteri teklif bekliyor ve teklif henüz gitmedi: lead Sıcak lead'e ya da kapanışa geçmemiş. */
+export const isWaitingProposal = (l: Pick<LeadListDto, "customerStatus" | "currentStage">): boolean =>
+  l.customerStatus === "waiting_proposal" && !["PROPOSAL", "WON", "LOST"].includes(l.currentStage);
+
 export const productNamesOf =
   (catalog: readonly { id: number; name: string }[] | undefined): ProductNames =>
   (id) =>

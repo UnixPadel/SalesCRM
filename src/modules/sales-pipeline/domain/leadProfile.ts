@@ -2,8 +2,8 @@ import { isTerminal, stageIndex, type StageCode } from "./stage";
 
 /**
  * Lead profili (Faz 7g, ADR-0014): müşteri durumu (D1) ve formdan gelen cevaplar (D5) kod listeleri.
- * Kodlar sabittir ve DB CHECK'leriyle aynıdır (migration 0012); görünen ad yalnız `src/i18n`'dedir.
- * Sıra Excel LİSTELER sırasıdır (iş emri §3.2).
+ * Kodlar sabittir ve DB CHECK'leriyle aynıdır (migration 0012, 0036); görünen ad yalnız `src/i18n`'dedir.
+ * Sıra Excel LİSTELER sırasıdır (iş emri §3.2); `waiting_proposal` (Teklif bekliyor, 2026-12-28) Excel'de yoktur.
  */
 
 /** Müşteri durumu (Excel N sütunu); aşamadan bağımsızdır. NULL = "Durum girilmedi". */
@@ -13,6 +13,7 @@ export const CUSTOMER_STATUSES = [
   "project_phase",
   "collecting_prices",
   "buyer_ready",
+  "waiting_proposal",
 ] as const;
 export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number];
 export const isCustomerStatus = (v: unknown): v is CustomerStatus =>
@@ -26,6 +27,7 @@ export const CUSTOMER_STATUS_STYLE: Readonly<Record<CustomerStatus, { tone: Stat
   project_phase: { tone: "neutral", icon: "ruler" },
   collecting_prices: { tone: "warn", icon: "tag" },
   buyer_ready: { tone: "ok", icon: "star" },
+  waiting_proposal: { tone: "warn", icon: "clock" },
 };
 
 /**
@@ -41,6 +43,7 @@ export const STATUS_STAGE_RULES: Readonly<Partial<Record<CustomerStatus, StageCo
   project_phase: "QUALIFIED",
   collecting_prices: "QUALIFIED",
   buyer_ready: "QUALIFIED",
+  waiting_proposal: "QUALIFIED",
   not_interested: "LOST",
 };
 

@@ -59,6 +59,9 @@ export const AR_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "contact.help.reply_received": "ردّ العميل وهو مهتم؛ ينتقل العميل المحتمل إلى «قيد العمل».",
   "contact.help.reply_not_interested":
     "ردّ العميل لكنه غير مهتم؛ يصبح العميل المحتمل «تمت الخسارة»، فاكتب السبب وملاحظة قصيرة.",
+  "contact.help.reply_waiting_proposal":
+    "طلب العميل عرض سعر ولم يُرسَل بعد؛ يبقى العميل المحتمل في «قيد العمل» مع تذكير في القائمة.",
+  "contact.reply.waitingProposal": "بانتظار عرض السعر",
   "contact.reply.interested": "تم استلام الرد · مهتم",
   "contact.reply.notInterested": "تم استلام الرد · غير مهتم",
   "contact.help.follow_up": "جرى الحديث مع العميل، وسيُعاد التواصل معه لاحقًا.",
@@ -74,10 +77,11 @@ export const AR_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "customerStatus.project_phase": "في مرحلة المشروع",
   "customerStatus.collecting_prices": "يجمع عروض الأسعار",
   "customerStatus.buyer_ready": "مشترٍ – المشروع جاهز",
+  "customerStatus.waiting_proposal": "بانتظار عرض السعر",
   "customerStatus.none": "لم تُدخل الحالة",
   "customerStatus.label": "حالة العميل",
   "customerStatus.help":
-    "«مهتم» و«في مرحلة المشروع» و«يجمع عروض الأسعار» و«مشترٍ – المشروع جاهز» تنقل العميل المحتمل إلى «قيد العمل». أما «غير مهتم» فتنقله بعد كتابة ملاحظة إلى «تمت الخسارة». ولا يرجع العميل المحتمل إلى الوراء على اللوحة.",
+    "«مهتم» و«في مرحلة المشروع» و«يجمع عروض الأسعار» و«مشترٍ – المشروع جاهز» و«بانتظار عرض السعر» تنقل العميل المحتمل إلى «قيد العمل». أما «غير مهتم» فتنقله بعد كتابة ملاحظة إلى «تمت الخسارة». ولا يرجع العميل المحتمل إلى الوراء على اللوحة.",
   "customerStatus.saveMove": "احفظ الحالة وانقل",
   "customerStatus.stageMoved": "حُفظت حالة العميل · اللوحة: {stage}",
   "customerStatus.ownerOnly": "مسؤول العميل المحتمل هو من يغيّر الحالة.",
@@ -169,10 +173,6 @@ export const AR_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "contact.replied": "ردّ العميل",
   "contact.note": "ملاحظة التواصل",
   "contact.notePlaceholder": "مثال: طلب قائمة الأسعار؛ سيرسل المقاسات خلال الأسبوع.",
-  "contact.nextSummary": "المتابعة التالية: {what}",
-  "contact.planNext": "جدولة المتابعة التالية",
-  "contact.noNextRequired": "لا خطوة تالية؛ العميل المفتوح يحتاج إليها.",
-  "contact.noNext": "لا توجد خطوة تالية — سيظهر العميل المحتمل «بلا متابعة».",
   "contact.closedNoNext": "لا تُجدوَل متابعة لعميل محتمل مغلق.",
   "contact.stageFixed": "عند الحفظ ينتقل العميل المحتمل إلى «{stage}».",
   "contact.replyAsk": "هل ردّ العميل؟",

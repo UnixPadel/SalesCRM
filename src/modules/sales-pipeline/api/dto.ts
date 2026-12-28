@@ -82,7 +82,8 @@ export interface DeleteLeadBody {
 }
 
 /** Faz 7g kod listeleri; domain sabitleriyle eşliği `tests/types/dto-parity.test.ts` denetler. */
-export type CustomerStatusDto = "interested" | "not_interested" | "project_phase" | "collecting_prices" | "buyer_ready";
+export type CustomerStatusDto =
+  "interested" | "not_interested" | "project_phase" | "collecting_prices" | "buyer_ready" | "waiting_proposal";
 export type InstallSiteDto =
   "covered_court" | "no_site_yet" | "indoor_hall" | "beach_windy" | "rooftop" | "existing_ground" | "other";
 export type InstallTimelineDto = "m0_3" | "m3_6" | "m6_12" | "researching";

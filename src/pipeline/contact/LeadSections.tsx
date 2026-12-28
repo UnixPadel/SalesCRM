@@ -9,7 +9,7 @@ import { extraAnswerRows } from "../extraAnswersView";
 import { useErrorText, useNow, useReference } from "../hooks";
 import { contactApi } from "./contactApi";
 import { useStatusChange } from "./useStatusChange";
-import { courtLine, dateText, daysAgo, productNamesOf, warningText } from "./trackingView";
+import { courtLine, dateText, daysAgo, isWaitingProposal, productNamesOf, warningText } from "./trackingView";
 
 /**
  * Lead sayfasının Faz 7g bölümleri: Temas özeti (Excel H–M, Z–AB), Müşteri (N), Ürünler (ürün listesinden), Form
@@ -34,6 +34,14 @@ export function CustomerStatusTag({ status }: { status: string | null }) {
       {t(`customerStatus.${status}`)}
     </StatusTag>
   );
+}
+
+/**
+ * Lead Listesi'nde adın altındaki hatırlatıcı (2026-12-28): müşteri teklif bekliyor. Teklif gidince (Sıcak lead) ya da
+ * lead kapanınca görünmez.
+ */
+export function WaitingProposalTag({ lead }: { lead: Pick<LeadListDto, "customerStatus" | "currentStage"> }) {
+  return isWaitingProposal(lead) ? <CustomerStatusTag status={lead.customerStatus} /> : null;
 }
 
 export function ContactSummaryPanel({ lead, isAdmin }: { lead: LeadListDto; isAdmin: boolean }) {

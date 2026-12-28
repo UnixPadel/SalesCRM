@@ -106,6 +106,7 @@ const STATUSES: Record<string, CustomerStatus> = {
   "proje asamasinda": "project_phase",
   "fiyat toplama asamasi": "collecting_prices",
   "alici proje hazir": "buyer_ready",
+  "teklif bekliyor": "waiting_proposal",
 };
 /** Reklam yüzeyi: eşleme yalnız burada (platform adları modüllere girmez). */
 const SURFACES: Record<string, string> = { instagram: "ig", facebook: "fb", ig: "ig", fb: "fb" };

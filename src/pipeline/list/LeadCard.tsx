@@ -7,6 +7,7 @@ import { ACTIVITY_ICON, dueState, followUpLabel } from "../activityBits";
 import { SourceBadge, StageTag } from "../bits";
 import { OLD_FORM_SOURCE } from "../boardFilter";
 import { ContactLinks } from "../contact/ContactQuickBar";
+import { WaitingProposalTag } from "../contact/LeadSections";
 import { dateText, daysAgo, productLine } from "../contact/trackingView";
 import { ageTone } from "../hooks";
 import { RowSelect, type RowEnv } from "./LeadRows";
@@ -44,6 +45,7 @@ export const LeadCard = memo(function LeadCard({ l, picked, env }: { l: LeadList
         {l.source === OLD_FORM_SOURCE && <SourceBadge source={l.source} />}
         <StageTag code={l.currentStage} />
       </div>
+      <WaitingProposalTag lead={l} />
       <div className="ll-card-meta ll-card-who">
         {l.company && <span dir="auto">{l.company}</span>}
         {l.country && <span>{countryName(l.country, lang)}</span>}

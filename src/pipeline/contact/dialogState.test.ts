@@ -94,7 +94,7 @@ const FORM: ContactFormDto = {
 describe("dialogState", () => {
   it("başlangıç: tamamlanacak plan ve kanalı; kanalın varsayılan sonucu; takip açık", () => {
     const s = initialState(FORM, RULES);
-    expect(s).toMatchObject({ activityId: "a1", type: "whatsapp", outcome: "awaiting_reply", planNext: true });
+    expect(s).toMatchObject({ activityId: "a1", type: "whatsapp", outcome: "awaiting_reply" });
     // Yeni lead her temasla en az İletişim kuruldu olur.
     expect(effectiveTarget(s, FORM, RULES)).toBe("CONTACTED");
   });
@@ -381,7 +381,11 @@ describe("dialogState", () => {
     });
 
     it("okunamayan teklif tutarı kaydı durdurur; boş ya da geçerli tutar durdurmaz", () => {
-      const s = { ...initialState(FORM, RULES, { outcome: "proposal_sent" }), note: "Teklif gitti" };
+      const s = {
+        ...initialState(FORM, RULES, { outcome: "proposal_sent" }),
+        note: "Teklif gitti",
+        nextDueAt: FORM.now,
+      };
       const at = Date.parse(FORM.now);
       expect(saveBlockers({ ...s, amount: "12.500,00" }, FORM, RULES, at)).toEqual(["contact.badAmount"]);
       expect(saveBlockers({ ...s, amount: "" }, FORM, RULES, at)).toEqual([]);
@@ -424,38 +428,29 @@ describe("dialogState", () => {
     });
   });
 
-  describe("sonraki adım kuralı (lead temizliği)", () => {
-    const ON = { ...RULES, requireNextStep: true };
-    // Tek açık iş tamamlanıyor, sonraki takip planlanmadı.
+  describe("sonraki takip zorunlu (2026-12-16)", () => {
     const bare = (form: ContactFormDto, outcome: "awaiting_reply" | "reply_received") => ({
-      ...initialState(form, ON, { type: "call", outcome }),
+      ...initialState(form, RULES, { type: "call", outcome }),
       activityId: "a1",
-      planNext: false,
+      nextDueAt: "",
     });
 
-    it("dönüş vermemiş lead'de zincir hatırlatır: cevapsız temasta takip istenmez", () => {
-      expect(needsNext(bare(FORM, "awaiting_reply"), FORM, ON)).toBe(false);
+    it("açık kalan lead'de tarih yoksa herkesten istenir; kural ve dönüş zinciri fark etmez", () => {
+      expect(needsNext(bare(FORM, "awaiting_reply"), FORM, RULES)).toBe(true);
+      expect(saveBlockers(bare(FORM, "reply_received"), FORM, RULES, Date.now(), 0, true)).toContain(
+        "contact.needNext",
+      );
     });
 
-    it("bu kayıt dönüşse ya da lead daha önce dönüş verdiyse takip istenir", () => {
-      expect(needsNext(bare(FORM, "reply_received"), FORM, ON)).toBe(true);
-      const replied = { ...FORM, lead: { ...FORM.lead, replyChain: false } };
-      expect(needsNext(bare(replied, "awaiting_reply"), replied, ON)).toBe(true);
-      expect(saveBlockers(bare(replied, "awaiting_reply"), replied, ON, Date.now())).toContain("contact.needNext");
+    it("tarih girilince istenmez ve gövdeye yazılır", () => {
+      const s = { ...bare(FORM, "awaiting_reply"), nextDueAt: "2026-12-20T07:00:00.000Z" };
+      expect(needsNext(s, FORM, RULES)).toBe(false);
+      expect(buildBody(s, FORM, RULES).next).toEqual({ type: "call", dueAt: "2026-12-20T07:00:00.000Z" });
     });
 
-    it("yönetici, kural kapalıyken ve başka açık iş kalırken takip istenmez", () => {
-      const replied = { ...FORM, lead: { ...FORM.lead, replyChain: false } };
-      expect(needsNext(bare(replied, "reply_received"), replied, ON, true)).toBe(false);
-      expect(needsNext(bare(replied, "reply_received"), replied, RULES)).toBe(false);
-      const two = {
-        ...replied,
-        openActivities: [
-          ...replied.openActivities,
-          { id: "a2", type: "meeting" as const, subject: "Toplantı", dueAt: "2026-11-20T06:00:00Z" },
-        ],
-      };
-      expect(needsNext(bare(two, "reply_received"), two, ON)).toBe(false);
+    it("kapanmış lead'de takip istenmez", () => {
+      const lost = { ...FORM, lead: { ...FORM.lead, currentStage: "LOST" as const } };
+      expect(needsNext(bare(lost, "awaiting_reply"), lost, RULES)).toBe(false);
     });
   });
 });

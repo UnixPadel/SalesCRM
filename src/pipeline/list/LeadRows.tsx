@@ -19,7 +19,7 @@ import { SelectBox } from "../bulk/SelectBox";
 import { stageLook, statusLook } from "../choiceLook";
 import { SEGMENT_ICON, SEGMENT_TONE } from "../cleanup/cleanupView";
 import { ContactLinks } from "../contact/ContactQuickBar";
-import { ANSWER_LIST, CustomerStatusTag } from "../contact/LeadSections";
+import { ANSWER_LIST, CustomerStatusTag, WaitingProposalTag } from "../contact/LeadSections";
 import {
   dateText,
   daysAgo,
@@ -255,6 +255,7 @@ const LeadRow = memo(function LeadRow({ l, picked, env }: RowProps) {
                 </button>
               )}
               {l.source === OLD_FORM_SOURCE && <SourceBadge source={l.source} />}
+              <WaitingProposalTag lead={l} />
             </span>
           </span>
         );

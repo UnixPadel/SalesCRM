@@ -31,6 +31,7 @@ export const STATUS_TONE: Record<string, Tone> = {
   project_phase: "neutral",
   collecting_prices: "warn",
   buyer_ready: "ok",
+  waiting_proposal: "warn",
 };
 export const STATUS_ICON: Record<string, string> = {
   interested: "checkCircle",
@@ -38,6 +39,7 @@ export const STATUS_ICON: Record<string, string> = {
   project_phase: "ruler",
   collecting_prices: "tag",
   buyer_ready: "star",
+  waiting_proposal: "clock",
 };
 const STATUS_FILL: Record<Tone, string> = { info: "info", bad: "red", neutral: "slate", warn: "warn", ok: "green" };
 

@@ -160,7 +160,7 @@ export const REPORT_DICT = {
   "lostCheck.rule.price_without_proposal": ['Teklif verilmeden "Fiyat yüksek"', '"Price too high" without a proposal'],
   "lostCheck.rule.unqualified_after_qualified": [
     '"Üzerinde çalışılıyor"dan sonra "Niteliksiz"',
-    '"Unqualified" after Working on it',
+    '"Unqualified" after Working on It',
   ],
   "lostCheck.rule.no_response_but_replied": ['Yanıt alınmışken "Yanıt vermiyor"', '"No response" after a reply'],
   "reports.summary.na": ["hesaplanamaz", "n/a"],

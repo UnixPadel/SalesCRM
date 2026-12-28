@@ -71,7 +71,15 @@ const OVERDUE = "overdue";
 const CHAIN = "chain";
 const LEGACY = "legacy";
 const NONE = "none";
-const STATUS_ORDER = ["interested", "not_interested", "project_phase", "collecting_prices", "buyer_ready", NONE];
+const STATUS_ORDER = [
+  "interested",
+  "not_interested",
+  "project_phase",
+  "collecting_prices",
+  "buyer_ready",
+  "waiting_proposal",
+  NONE,
+];
 const yn = (b: boolean) => (b ? YES : NO);
 const tick = (b: boolean) => (b ? "✔" : "✘");
 const evet = (b: boolean, c: Ctx) => (b ? c.t("common.yes") : c.t("common.no"));

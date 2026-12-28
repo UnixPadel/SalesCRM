@@ -71,7 +71,7 @@ export interface OwnerRowDto extends TrackingCountsDto {
 }
 
 export type StatusKeyDto =
-  "interested" | "not_interested" | "project_phase" | "collecting_prices" | "buyer_ready" | "none";
+  "interested" | "not_interested" | "project_phase" | "collecting_prices" | "buyer_ready" | "waiting_proposal" | "none";
 
 /** GET /reports/tracking */
 export interface TrackingReportDto {

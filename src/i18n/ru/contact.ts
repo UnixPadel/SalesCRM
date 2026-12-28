@@ -58,6 +58,9 @@ export const RU_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "contact.help.reply_received": "Клиент ответил и заинтересован; лид переходит в «В работе».",
   "contact.help.reply_not_interested":
     "Клиент ответил, но не заинтересован; лид станет «Проиграно», укажите причину и короткий комментарий.",
+  "contact.help.reply_waiting_proposal":
+    "Клиент попросил предложение, оно ещё не отправлено; лид остаётся в «В работе» с напоминанием в списке.",
+  "contact.reply.waitingProposal": "Ждёт предложения",
   "contact.reply.interested": "Ответ получен · Заинтересован",
   "contact.reply.notInterested": "Ответ получен · Не заинтересован",
   "contact.help.follow_up": "С клиентом поговорили; свяжетесь с ним снова позже.",
@@ -73,10 +76,11 @@ export const RU_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "customerStatus.project_phase": "На стадии проекта",
   "customerStatus.collecting_prices": "Собирает цены",
   "customerStatus.buyer_ready": "Готов к покупке",
+  "customerStatus.waiting_proposal": "Ждёт предложения",
   "customerStatus.none": "Статус не указан",
   "customerStatus.label": "Статус клиента",
   "customerStatus.help":
-    "«Заинтересован», «На стадии проекта», «Собирает цены» и «Готов к покупке» переносят лид в «В работе». «Не заинтересован» с заметкой переводит его в «Проиграно». Назад по доске лид не возвращается.",
+    "«Заинтересован», «На стадии проекта», «Собирает цены», «Готов к покупке» и «Ждёт предложения» переносят лид в «В работе». «Не заинтересован» с заметкой переводит его в «Проиграно». Назад по доске лид не возвращается.",
   "customerStatus.saveMove": "Сохранить статус и перенести",
   "customerStatus.stageMoved": "Статус клиента сохранён · доска: {stage}",
   "customerStatus.ownerOnly": "Статус меняет ответственный за лид.",
@@ -169,10 +173,6 @@ export const RU_CONTACT: Record<keyof typeof CONTACT_DICT, string> = {
   "contact.replied": "Клиент ответил",
   "contact.note": "Заметка",
   "contact.notePlaceholder": "Напр.: попросил прайс-лист; пришлёт размеры на этой неделе.",
-  "contact.nextSummary": "Повторный контакт: {what}",
-  "contact.planNext": "Запланировать повторный контакт",
-  "contact.noNext": "Следующего шага нет — лид будет отмечен как «Без следующего шага».",
-  "contact.noNextRequired": "Следующего шага нет; открытому лиду он нужен.",
   "contact.closedNoNext": "Для закрытого лида повторный контакт не планируется.",
   "contact.stageFixed": "После сохранения лид перейдёт в «{stage}».",
   "contact.replyAsk": "Клиент ответил?",

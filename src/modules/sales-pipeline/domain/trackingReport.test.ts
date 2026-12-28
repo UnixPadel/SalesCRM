@@ -555,7 +555,15 @@ describe("buildTrackingReport: §6.8 profili (160 lead) = Excel ÖZET RAPOR", ()
 
   it("§3 müşteri durumu × sorumlu: İlgili 1 (havuz), Durum girilmedi 159", () => {
     expect(r.statusTotal).toEqual({
-      counts: { interested: 1, not_interested: 0, project_phase: 0, collecting_prices: 0, buyer_ready: 0, none: 159 },
+      counts: {
+        interested: 1,
+        not_interested: 0,
+        project_phase: 0,
+        collecting_prices: 0,
+        buyer_ready: 0,
+        waiting_proposal: 0,
+        none: 159,
+      },
       total: 160,
     });
     const pool = r.statusByOwner.at(-1)!;

@@ -67,6 +67,7 @@ describe("pano revizyonu", () => {
       project_phase: "QUALIFIED",
       collecting_prices: "QUALIFIED",
       buyer_ready: "QUALIFIED",
+      waiting_proposal: "QUALIFIED",
       not_interested: "LOST",
     });
     expect(ref.contactRules.statusLostReasons).toEqual({ not_interested: "not_interested" });

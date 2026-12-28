@@ -319,7 +319,7 @@ export const DICT = {
     "A lead with a contact entry cannot go back to New lead. If the entry is wrong, undo or delete it first.",
   ],
   "stage.undoneTag": ["geri alındı", "undone"],
-  "dialog.qualified.title": ["Üzerinde çalışılıyor", "Working on it"],
+  "dialog.qualified.title": ["Üzerinde çalışılıyor", "Working on It"],
   "dialog.qualified.lede": [
     "Müşterinin durumunu seçin. Bütçe, proje yeri ve kurulum zamanı isteğe bağlıdır; yazacaksanız üçünü birlikte girin.",
     "Choose the customer's status. Budget, project site and installation time are optional; if you add them, fill in all three.",
@@ -328,7 +328,7 @@ export const DICT = {
   "q.budget_approved": ["Bütçe onaylı mı?", "Is the budget approved?"],
   "q.site_known": ["Proje yeri belli mi?", "Is the project site known?"],
   "q.install_within_12m": ["Kurulum 12 ay içinde mi planlanıyor?", "Is installation planned within 12 months?"],
-  "dialog.qualified.confirm": ["Üzerinde çalışılıyor olarak işaretle", "Mark as working on it"],
+  "dialog.qualified.confirm": ["Üzerinde çalışılıyor olarak işaretle", "Mark as Working on It"],
   "dialog.qualified.notAll": ['Üç sorunun yanıtı da "evet" olmalı.', 'All three answers must be "yes".'],
   "qual.budget": ["Bütçe tutarı", "Budget amount"],
   "qual.site": ["Proje yeri", "Project site"],
@@ -587,8 +587,8 @@ export const DICT = {
     "A lead from a form, an ad or added by hand; it moves to Contacted when you log the first contact.",
   ],
   "board.colInfo.CONTACTED": [
-    "İlk temas kaydedildi; Dönüş alındı kaydedilince ya da müşteri durumu İlgili, Proje aşamasında, Fiyat toplama ya da Alıcı hazır olunca Üzerinde çalışılıyor'a geçer.",
-    "The first contact is logged; it moves to Working on it when you log Reply received, or when the customer status is Interested, In project phase, Collecting prices or Buyer ready.",
+    "İlk temas kaydedildi; Dönüş alındı kaydedilince ya da müşteri durumu İlgili, Proje aşamasında, Fiyat toplama, Alıcı hazır ya da Teklif bekliyor olunca Üzerinde çalışılıyor'a geçer.",
+    "The first contact is logged; it moves to Working on It when you log Reply received, or when the customer status is Interested, In project phase, Collecting prices, Buyer ready or Waiting for proposal.",
   ],
   "board.colInfo.QUALIFIED": [
     "Müşteri ilgi gösterdi; teklif gönderilince Sıcak lead'e geçer, Alıcı hazır olanlar en üstte durur.",

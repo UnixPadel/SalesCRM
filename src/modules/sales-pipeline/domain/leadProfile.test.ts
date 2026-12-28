@@ -31,6 +31,7 @@ describe("kod listeleri (§3.2 sırası)", () => {
       "project_phase",
       "collecting_prices",
       "buyer_ready",
+      "waiting_proposal",
     ]);
     expect(INSTALL_SITES).toEqual([
       "covered_court",
@@ -72,12 +73,13 @@ describe("kod listeleri (§3.2 sırası)", () => {
 });
 
 describe("müşteri durumu → pano (2026-12-01, ADR-0017)", () => {
-  it("olumlu dört durum Üzerinde çalışılıyor'a, İlgisiz Kaybedildi'ye taşır", () => {
+  it("olumlu beş durum Üzerinde çalışılıyor'a, İlgisiz Kaybedildi'ye taşır", () => {
     expect(STATUS_STAGE_RULES).toEqual({
       interested: "QUALIFIED",
       project_phase: "QUALIFIED",
       collecting_prices: "QUALIFIED",
       buyer_ready: "QUALIFIED",
+      waiting_proposal: "QUALIFIED",
       not_interested: "LOST",
     });
     // Kaybedildi'ye taşıyan her durumun önseçili bir kayıp nedeni vardır.
