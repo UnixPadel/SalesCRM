@@ -161,7 +161,6 @@ export const LIST_DICT = {
   "list.fromToday": ["Bugün'den açıldı", "Opened from Today"],
   "list.backReport": ["Rapora dön", "Back to the report"],
   "list.backToday": ["Bugün'e dön", "Back to Today"],
-  "list.capped": ["İlk 2000 lead gösteriliyor.", "Showing the first 2000 leads."],
   "list.loadError": ["Lead listesi yüklenemedi.", "The lead list could not be loaded."],
   "list.empty": ["Bu filtrelerle eşleşen lead yok.", "No leads match these filters."],
   "list.stale": [

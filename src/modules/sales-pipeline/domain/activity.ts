@@ -151,9 +151,17 @@ export const FOLLOW_UP_SUBJECTS: Record<ActivityType, string> = {
   site_visit: "Saha ziyareti",
 };
 
+// Biçimleyiciyi kurmak pahalı, kullanmak ucuz: saat dilimi başına bir kez kurulur (liste lead başına birkaç kez çağırır).
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
 /** Takvim günü, YYYY-MM-DD, verilen saat diliminde. */
 export function calendarDay(d: Date, timeZone: string = DEFAULT_TIME_ZONE): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  let format = dayFormats.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+    dayFormats.set(timeZone, format);
+  }
+  return format.format(d);
 }
 
 function tzOffsetMs(at: Date, timeZone: string): number {

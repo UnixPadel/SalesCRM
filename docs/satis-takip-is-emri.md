@@ -933,7 +933,7 @@ Saat dilimi: bütün varsayılanlar sunucuda `timeZone` (Europe/Istanbul) ile he
 
 ### 5.4 Lead listesi (`src/pipeline/list/LeadListPage.tsx`, `listColumns.ts`, `listFilter.ts`, `ColumnFilterPopover.tsx`, `csv.ts`)
 
-- **Veri:** `GET /leads` (ortak filtre, pano görünürlüğü, üst sınır 2000; sınıra ulaşılırsa "İlk 2000 lead gösteriliyor" satırı). Başlık filtreleri, sıralama ve sayım istemcide.
+- **Veri:** `GET /leads` (ortak filtre, pano görünürlüğü, satır sınırı yok: kesik kümede süzmek eski lead'leri saklıyordu, 2026-12-29). Başlık filtreleri, sıralama ve sayım istemcide.
 - **Araç çubuğu** (yalnız bunlar) [U-I14]: başlık "Lead listesi · {n} lead"; arama kutusu (ad, telefon, e-posta, Excel No); hızlı çipler (Hiç ulaşılmamış, Sıcak, Takipsiz, yöneticide Uyarılı); "Sütunlar"; yöneticide "Excel'e aktar (CSV)" ve "Test lead'lerini göster"; "{n} filtre etkin · Filtreleri temizle". Sorumlu, ülke, kaynak, aşama filtreleri başlık menülerindedir.
 - **Dönüş çubuğu** (`from=report` ya da `from=today`): "Rapordan açıldı: Mail atılan · 91 lead [Rapora dön]" [U-B1a].
 - **Tablo:** `<table>` + `<caption>` "Lead listesi · {n} lead"; `<colgroup>` grupları; iki başlık satırı yapışkan; Lead tarihi + Ad soyad yapışkan (`inset-inline-start`); `.tbl-sheet` stilinde `overflow:hidden` yok; satır 44 px; sayılarda `tabular-nums`. Bütün satırlar 1000'e kadar tek sayfada (Ctrl+F çalışır), üstünde sayfalama (100/200/500) [U-I13]; gerekirse satırlarda `content-visibility: auto`.

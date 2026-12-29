@@ -303,7 +303,7 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
   view.current = {
     key: viewKey,
     shown,
-    serverFiltered: [...new URLSearchParams(serverKey).keys()].some((k) => k !== "limit"),
+    serverFiltered: serverKey !== "",
   };
   const size = Number(params.get("size")) || 100;
   const pages = Math.max(1, Math.ceil(shown.length / size));
@@ -640,7 +640,6 @@ export function LeadListPage({ params }: { params: URLSearchParams }) {
           </a>
         </div>
       )}
-      {rows && rows.length >= 2000 && <p className="muted">{t("list.capped")}</p>}
 
       {stale && (
         <div className="ll-from ll-stale" role="note">

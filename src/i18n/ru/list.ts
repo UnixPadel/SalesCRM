@@ -101,7 +101,6 @@ export const RU_LIST: Record<keyof typeof LIST_DICT, string> = {
   "list.fromToday": "Открыто из раздела «Сегодня»",
   "list.backReport": "Назад к отчёту",
   "list.backToday": "Назад к разделу «Сегодня»",
-  "list.capped": "Показаны первые 2000 лидов.",
   "list.loadError": "Не удалось загрузить список лидов.",
   "list.empty": "Нет лидов, соответствующих этим фильтрам.",
   "list.stale": "Не удалось обновить список; данные на экране могут быть устаревшими.",

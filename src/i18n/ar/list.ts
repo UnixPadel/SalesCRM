@@ -92,7 +92,6 @@ export const AR_LIST: Record<keyof typeof LIST_DICT, string> = {
   "list.fromToday": "فُتحت من «اليوم»",
   "list.backReport": "العودة إلى التقرير",
   "list.backToday": "العودة إلى «اليوم»",
-  "list.capped": "يُعرض أول 2000 عميل محتمل.",
   "list.loadError": "تعذّر تحميل قائمة العملاء المحتملين.",
   "list.empty": "لا يوجد عملاء محتملون يطابقون عوامل التصفية هذه.",
   "list.stale": "تعذّر تحديث القائمة؛ قد تكون البيانات المعروضة قديمة.",

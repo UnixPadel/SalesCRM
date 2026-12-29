@@ -27,7 +27,7 @@ export function CleanupReport() {
     let live = true;
     setError(null);
     pipelineApi
-      .list({ limit: 2000 })
+      .list()
       .then((r) => live && setRows(r))
       .catch((e: unknown) => live && setError(e));
     return () => {

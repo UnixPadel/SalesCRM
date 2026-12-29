@@ -317,6 +317,12 @@ export class PeopleQueries {
       const ids = new Set(persons.map((p) => p.id));
       const leads = (await this.visibleLeads(repos, input.actor)).filter((l) => ids.has(l.personId));
       const items = await withSummaries(repos, leads, summaryOpts(this.deps, input.actor));
+      const leadsByPerson = new Map<string, LeadListItem[]>();
+      for (const l of items) {
+        const mine = leadsByPerson.get(l.personId);
+        if (mine) mine.push(l);
+        else leadsByPerson.set(l.personId, [l]);
+      }
       const orgIds = [...new Set(persons.map((p) => p.organizationId).filter((x): x is string => x !== null))];
       const orgs = new Map((await repos.organizations.findByIds(orgIds)).map((o) => [o.id, o]));
       return persons.map((person) => {
@@ -324,7 +330,7 @@ export class PeopleQueries {
         return {
           person,
           organization: org ? { id: org.id, name: org.name, archived: org.archivedAt !== null } : null,
-          leads: items.filter((l) => l.personId === person.id),
+          leads: leadsByPerson.get(person.id) ?? [],
         };
       });
     });

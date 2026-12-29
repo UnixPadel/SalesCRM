@@ -2,8 +2,8 @@
  * Lead listesi süzgeci (Faz 7g, iş emri §5.4): URL ↔ süzgeç, Excel otomatik süzgecinin sayılı değer listesi,
  * kararlı sıralama. Sunucuya türetilen bilgiye bakan süzgeçler (`contact`, `hot`, `warning`, `rsp`, `scope`,
  * `campaign`) ve `source` gider; diğer sütun süzgeçleri (sorumlu, ülke, aşama ve `f_*`) yüklenen kümede uygulanır ki
- * başlık menüsü bütün değerleri sayabilsin (Excel gibi). Kaynak sütununun başlık menüsü yok; sunucuda süzülür ki
- * 2.000 lead sınırı eski form lead'lerini kesmesin (2026-12-14). Saf: React yok.
+ * başlık menüsü bütün değerleri sayabilsin (Excel gibi). Kaynak sütununun başlık menüsü yok; sunucuda süzülür. Sunucu
+ * satır sınırı koymaz: kesik kümede süzmek eski lead'leri sessizce saklardı (2026-12-29). Saf: React yok.
  */
 import { phoneText } from "../contact/trackingView";
 import type { LeadListDto } from "../../modules/sales-pipeline/api/dto";
@@ -31,7 +31,6 @@ export function serverParams(p: URLSearchParams): URLSearchParams {
     const v = p.get(k);
     if (v) out.set(k, v);
   }
-  out.set("limit", "2000");
   return out;
 }
 

@@ -26,6 +26,8 @@ export interface BulkLead {
 
 /** Aşama ve geri al isteğindeki en çok lead (sunucudaki BULK_STAGE_MAX); büyük seçim parçalar hâlinde gider. */
 export const BULK_CHUNK = 50;
+/** Sorumlu isteğindeki en çok lead (sunucudaki BULK_ASSIGN_MAX): kişi istek başına tek özet bildirim alır. */
+export const BULK_ASSIGN_CHUNK = 2000;
 /** "Pano değiştir" menüsündeki sütunlar, pano sırasıyla. Kazanıldı yok: tutarı lead başınadır. */
 export const BULK_TARGETS: readonly StageCodeDto[] = ["CONTACTED", "QUALIFIED", "PROPOSAL", "LOST"];
 

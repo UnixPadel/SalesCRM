@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReferenceDto, StageCodeDto } from "../../modules/sales-pipeline/api/dto";
 import {
+  BULK_ASSIGN_CHUNK,
   checkState,
   previewStage,
   previewStatus,
@@ -118,6 +119,21 @@ describe("parça parça gönderim", () => {
     expect(progress).toEqual([2, 4, 5]);
     expect(r.done).toHaveLength(5);
     expect(r).toMatchObject({ missing: 0, error: null });
+  });
+
+  it("sorumlu değişimi sunucunun istek sınırını aşmaz: 2.000'den büyük seçim bölünür", async () => {
+    // Sunucudaki BULK_ASSIGN_MAX.
+    expect(BULK_ASSIGN_CHUNK).toBe(2000);
+    const ids = Array.from({ length: 2001 }, (_, i) => `l${i}`);
+    const sizes: number[] = [];
+    const r = await runChunks(
+      ids,
+      async (part) => (sizes.push(part.length), done(part)),
+      () => undefined,
+      BULK_ASSIGN_CHUNK,
+    );
+    expect(sizes).toEqual([2000, 1]);
+    expect(r.done).toHaveLength(ids.length);
   });
 
   it("ortada kopunca durur ve yapılanı korur; ilk parçada hata fırlatır", async () => {

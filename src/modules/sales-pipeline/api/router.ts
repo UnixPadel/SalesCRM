@@ -83,6 +83,15 @@ export function currencyList(rates: EurRates): string[] {
   return [...first, ...known.filter((c) => !first.includes(c)).sort()];
 }
 
+/**
+ * İsteğe bağlı satır sınırı. Verilmezse liste tam döner: süzgeç, sıralama ve sayım arayüzde yapıldığı için kesik liste
+ * eski kayıtları sessizce saklardı (2026-12-29).
+ */
+const limitOf = (req: Request): number | undefined => {
+  const n = Math.floor(Number(req.query["limit"]));
+  return n > 0 ? n : undefined;
+};
+
 /** Controller doğrular, çağırır, döner (Genel plan kural 3). İş kuralı yok. */
 export function createSalesPipelineRouter(deps: RouterDeps): Router {
   const r = Router();
@@ -159,10 +168,10 @@ export function createSalesPipelineRouter(deps: RouterDeps): Router {
     const a = actor(req, res, false);
     if (!a) return;
     // Faz 7g: ortak süzgeç (Lead listesi başlık menüleri, rapor hücresinden açılan liste).
-    const limit = Math.min(Number(req.query["limit"]) || 500, 2000);
     const rsp = req.query["rsp"];
     const response = isResponseFilter(rsp) ? rsp : undefined;
-    res.json(await pipeline.queries.list({ actor: a, ...parseLeadFilter(req.query, a), response, limit }));
+    const filter = parseLeadFilter(req.query, a);
+    res.json(await pipeline.queries.list({ actor: a, ...filter, response, limit: limitOf(req) }));
   });
 
   // Pano (Faz 6b): filtreler sorgu parametresi; kolon istatistikleri aynı filtrelenmiş kümeden.
@@ -265,10 +274,9 @@ export function createSalesPipelineRouter(deps: RouterDeps): Router {
     const a = actor(req, res, false);
     if (!a) return;
     const search = typeof req.query["q"] === "string" ? req.query["q"].trim() || undefined : undefined;
-    const limit = Math.min(Number(req.query["limit"]) || 500, 2000);
     // Faz 7d: `archived=1` arşivlenenleri de getirir (Kişiler sayfasındaki süzgeç).
     const includeArchived = req.query["archived"] === "1";
-    const rows = await pipeline.people.organizations({ actor: a, search, limit, includeArchived });
+    const rows = await pipeline.people.organizations({ actor: a, search, limit: limitOf(req), includeArchived });
     res.json(rows as unknown as OrganizationSummaryDto[]);
   });
 
@@ -297,8 +305,7 @@ export function createSalesPipelineRouter(deps: RouterDeps): Router {
     const search = typeof req.query["q"] === "string" ? req.query["q"].trim() || undefined : undefined;
     const organizationId =
       typeof req.query["organizationId"] === "string" ? req.query["organizationId"].trim() || undefined : undefined;
-    const limit = Math.min(Number(req.query["limit"]) || 500, 2000);
-    const rows = await pipeline.people.persons({ actor: a, search, organizationId, limit });
+    const rows = await pipeline.people.persons({ actor: a, search, organizationId, limit: limitOf(req) });
     res.json(rows as unknown as PersonSummaryDto[]);
   });
 

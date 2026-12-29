@@ -4,7 +4,15 @@ import { useCrm } from "../../state/CrmContext";
 import { pipelineApi } from "../api";
 import { BulkBar, type BulkOp } from "./BulkBar";
 import { BulkConfirm, BulkResult, type BulkRequest } from "./BulkDialogs";
-import { checkState, runChunks, toggleIds, uniqueLeads, type BulkLead, type BulkOutcome } from "./selection";
+import {
+  BULK_ASSIGN_CHUNK,
+  checkState,
+  runChunks,
+  toggleIds,
+  uniqueLeads,
+  type BulkLead,
+  type BulkOutcome,
+} from "./selection";
 
 /** `/bulk/undo` ve `/bulk/assign` yalnız kimlik döner; parça toplayıcısının biçimine çevrilir. */
 const idsOnly = (r: BulkResultDto) => ({
@@ -93,13 +101,13 @@ export function useBulk({
                 (part) => pipelineApi.bulkStatus({ ...request.body, ...batch, leadIds: part }),
                 setProgress,
               )
-            : // Sorumlu değişimi tek istektir: kişi tek özet bildirim alır.
+            : // Sorumlu değişimi olabildiğince tek istektir: kişi istek başına tek özet bildirim alır.
               await runChunks(
                 ids,
                 async (part) =>
                   idsOnly(await pipelineApi.bulkAssign({ ...batch, leadIds: part, toUserId: request.toUserId })),
                 setProgress,
-                ids.length,
+                BULK_ASSIGN_CHUNK,
               );
       // Yarıda kaldıysa sonucu bilinmeyenler seçili kalır; yeniden denemek zararsızdır (değişmiş olan atlanır).
       setPicked(

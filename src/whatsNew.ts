@@ -33,6 +33,52 @@ export interface WhatsNewRelease {
 
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    id: "2026-12-29",
+    date: "2026-12-29",
+    items: {
+      tr: [
+        {
+          title: "Süzgeçlerde eski leadler de var",
+          text: "Lead Listesi'nde süzgeç, arama, sıralama ve Excel'e aktar artık eski leadler dahil bütün leadlerinizle çalışır.",
+        },
+        {
+          title: "Kişiler sayfası tam liste",
+          text: "Kişiler sayfası artık ilk 500 kişiyle sınırlı değil, bütün kişileri gösterir.",
+        },
+      ],
+      en: [
+        {
+          title: "Filters now include old leads",
+          text: "In Lead List, filters, search, sorting and Export to Excel now work on all your leads, including the old ones.",
+        },
+        {
+          title: "Contacts shows the full list",
+          text: "The Contacts page is no longer limited to the first 500 people and now shows everyone.",
+        },
+      ],
+      ar: [
+        {
+          title: "التصفية تشمل العملاء المحتملين القدامى",
+          text: "في «قائمة العملاء» تشمل التصفية والبحث والترتيب و«تصدير إلى Excel» الآن جميع عملائك المحتملين، بمن فيهم القدامى.",
+        },
+        {
+          title: "«جهات الاتصال» بالقائمة الكاملة",
+          text: "لم تعد صفحة «جهات الاتصال» مقتصرة على أول 500 شخص، بل تعرض الجميع الآن.",
+        },
+      ],
+      ru: [
+        {
+          title: "Фильтры учитывают и старые лиды",
+          text: "В разделе «Список лидов» фильтры, поиск, сортировка и «Экспорт в Excel» теперь охватывают все ваши лиды, включая старые.",
+        },
+        {
+          title: "«Контакты» показывают полный список",
+          text: "Раздел «Контакты» больше не ограничен первыми 500 людьми и показывает всех.",
+        },
+      ],
+    },
+  },
+  {
     id: "2026-12-28-2",
     date: "2026-12-28",
     items: {

@@ -3,7 +3,7 @@ import { Button, Icon, Modal } from "../../components/ui";
 import { LANGS, useLang, type Lang } from "../../i18n";
 import { loadLang } from "../../i18n/dict";
 import type { LeadListDto, UpdateLeadBody } from "../../modules/sales-pipeline/api/dto";
-import { PipelineError, pipelineApi } from "../api";
+import { pipelineApi } from "../api";
 import { contactApi } from "../contact/contactApi";
 import { useErrorText } from "../hooks";
 import { readWorkbook } from "./excelFile";
@@ -23,8 +23,6 @@ import type { Ctx } from "./listColumns";
 const MAX_MB = 15;
 /** Önizlemede gösterilen değişiklik satırı üst sınırı; kalanı sayıyla bildirilir. */
 const PREVIEW_ROWS = 150;
-/** `/leads` bir çağrıda en çok bu kadar lead döner; dosyadaki kalanlar tek tek istenir. */
-const LIST_CAP = 2000;
 
 interface Problem {
   text: string;
@@ -111,19 +109,8 @@ export function ExcelImportDialog({
     }
     const leads = new Map<string, LeadListDto>();
     try {
-      const all = await contactApi.leads(new URLSearchParams({ includeTest: "1", limit: String(LIST_CAP) }));
-      for (const l of all) leads.set(l.id, l);
-      if (all.length >= LIST_CAP) {
-        const missing = [...new Set(sheet.rows.map((r) => rowLeadId(r.cells)))].filter((id) => id && !leads.has(id));
-        await pool(missing, 6, async (id) => {
-          try {
-            leads.set(id, (await pipelineApi.get(id)).lead);
-          } catch (e) {
-            // Silinmiş ya da görünmeyen lead "karşılığı yok" sayılır; ağ hatası içe aktarımı durdurur.
-            if (!(e instanceof PipelineError) || (e.status !== 404 && e.status !== 403)) throw e;
-          }
-        });
-      }
+      // Listede olmayan (silinmiş ya da görünmeyen) lead "karşılığı yok" sayılır.
+      for (const l of await contactApi.leads(new URLSearchParams({ includeTest: "1" }))) leads.set(l.id, l);
     } catch {
       return fail({ text: t("xl.err.load") });
     }

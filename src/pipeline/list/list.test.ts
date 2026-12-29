@@ -154,7 +154,7 @@ describe("listFilter", () => {
     expect(sortRows(rows, "status", ctx).map((l) => l.id)).toEqual(["l3", "l4", "l2", "l1"]);
   });
 
-  it("eski form düğmeleri sunucuda süzer (2.000 sınırı kesmesin) ve yüklenen kümeyle aynı sonucu verir", () => {
+  it("eski form düğmeleri sunucuda süzer ve yüklenen kümeyle aynı sonucu verir", () => {
     const rows = [lead(1, { source: "campaign_sheet" }), lead(2), lead(3, { source: "meta_form" })];
     const open = (source: string) => {
       const p = new URLSearchParams({ owner: "me", source });
@@ -174,7 +174,9 @@ describe("listFilter", () => {
     expect(activeFilterCount(p)).toBe(3);
     expect(hasFilterParams(new URLSearchParams("sort=name"))).toBe(false);
     expect(hasFilterParams(new URLSearchParams("from=report"))).toBe(true);
-    expect(serverParams(p).toString()).toBe("contact=never&limit=2000");
+    // Sınır istenmez: süzgeç, sıralama ve sayım bütün lead'lerle yapılır.
+    expect(serverParams(p).toString()).toBe("contact=never");
+    expect(serverParams(new URLSearchParams("owner=me&sort=createdAt")).toString()).toBe("");
     expect(new Set(COLUMNS.map((c) => c.param)).size).toBe(COLUMNS.length);
   });
 });

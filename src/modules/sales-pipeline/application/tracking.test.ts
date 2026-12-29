@@ -53,6 +53,10 @@ describe("ortak süzgeç ve izleme bilgisi", () => {
     expect(item.contact).toMatchObject({ state: "contacted", count: 1, replied: false, lastOutcome: "awaiting_reply" });
     expect(item.contact.channels.email?.count).toBe(1);
 
+    // Sınır süzgeçten sonra uygulanır: daha yeni ama uymayan lead'ler eskiyi listeden düşürmez.
+    expect(await ids({ contact: "replied", limit: 1 })).toEqual([replied.id]);
+    expect(await ids({ contact: "no_reply", limit: 1 })).toEqual([waiting.id]);
+
     const board = await sp.queries.board({ actor: ADMIN, contact: "never" });
     expect(board.leads).toHaveLength(2);
     expect(board.columns.find((c) => c.stage === "NEW")?.count).toBe(2);

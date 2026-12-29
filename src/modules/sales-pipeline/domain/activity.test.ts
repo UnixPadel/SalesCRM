@@ -36,6 +36,17 @@ describe("takvim ve saat dilimi", () => {
     expect(calendarDay(new Date("2026-03-01T22:30:00Z"))).toBe("2026-03-02");
     expect(calendarDay(new Date("2026-03-01T20:59:00Z"))).toBe("2026-03-01");
   });
+  it("calendarDay: saat dilimleri birbirine karışmaz", () => {
+    const at = new Date("2026-03-01T22:30:00Z");
+    const zones = ["Europe/Istanbul", "UTC", "America/New_York", "Europe/Istanbul", "UTC"];
+    expect(zones.map((z) => calendarDay(at, z))).toEqual([
+      "2026-03-02",
+      "2026-03-01",
+      "2026-03-01",
+      "2026-03-02",
+      "2026-03-01",
+    ]);
+  });
 
   it("atLocalHour: 3 gün sonra yerel 09:00 = 06:00Z (İstanbul +3)", () => {
     expect(atLocalHour(new Date("2026-03-01T10:00:00Z"), 3, 9).toISOString()).toBe("2026-03-04T06:00:00.000Z");

@@ -240,6 +240,7 @@ export interface ListLeadsInput extends LeadFilterInput {
   response?: ResponseFilter | undefined;
   organizationId?: string | undefined;
   personId?: string | undefined;
+  /** En çok bu kadar satır, bütün süzgeçlerden sonra; verilmezse hepsi. */
   limit?: number | undefined;
 }
 
@@ -341,6 +342,7 @@ export class LeadQueries {
   async list(input: ListLeadsInput): Promise<LeadListItem[]> {
     return this.deps.uow.run(async (repos) => {
       const visibleTo = input.actor.isAdmin ? undefined : { userId: input.actor.userId };
+      const derived = !!(input.response || input.contact || input.rotting || input.hot || input.warning);
       const listed = await repos.leads.list({
         visibleTo,
         stage: input.stage,
@@ -354,11 +356,13 @@ export class LeadQueries {
         scope: input.scope,
         campaign: input.campaign,
         installTimeline: input.hot ? hotTimelines : undefined,
-        limit: input.limit,
+        // Türetilen süzgeç varken SQL kesmez: önce kesilip sonra süzülen liste eski lead'leri atlardı.
+        limit: derived ? undefined : input.limit,
       });
       const leads = input.response ? await byResponse(repos, listed, input.response) : listed;
       const items = await withSummaries(repos, leads, summaryOpts(this.deps, input.actor));
-      return items.filter((l) => matchesTracking(l, input, input.actor.isAdmin));
+      const matched = items.filter((l) => matchesTracking(l, input, input.actor.isAdmin));
+      return input.limit ? matched.slice(0, input.limit) : matched;
     });
   }
 
